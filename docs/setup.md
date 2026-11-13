@@ -32,7 +32,7 @@ ln -s /path/to/repository/skills/vue/vue ~/.claude/skills/vue
 
 Repeat for each skill and hook. Per-item links allow plugin-installed items to coexist.
 
-This repo ships the skin plugin in `src/plugins/skin/`. It adds Catppuccin colours to Claude Code tool rows, Bash results and turn footers, and draws Markdown tables as boxed grids. Global setup does not install it; try it with `claude --plugin-dir /path/to/repository/src/plugins/skin`. Add other Claude Code plugins with `/plugin install <plugin-name>@<marketplace>`; they coexist with this repo's linked skills and hooks.
+Add Claude Code plugins with `/plugin install <plugin-name>@<marketplace>`; they coexist with this repo's linked skills and hooks.
 
 ## Global Codex setup
 
@@ -129,7 +129,7 @@ When `hcom` is installed, `scripts/setup.sh --codex` (or `--both`) also adds fol
 
 ## Install the agent configuration
 
-Run `scripts/setup.sh` to set up both agents, or pass `--claude` or `--codex` for one agent. Setup installs the selected agents' configuration, hooks, skills, themes, helper commands, the trash wrapper, and any relevant Codex settings or HCOM additions.
+Run `scripts/setup.sh` to set up both agents, or pass `--claude` or `--codex` for one agent. Setup installs the selected agents' configuration, hooks, skills, helper commands, the trash wrapper, and any relevant Codex settings or HCOM additions.
 
 The trash wrapper goes to `~/.local/bin/trash` for both agents and your shell. It refuses empty paths, your home folder, your current folder and its ancestors, which stops an unset variable from moving a whole project to the Trash. It only takes effect when `~/.local/bin` comes before `/usr/bin` on `PATH`; run `type -a trash` to see which command runs first.
 

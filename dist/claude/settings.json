@@ -1,6 +1,5 @@
 {
 	"outputStyle": "concise",
-	"theme": "custom:catppuccin-mocha",
 	"model": "opus",
 	"modelSettings": {
 		"claude-opus-5-5": {
@@ -109,15 +108,6 @@
 						"command": "bash -c 'bash \"$HOME/.claude/hooks/retina-shrink-read.sh\"'"
 					}
 				]
-			},
-			{
-				"matcher": "Write|Edit",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/test-skeleton-reminder.sh\"'"
-					}
-				]
 			}
 		],
 		"PostToolBatch": [
@@ -138,16 +128,6 @@
 						"type": "command",
 						"command": "bash -c 'bash \"$HOME/.claude/hooks/auto-format.sh\"'",
 						"timeout": 10
-					}
-				]
-			},
-			{
-				"matcher": "ExitPlanMode",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/plan-verify.sh\"'",
-						"timeout": 5
 					}
 				]
 			}

@@ -65,5 +65,4 @@ For example, ask your agent to review a README. The `writing` skill gives it a r
 - [Working with HCOM teams](docs/hcom.md)
 - [Available skills](docs/skills.md)
 - [Hook behaviour](docs/hooks.md)
-- [Catppuccin skin for Claude Code](src/plugins/skin/README.md)
 - [MIT licence](LICENSE)

@@ -19,9 +19,7 @@ Hooks are shell scripts that Claude Code runs automatically at specific points i
 | `guard-no-pager` | Blocks `git <subcommand> ... --no-pager`, which Git rejects; the flag belongs before the subcommand. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-runaway-process` | Blocks a Bash command whose only loop is an unbounded busy spin (`while :`, `while true`, `until false`, `for (( ; ; ))`) with no `sleep`, `break`, or `timeout`. This is the shape that left an orphaned shell burning CPU for eight days. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-search-boundaries` | Blocks broad searches that bypass ignore rules or enter generated, dependency, cache, coverage, and browser-output directories. | PreToolUse (`Bash`) | `silent`; requires jq, python3 |
-| `plan-verify` | Warns when an exited plan is missing a validation section. | PostToolUse (`ExitPlanMode`) | `silent` |
 | `retina-shrink-read` | Gives Claude Code a halved copy of a local Retina image when it reads one. | PreToolUse (`Read`) | `silent`; requires jq, retina-shrink |
-| `test-skeleton-reminder` | Suggests matching tests when implementation files change. | PreToolUse (`Write\|Edit`) | `silent`; requires jq |
 | `tool-call-checkpoint` | Tells an HCOM team session its round count every 5 rounds and adds one advisory checkpoint when it reaches its round limit (20 rounds by default, 40 for HCOM Scouts and Implementers; a round is one agent reply with all its tool calls), and adds a context checkpoint before compaction in every session. | PostToolBatch, PreCompact, SessionStart (`clear`) | `silent`; requires jq |
 | `tool-failure-log` | Records failed Claude tool calls for recurring friction analysis. | PostToolUseFailure | `silent` |
 <!-- END GENERATED: registered-hooks -->
@@ -35,33 +33,6 @@ HCOM adds its own Claude Code and Codex session hooks when it launches a session
 Records failed Claude tool calls through the `friction` CLI so recurring problems can be reviewed.
 
 **Limitation:** An `old_string` mismatch during an edit does not reach `PostToolUse` or `PostToolUseFailure`. This known harness gap is deferred to a future `audit-metrics-harness` transcript-mining pass and has not been independently reproduced.
-
-### test-skeleton-reminder.sh
-
-Before Claude changes an implementation file, checks for a recognised test setup and a plausible matching test file.
-
-- If no matching test file exists, it suggests adding or updating one.
-- It never blocks the edit.
-- It skips test files, docs, scripts without a detected test stack, and non-code files.
-
-Recognised test stacks:
-
-| Project type  | Detection                                                                               |
-| ------------- | --------------------------------------------------------------------------------------- |
-| JS / TS / Vue | `package.json` mentions Vitest, Jest, Playwright, or Cypress in scripts or dependencies |
-| Swift         | `Tests/` exists or `Package.swift` exists                                               |
-
-**Requires:** `jq`; silently skips if missing.
-
-### plan-verify.sh
-
-After `ExitPlanMode`, finds the newest `.md` file in `~/.claude/plans/` and checks for a `## Validation` section.
-
-- If the section is missing, it adds a warning to Claude's context.
-- It stays silent when the section is present or no plan file exists.
-- It warns rather than blocks, so small plans can omit a Validation section.
-
-**Requires:** `jq`; silently skips if missing.
 
 ### auto-format.sh
 

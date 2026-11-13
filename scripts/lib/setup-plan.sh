@@ -84,7 +84,6 @@ plan_claude_setup() {
 	plan_container_dir "$CLAUDE_DIR/skills"
 	plan_container_dir "$CLAUDE_DIR/rules"
 	plan_container_dir "$CLAUDE_DIR/hooks"
-	plan_container_dir "$CLAUDE_DIR/themes"
 
 	while IFS= read -r command_name; do
 		plan_helper_command "$command_name"
@@ -98,9 +97,6 @@ plan_claude_setup() {
 
 	plan_prune_stale_repo_links "$CLAUDE_DIR/hooks" "$REPO_DIR/dist/claude/hooks"
 	managed_links claude hooks plan_link_path
-
-	plan_prune_stale_repo_links "$CLAUDE_DIR/themes" "$REPO_DIR/dist/claude/themes"
-	managed_links claude themes plan_link_path
 
 	plan_prune_stale_repo_links "$CLAUDE_DIR/rules" "$REPO_DIR/dist/claude/rules"
 	managed_links claude rules plan_link_path

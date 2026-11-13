@@ -74,7 +74,7 @@ main() {
 	cli_status success "Done."
 }
 
-# Installs Claude's skill links, main configuration, hooks, themes and helper commands.
+# Installs Claude's skill links, main configuration, hooks and helper commands.
 setup_claude() {
 	# The managed folder or generated file currently installed for Claude.
 	local file
@@ -93,7 +93,6 @@ setup_claude() {
 	done
 	ensure_container_dir "$CLAUDE_DIR/rules" rules
 	ensure_container_dir "$CLAUDE_DIR/hooks" hooks
-	ensure_container_dir "$CLAUDE_DIR/themes" themes
 	cli_group_end
 
 	cli_group_begin "Claude command-line tools"
@@ -115,11 +114,6 @@ setup_claude() {
 	cli_group_begin "Claude hooks"
 	prune_stale_repo_links "$CLAUDE_DIR/hooks" "$REPO_DIR/dist/claude/hooks" "hooks"
 	managed_links claude hooks link_path
-	cli_group_end
-
-	cli_group_begin "Claude themes"
-	prune_stale_repo_links "$CLAUDE_DIR/themes" "$REPO_DIR/dist/claude/themes" "themes"
-	managed_links claude themes link_path
 	cli_group_end
 
 	cli_group_begin "Claude rules"

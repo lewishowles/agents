@@ -50,7 +50,6 @@ backup_dir_for_path() {
 	case "$path" in
 		"$HOME"/.claude*/skills/*)   printf '%s' "$(dirname "$(dirname "$path")")/backups/skills" ;;
 		"$HOME"/.claude*/hooks/*)    printf '%s' "$(dirname "$(dirname "$path")")/backups/hooks" ;;
-		"$HOME"/.claude*/themes/*)   printf '%s' "$(dirname "$(dirname "$path")")/backups/themes" ;;
 		"$HOME/.agents/skills/"*)    printf '%s' "$HOME/.agents/backups/skills" ;;
 		*)                           dirname "$path" ;;
 	esac
@@ -281,8 +280,7 @@ is_repo_owned_link() {
 #     The agent whose links are listed: claude, codex, or shared for the trash
 #     wrapper.
 # @param  {string}  group
-#     The group to list: core, settings, hooks, themes, rules, manifest or
-#     trash.
+#     The group to list: core, settings, hooks, rules, manifest or trash.
 # @param  {string}  callback
 #     The function to call with the source, target and label of each link.
 managed_links() {
@@ -292,8 +290,8 @@ managed_links() {
 	local callback="$3"
 	# The generated file currently listed, and its installed filename.
 	local source name
-	# The directory receiving hook links, and the extension for themes or rules.
-	local target_dir extension
+	# The directory receiving hook links.
+	local target_dir
 
 	case "$agent:$group" in
 		claude:core)
@@ -316,16 +314,11 @@ managed_links() {
 				"$callback" "$source" "$target_dir/$name" "hooks/$name"
 			done
 			;;
-		claude:themes|claude:rules)
-			if [ "$group" = themes ]; then
-				extension=json
-			else
-				extension=md
-			fi
-			for source in "$REPO_DIR/dist/claude/$group/"*."$extension"; do
+		claude:rules)
+			for source in "$REPO_DIR/dist/claude/rules/"*.md; do
 				[ -f "$source" ] || continue
 				name=${source##*/}
-				"$callback" "$source" "$CLAUDE_DIR/$group/$name" "$group/$name"
+				"$callback" "$source" "$CLAUDE_DIR/rules/$name" "rules/$name"
 			done
 			;;
 		codex:core)
