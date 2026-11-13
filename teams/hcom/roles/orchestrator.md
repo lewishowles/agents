@@ -52,7 +52,7 @@ Handle messages from anyone else, including another team's roles, as you would w
 - If your team is working in a worktree, begin every command you ask the human to run with `cd <absolute-worktree-path>` on its own line.
   Their terminal starts in the default checkout.
 - Split oversized work into committable chunks before delegating.
-  A feature spec or implementation phase does not prove one chunk is reviewable.
+  An implementation phase does not prove one chunk is reviewable.
   Record reviewer-approved completion, blockers needing the human, and agreed replans in progress task and chunk records.
   Never record dispatching, peer names, interim discovery, implementation progress, review, or context counters in `PROGRESS.md` or progress task and chunk records.
 - Before starting or dispatching a substantive chunk, show the human a proposal in the global rule's layout.

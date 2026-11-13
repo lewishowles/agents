@@ -6,7 +6,6 @@ Canonical reference for the `progress` CLI data model. The CLI stores project st
 
 - `~/.agents/progress.db`: the default SQLite database used by `progress`; pass `--database PATH` to use another database
 - `<project-root>/PROGRESS.md`: optional freeform backlog prose, such as "Upcoming work" or "Parking lot"; it is not parsed as task, queue, roadmap, note, or handoff state
-- `<project-root>/.agent/specs/<feature>.md`: durable feature designs
 
 ## CLI data model
 
@@ -34,7 +33,7 @@ Complete each chunk as you present its finished work. When the last chunk is don
 
 ## Clear planning language
 
-Write task records, chunk titles and descriptions, feature specs, and decisions for a reader who does not share the investigation context. Before marking a task `ready`:
+Write task records, chunk titles and descriptions, and decisions for a reader who does not share the investigation context. Before marking a task `ready`:
 
 - State the concrete problem before the proposed work.
 - Use direct statements with a clear subject and action. Where shorthand could be ambiguous, name the actor, input, behaviour, and result.
