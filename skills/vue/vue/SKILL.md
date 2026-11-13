@@ -17,6 +17,7 @@ Choose the guide for the Vue job, then read it before making changes.
 | Work with routes, navigation, or URL state                   | [Vue Router](references/router.md)           |
 | Manage client-side state with Pinia                          | [Pinia stores](references/pinia.md)          |
 | Fetch or change server data with Pinia Colada                | [Pinia Colada](references/pinia-colada.md)   |
+| Handle input, dynamic HTML, auth tokens, or security         | [Security](references/security.md)           |
 | Choose or assess the wider Lewis Howles Vue stack            | [Project stack](references/project-stack.md) |
 
 Use the Composition API and `<script setup>` for Vue components.

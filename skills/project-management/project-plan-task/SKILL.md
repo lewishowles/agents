@@ -224,7 +224,7 @@ Name chunks and planned commits by their behavioural outcome. Do not prefix name
 
 Use one `task` record for the work and its stable contract: identity, overview, purpose, contract, split rationale, model tier when needed, files and linked specs, acceptance criteria, verification, risks, release, and position.
 
-The contract is the stable "what": an ordered list of steps, one `--contract-step` each, with the order preserved as given. The steps describe observable outcomes, public behaviour, invariants, constraints, and relevant states, independent of tools. For public, user-visible, or behaviourally significant work, name only the applicable failure and recovery states, such as loading, empty, denied, error, partial, stale, interrupted, or recovery. Keep it observable and invariant-focused, not implementation or testing steps; route accessibility, security, error-handling, and testing mechanics to specialist skills.
+The contract is the stable "what": an ordered list of steps, one `--contract-step` each, with the order preserved as given. The steps describe observable outcomes, public behaviour, invariants, constraints, and relevant states, independent of tools. For public, user-visible, or behaviourally significant work, name only the applicable failure and recovery states, such as loading, empty, denied, error, partial, stale, interrupted, or recovery. Keep it observable and invariant-focused, not implementation or testing steps; route accessibility, security, error handling, and testing mechanics to specialist skills.
 
 Require an exact match or unchanged behaviour only when a real user or caller depends on it. Otherwise, describe the outcome instead of using exactness as a safety net.
 

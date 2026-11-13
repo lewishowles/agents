@@ -1,7 +1,7 @@
 ---
 name: project-synthesise-feedback
 description: >
-  Use this skill when asked to review, compare, or combine suggestions from another agent or reviewer. Turn feedback into practical next steps. For direct code or PR review, use code-review.
+  Use this skill when asked to review, compare, or combine suggestions from another agent or reviewer. Turn feedback into next steps. For direct code review, use project-review-worktree.
 ---
 
 # Project synthesise feedback

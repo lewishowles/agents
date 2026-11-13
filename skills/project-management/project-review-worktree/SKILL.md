@@ -1,7 +1,7 @@
 ---
 name: project-review-worktree
 description: >
-  Use this skill when reviewing uncommitted work before commit, especially requests like "review the working tree", "check this before commit", "is this ready to commit", or "review these changes against the task plan". Assesses correctness, completeness, plan alignment, maintainability, tests, docs, and commit readiness without editing files.
+  Use this skill when reviewing uncommitted work before commit, especially requests like "review the working tree", "check this before commit", "is this ready to commit", or "review these changes against the task plan"; or reviewing a PR, a committed diff, or code at a named path; or receiving review feedback. Assesses correctness, completeness, plan alignment, maintainability, tests, docs, and commit readiness without editing files.
 ---
 
 # Project review worktree
@@ -10,7 +10,7 @@ Review uncommitted repository changes before commit. Default to review and recom
 
 ## Scope
 
-Look for regressions, missing work, weak tests, documentation gaps, and quality issues.
+Look for regressions, missing work, weak tests, documentation gaps, and quality issues. The same method covers a PR or committed diff (inspect status, file names, and stats first, and read a patch only for the file or hunk a risk needs) and existing code at a named path (take the path as the scope and say what you covered, since there is no diff to bound it).
 
 ## Startup
 
@@ -22,7 +22,7 @@ For structural questions, use a code index when available to find definitions an
 
 ## Skill routing
 
-Apply these core review checks directly: verify the claimed behaviour, edge and error states, callers, tests, documentation, and scope; keep names, comments, and control flow clear; give every added or changed declaration a short comment or docstring stating its role or caller contract, not a restatement of its name; and avoid speculative abstractions or unrelated edits. For the full review and style checklists, see `code-review` and `code-style`. When the changes include comments, documentation, test or `describe` names, descriptions, metadata, or other prose, also load `writing` and read a few relevant pairs from its plain-English corpus before the craftsmanship pass. When changes affect a visible interface, also load `frontend-design` and the building guide in `accessibility`; use its auditing guide only when the request calls for an accessibility audit. Do not list an unloaded or unchecked skill as applied.
+Apply these core review checks directly: verify the claimed behaviour, edge and error states, callers, tests, documentation, and scope; keep names, comments, and control flow clear; give every added or changed declaration a short comment or docstring stating its role or caller contract, not a restatement of its name; and avoid speculative abstractions or unrelated edits. For the full style checklist, see `code-style`. When the changes include comments, documentation, test or `describe` names, descriptions, metadata, or other prose, also load `writing` and read a few relevant pairs from its plain-English corpus before the craftsmanship pass. When changes touch user input, rendered HTML, redirects, auth, or secrets, also read the security guide in `vue`. When changes affect a visible interface, also load `frontend-design` and the building guide in `accessibility`; use its auditing guide only when the request calls for an accessibility audit. Do not list an unloaded or unchecked skill as applied.
 
 ## Review method
 
@@ -58,11 +58,21 @@ Check these against changed files and state which were checked:
 - **Declaration placement** — each new declaration and setup call reads in data-flow order, next to its callers and the code it composes, not appended after an unrelated block
 - **Documentation coverage and wording** — use the inventory to find missing comments or JSDoc, then review communication separately. Read each changed comment, docstring, prop text, test name, description, metadata value, or documentation passage as a complete unit without relying on the diff or symbol name. Confirm that it is true, says what the thing is or does, gives the reader useful information beyond the identifier or mechanics, and uses the simplest concrete wording. Review repeated sibling wording individually. After a point fix, reread the whole sentence, paragraph, or value
 - **UI craftsmanship** — for visible UI, preserve the canonical visual owner, make task and action hierarchy clear, cover relevant states and responsive transformations, and distinguish source inspection from rendered or interactive evidence
+- **Blast radius** — for shared code, every caller, consumer, and sibling path handling the same concern is updated or unaffected, and no cached value, stored ID, error path, or fallback still assumes the old behaviour. Say so when the radius could not be traced
+- **Rules enforced twice** — a rule that lives in two places (client validation and a server schema, a frontend option list and a backend enum) still agrees on both sides
+- **Risk focus** — scrutinise high-churn files and high fan-in modules harder; defects cluster there
+- **Built output** — for a library whose public surface comes from a build step, name the built artefact checked, or state that built-output evidence was not obtained and what that leaves unproven. Inspect only the exact expected output path
 - **No out-of-contract changes** — every line traces to the task; adjacent improvements are findings, not edits
 
 ## Craftsmanship result
 
 Before approval, report the declaration inventory, craftsmanship inventory, skills applied, ready or changes requested, and findings. The craftsmanship inventory lists each reviewed item by file and line; group clean items by file to keep the record compact. For source-derived prose and visible UI, include the protected meaning or working text contracts and the UI items checked. Do not approve with an incomplete inventory, unchecked convention, prose accepted only because it is present, or a previous craftsmanship verdict that has not been repeated after a related fix.
+
+## Giving and receiving feedback
+
+State what is wrong, why, and ideally the alternative. A clean change gets one line and the verdict; do not invent findings or record "this part is good" as one.
+
+When you receive review feedback, read all of it before responding, since items can depend on each other. For each item, verify it against the code rather than memory, then respond with the action or reasoned pushback, not agreement. Push back when a suggestion breaks behaviour, lacks context, or conflicts with the architecture, and state a mistake of your own factually and fix it. Implement one item at a time and check it before the next.
 
 ## Evidence status
 
@@ -140,3 +150,5 @@ Use `None found.` or `None.` for empty sections, unless the user asks for anothe
 When this skill is used by an HCOM Reviewer, keep the complete output above as the durable `review` handoff record. The live HCOM message contains only the verdict, every actionable finding in one sentence, a compact verification summary with the first gap or failure, and the review record reference. Keep the declaration inventory and detailed evidence in the record; do not copy Scout receipts or the full review into the live message.
 
 The source-fidelity and UI-craftsmanship checks adapt ideas from Benjamin Stelzer's `scoville-scribe-anti-ai-slop` and `scoville-ui-anti-ai-slop` skills, MIT licensed.
+
+The blast-radius and cross-boundary rule checks adapt ideas from `alamops/skills`, MIT licensed.

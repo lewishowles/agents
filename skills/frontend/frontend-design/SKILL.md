@@ -1,7 +1,7 @@
 ---
 name: frontend-design
 description: >
-  Use this skill before public-facing UI where visual quality or brand distinctiveness matters. Covers typography, colour, surfaces, icons, motion, and composition. Accessibility and performance reviews have separate scopes.
+  Use this skill for public-facing UI where visual quality matters, or design feedback on a screenshot ("feels off"). Covers typography, colour, surfaces, icons, motion, composition. Not for accessibility or performance.
 ---
 
 # Frontend design
@@ -127,6 +127,19 @@ Use these only when the product has no established visual owner or the user asks
 | Placeholder copy ("Lorem ipsum")       | Obscures whether layout works for real content       | Use real or realistic content from the start                                    |
 | "Flat" icons with no weight system     | Inconsistent visual density across UI                | Pick one icon set; use consistent stroke width and optical size                 |
 | Centred body text beyond short tagline | Hard to read; signals "I saw this on a landing page" | Left-align body copy; centre sparingly for display-sized single lines           |
+
+## Reviewing an existing interface
+
+Judge the interface against the rules above, in its own design system, and report only what the supplied evidence shows.
+
+- A **screenshot** shows one viewport, theme, and state. It supports surface edges, nested radii, image outlines, icon and text alignment, text wrapping, figure alignment, and icon weight. It cannot show hover, focus, press, right-to-left behaviour, or motion.
+- A **rendered page or set of captures** adds the states, viewports, and themes it actually shows. A live URL alone proves nothing about rendering: use `page-to-markdown` for structure, then ask for a screenshot or a `web-audit` report before making a rendered claim.
+- **Source** shows token use, surface and image-outline construction, icon assets, `transition: all`, press scale, static state cues, and reduced-motion fallbacks. It does not show how the interface looks; pair it with rendered evidence for visual findings.
+- A **recording** shows interruptible responses, entrance and exit, stagger, and motion restraint for the actions it captures. It cannot show CSS properties or tokens.
+
+State the evidence you had. Mark each applicable check the evidence cannot support **Not verified**, naming what would settle it, and never turn an unverified check into a finding or a pass. Record the location and evidence for each issue and cite the rule above; do not infer a defect from a missing view or from taste alone. Send focus visibility, reduced motion, and touch-target size to the [accessibility auditing guide](../../accessibility/accessibility/references/auditing.md), and leave compositor properties and `will-change` to a performance review.
+
+Group repeated instances, order findings by their effect on clarity, consistency, and interaction, and give a specific change for each. Keep quick triage to five findings and a full report to fifteen. Use the report shapes and severity scale in the accessibility auditing guide, replacing its WCAG criterion with the rule cited; reserve **Blocker** for an issue that hides a primary action or state.
 
 ## Completion gate
 

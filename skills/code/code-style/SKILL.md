@@ -1,7 +1,7 @@
 ---
 name: code-style
 description: >
-  Use this skill on every code change — even small snippets. Covers language-aware formatting, naming, documentation, organisation, and reuse. This is the baseline style guide for all code.
+  Use this skill on every code change — even small snippets. Covers language-aware formatting, naming, documentation, organisation, reuse, and when to add a package. This is the baseline style guide for all code.
 ---
 
 # Code style
@@ -68,6 +68,22 @@ Every authored physical-direction style must either have a documented visual rea
 Before primitive operations (length, clamping, type checks, string/array/object guards, deep copy/merge): search project helper library. Don't reimplement with raw `Array.isArray`, `Math.min`, `typeof x === "string"`, etc. when helpers exist. Existing helpers carry edge-case hardening and are single source of truth.
 
 Before writing new logic for a problem a sibling module already solves (prop detection, dedup, debounce, ref normalisation, etc.), read that sibling's implementation and reuse or match its approach. An independently reinvented mechanism is a second source of truth to keep in sync and a likely regression.
+
+## Input validation and errors
+
+- Critical parameters: validate with the helper library (`isNonEmptyString`, `isNonEmptyArray`, `validateOrFallback`) and return early when invalid. Non-critical parameters: default in the signature, no explicit check.
+- API responses: check the structure (object, array) only. Do not validate deep shape; use `get` to reach nested properties safely and decide by context when one is missing.
+- Fall back gracefully where possible, such as a "No items" state, and always when the user cannot resolve the failure.
+- Do not handle structurally impossible failures, or cases where the whole flow must change; let those crash loudly.
+- No verbose logging by default.
+
+## Dependencies
+
+- Never install a package without discussion and permission. Add one only for complex work that needs real skill: frameworks, authentication, specialised libraries.
+- Do not add single-function packages or JS helper libraries (`@lewishowles/helpers` replaces them) or UI component libraries (`@lewishowles/components` replaces them). Discuss adding the missing piece there instead.
+- The default Vue stack packages may be recommended without a full proposal, but still ask before installing. Once installed, they come before bespoke equivalents: `vue`, `vue-router`, `pinia`, `@pinia/colada`, `vite`, `vitest`, `@vitejs/plugin-vue`, and `@vueuse/*` for storage, media queries, focus, clipboard, observers, timers, throttling, debouncing, and event listeners.
+- A proposal states the problem, the existing option (helper, component, or local code), the roll-our-own complexity, why the package earns its maintenance cost, and the risk (size, maintenance, security, API churn). Confirm the package exists and is maintained with `npm view <name>` first.
+- When reading a package's docs, try `<docs-url>/llms.txt` first.
 
 ## Query selectors & predicates
 

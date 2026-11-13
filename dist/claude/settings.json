@@ -40,8 +40,8 @@
 	"skillOverrides": {
 		"project-continue": "name-only",
 		"claude-api": "name-only",
+		"code-review": "name-only",
 		"code-style": "on",
-		"error-handling": "on",
 		"fewer-permission-prompts": "name-only",
 		"init": "name-only",
 		"keybindings-help": "name-only",
