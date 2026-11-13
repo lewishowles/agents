@@ -1,7 +1,7 @@
 ---
 name: project-review-task
 description: >
-  Use this skill when assessing a task record or implementation plan before coding, or consolidating independent peer review packets, checking repository truth, scope, evidence, and readiness.
+  Use this skill when assessing a task record or implementation plan before coding, consolidating independent peer review packets, or combining another agent's or reviewer's suggestions into next steps, checking repository truth, scope, evidence, and readiness. For direct code review, use project-review-worktree.
 ---
 
 # Project review task
@@ -10,12 +10,14 @@ Assess a task record or implementation plan before coding so stale repository fa
 
 ## Scope
 
-Review planning quality, not an implementation diff, commit range, existing `PROGRESS.md` roadmap, or another agent's feedback. Keep the task's contract separate from implementation mechanics, specialist skill guidance, and delivery coordination.
+Review planning quality, not an implementation diff, commit range, or existing `PROGRESS.md` roadmap. Keep the task's contract separate from implementation mechanics, specialist skill guidance, and delivery coordination.
 
 ## Modes
 
 - **Independent review** is the default. Review the task without contacting a planning peer, then write the complete packet to `.agent/reviews/<task-slug>.<model>.md` (see Output). Report a one-line verdict summary and the packet path in chat; `Safe to reset: no` only while the review is in progress, `Safe to reset: yes` once the packet file is written.
 - **Consolidation** is available once this model's own packet file exists for the task. Read both models' packet files directly from `.agent/reviews/` — no live contact with the opposite peer is needed. Follow `~/Dev/Repositories/Configuration/Agents/teams/hcom/roles/planning-peer.md` for the packet-path convention and staleness checks. Do not begin a second independent review, or implement the task.
+
+- **Feedback synthesis** applies when the user supplies advice, a plan, review notes, or suggestions from another agent, reviewer, or prior thread and asks what to keep, change, reject, or add. It needs no task record; follow the section below.
 
 ## Resolve the task
 
@@ -44,6 +46,17 @@ If the supplied ID or name does not resolve, or the lookup is ambiguous, stop an
 4. For every finding in both packets, choose `accept`, `combine`, `refine`, or `reject` and state the evidence-based reason and source packet. Preserve a strong task unchanged when no finding justifies an edit.
 5. Edit only the resolved task record through supported `progress` CLI commands. Do not edit review packets, planning roles, handoff files, `PROGRESS.md`, or implementation files, and never implement the task during consolidation.
 6. Report every decision as a one-line summary and the task edits made (see Output). No message to the opposite peer is needed — consolidation only reads its packet file.
+
+## Synthesise feedback
+
+Combine the supplied feedback with your own judgement into one stronger recommendation set, not a commentary on whose answer is better. Analyse only; edit files only if the user asks afterwards.
+
+1. Identify the task or decision the feedback responds to, and extract its concrete claims, recommendations, and assumptions.
+2. Test each against available evidence, project constraints, user goals, proportionality, and cost. Read repository files only when the feedback cannot be judged from the text provided, and say what needs checking rather than guessing.
+3. Keep the strongest ideas as practical recommendations. Push back on weak, unsupported, redundant, risky, or overbroad ones, but do not reject an idea only because another agent proposed it. Add missing ideas only when they materially improve the outcome, labelled optional or exploratory unless necessary; do not invent requirements or pad with speculative upgrades.
+4. Group rejections that fail for the same reason and name the recurring pattern behind them. Do not list every weak idea to prove it was considered.
+
+Prefer correctness and user intent before polish, small high-impact fixes before broad rewrites, and project conventions before novel architecture. Answer with these sections, writing `None.` for an empty one: what to keep, what to change or push back on (each with the reason and a better option), additional ideas, ordered next steps, risks and open questions limited to an observed failure or a concrete unresolved scenario, checks run, and one next action.
 
 ## Quality rubric
 
@@ -128,3 +141,7 @@ Consolidated `<task-id>` (`<updated_at>`) — packets: `.agent/reviews/<task-slu
 - [R1] <accept|combine|refine|reject> (<own packet|peer packet>) — <one-line reason>
 Task edits: `<task-id>` — <what changed through the progress CLI>, or `None.`
 ```
+
+## Attribution
+
+The grouped rejection and recurring-pattern guidance adapts ideas from `danium/lateral-thinking`, MIT licensed.

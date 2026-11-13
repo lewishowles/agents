@@ -6,15 +6,15 @@ PROGRESS.md
 .agents/AGENTS.md
 .agents/PROGRESS.md
 
-# Track the repo-local configuration-review skill despite global agent-directory ignores.
+# Track the repo-local maintenance skill (agent-config) despite global agent-directory ignores.
 !/.claude/
 /.claude/*
 !/.claude/skills/
 /.claude/skills/*
-!/.claude/skills/agent-config-review/
-!/.claude/skills/agent-config-review/SKILL.md
+!/.claude/skills/agent-config/
+!/.claude/skills/agent-config/SKILL.md
 !/.agents/
 /.agents/*
 !/.agents/skills/
 /.agents/skills/*
-!/.agents/skills/agent-config-review
+!/.agents/skills/agent-config

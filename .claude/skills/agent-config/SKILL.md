@@ -1,7 +1,7 @@
 ---
 name: agent-config
 description: >
-  Use this skill when maintaining this specific agent configuration repository, including AGENTS.md, PROGRESS.md, .claude/skills/agent-config/SKILL.md, skills/**, src/rules/**, src/adapters/**, src/hooks/claude/**/**, scripts/*.sh, scripts/*.py, and docs/**. Covers this repo's source layout, canonical skill folders, hook conventions, trigger patterns, and generated dist files. Pair with bash or writing as needed.
+  Use this skill when maintaining this specific agent configuration repository, including AGENTS.md, PROGRESS.md, .claude/skills/agent-config/SKILL.md, skills/**, src/rules/**, src/adapters/**, src/hooks/claude/**/**, scripts/*.sh, scripts/*.py, and docs/**. Covers this repo's source layout, canonical skill folders, hook conventions, trigger patterns, generated dist files, authoring or evaluating a skill, and reviewing the repo as an agent behaviour system (token footprint, rule and skill boundaries, validation coverage, drift). Not for auditing other projects (use project-audit) or reviewing code changes. Pair with bash or writing as needed.
 related-skills:
   - bash
   - writing
@@ -41,8 +41,6 @@ Configuration/Agents/
 │       └── AGENTS.md
 ├── .claude/skills/agent-config/ # This repo-local maintenance skill
 ├── .agents/skills/agent-config  # Symlink to the above
-├── .claude/skills/agent-config-review/ # Repo-local review skill (token footprint, rule/skill boundaries, drift)
-├── .agents/skills/agent-config-review  # Symlink to the above
 ├── .agent/                     # Ignored agent state, reports, diagnostics, and shared-tool symlinks
 │   ├── audits/                 # Generated audit evidence; never canonical script source
 │   └── scripts/                # Setup-managed symlinks to selected scripts/ tools
@@ -133,6 +131,46 @@ Use the strongest layer that fits the failure mode. Don't place agent-critical b
 
 A hook that injects per-turn context must only append content at its firing point, never edit, reorder, or remove content injected earlier in the session. Mutating an earlier point in the transcript changes the token prefix the model already processed, invalidating the prompt cache for everything after it and re-billing the rest of the session at full price. The `tool-call-checkpoint` hook injects at its own event, not retroactively. Keep new hooks the same shape.
 
+## Authoring a skill
+
+A skill earns its context cost only if all three hold; otherwise extend an existing skill or discard the idea:
+
+- **Specific failure mode:** a concrete example of the model going wrong without it. "Be thorough" fails; "reimplements `clamp()` instead of using the project helper" passes.
+- **Repeated:** it has appeared in more than one session or project.
+- **Not already covered:** search `skills/` first. Extending an existing skill is almost always better.
+
+Then design it:
+
+1. Write the contract as one sentence: what an agent reliably does differently after loading it. Define a trigger specific enough to avoid misfires and add at least one do-not-use-when exclusion.
+2. Use ordered checklists for workflows and bullets for independent constraints. Reserve broad trigger phrases for router skills so technique skills do not compete with them.
+3. Add a path-scoped Claude rule under `src/adapters/claude/rules/` (with `paths:` front matter pointing to the skill, copied in `scripts/sync.sh` and checked in `scripts/validate/check-hook-sync.sh`, as for `code-style.md`) only when the skill must apply to every file of a type.
+4. Keep the procedure in `SKILL.md`. Add `references/`, `examples/` or `scripts/` only when they earn their cost; a script tests a concrete mechanical contract and has `--selftest` when it has meaningful internal behaviour. Move repeated mechanical work (dispatching agents, adjudicating results) into a helper, hook, or validation, and keep model calls for judgement.
+5. For conduct-style skills, consider stating the failure prevented, the evidence that triggers it, the decision, the action, and the recovery when evidence is missing.
+
+After writing or materially changing a skill, check without re-reading it:
+
+- **Recall:** what does an agent do differently? A vague answer means the body is too abstract.
+- **Misfire:** would the model handle the trigger phrase correctly without the skill? If yes, it is redundant.
+- **Scope and minimality:** each section is one job, and fewer tokens could not achieve the same change.
+- **Behaviour trap:** for high-impact guidance, one tiny prompt that triggers the failure should change the next action, not just the wording.
+- **Honesty:** where the skill generates options or recommendations, it says when to reject, group, or stop instead of padding.
+
+## Reviewing this repo
+
+Review the repository as a configuration system, not application code. The failure to avoid is judging rules, skills, hooks, and validation in isolation and missing context cost, duplicated guidance, unclear boundaries, and validation gaps. Do not assess product code, UI accessibility, or dependencies unless they affect agent behaviour. Analysis only; for an implementation request, stop after one reviewable chunk.
+
+Start from `AGENTS.md`, this skill, `scripts/validate.sh` and `scripts/sync.sh`, then the relevant `progress` records. Use targeted searches and avoid broad reads of `dist/`, generated docs, or logs unless a finding points there. Check:
+
+- **Token footprint:** always-loaded rules, skill descriptions longer or broader than needed, rules repeating skill detail, and skill text drifting from rule and hook contracts. Cut tokens only while preserving reliability; do not move guidance out of global rules if it must apply every turn.
+- **Rule and skill boundary:** always applies, keep in `rules/`; applies to a task type, file type, or phrase, make it a skill; applies only here, keep repo-local with an `.agents/skills/` symlink; applies only to generated output, validate it with a script. Flag sections that mix these.
+- **Skill taxonomy:** missing do-not-use-when clauses, vague descriptions, overlapping skills, manual-only skills lacking trigger phrases. Tighten existing skills before adding new ones.
+- **Validation and generated boundaries:** every generated output has a source of truth and a drift check, direct edits to generated files are caught, and setup, docs tables, and symlinks match documented state.
+- **Model migration:** when the default model changes, check always-loaded rules, skills, and tool descriptions for unsupported model-specific settings, contradictions, mandatory scratchpads or fixed thinking procedures, and thoroughness wording that causes repeated reasoning or tool calls. Compare changes on representative tasks. Keep safety, permission, recovery, and evidence requirements even when emphatic, and treat external prompt-audit tools as evidence, not authority.
+
+Weigh evidence in this order: file contents and script output, validation scripts, `progress` records, `friction summary --json`, then labelled inference. Do not overfit to one annoyance.
+
+Lead with findings, ordered by effect on reliability and token cost, each as `[High|Medium|Low] <area>: <problem>. Matters: <effect>. Fix: <action>.`, then `Removals`, `Checks run`, and one recommended next step. `Removals` is required: name each cut with the evidence for it, or state plainly that nothing should be cut and why, because a review that only adds is how guidance grows unnoticed. If there are no findings, say so and list the supporting checks.
+
 ## Progress tracking
 
 The `progress` CLI and its SQLite database are the source of truth for this repository's project, release, task, chunk, discovery, decision, and handoff context records. Use `progress next --json` at session start. When the available operation or syntax is unclear, run `progress commands` once before using command-specific help. Use `progress <noun> <action> --help` only when `progress commands` leaves a specific question unanswered. If `progress` is unavailable or the project is uninitialised, inspect `AGENTS.md`, package scripts, and nearby docs, then ask the user to initialise or install it before writing progress records.
@@ -143,4 +181,6 @@ Root `PROGRESS.md`, when present, is optional freeform backlog prose only, such 
 
 Before manual inspection, use `agent-run list --json` to find registered checks, `progress next --json` to find active work, and `progress context get --json` to read the handoff.
 
-Pair `agent-config` with `agent-config-review` when reviewing this system. Prioritise: generated/source drift, token cost in always-loaded rules, rule/skill boundaries, skill taxonomy, validation coverage. Use `project-audit` for other projects only.
+## Attribution
+
+The trigger-competition and honesty-check guidance adapts ideas from `danium/lateral-thinking`, MIT licensed. The failure, evidence, decision, action, and recovery lens adapts the behaviour-spec structure from `braintrustdata/agentbehavior` (agentbehavior.dev), Apache 2.0 licensed.

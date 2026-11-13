@@ -19,9 +19,9 @@ Do not use this guide for:
 
 - recurring friction review, use [Review friction](review-friction.md)
 - external artefacts such as websites, repos, docs, or skill collections, use `project-learn-from-source`
-- feedback already written by another agent or reviewer, use `project-synthesise-feedback`
-- general repo health checks, use `agent-config-review` for this repo or `project-audit` for other projects
-- creating a new skill directly, use `skill-craft` after the retrospective recommends that route
+- feedback already written by another agent or reviewer, use the feedback synthesis section of `project-review-task`
+- general repo health checks, use the review section of `agent-config` for this repo or `project-audit` for other projects
+- creating a new skill directly, use the authoring section of `agent-config` after the retrospective recommends that route
 
 ## Startup
 
@@ -114,6 +114,6 @@ Before responding, verify:
 
 - The brief is non-blaming and describes behaviours, not character or intent.
 - Every proposed change names the existing file or skill it would affect.
-- New skill recommendations pass the `skill-craft` quality bar: specific failure mode, repeated, and not already covered.
+- New skill recommendations pass the `agent-config` skill-authoring quality bar: specific failure mode, repeated, and not already covered.
 - The output distinguishes "guidance exists but was not followed" from "guidance is missing."
 - The next step is a review decision or data-gathering step, not an automatic edit.

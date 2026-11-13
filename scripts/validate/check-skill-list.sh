@@ -30,6 +30,7 @@ RETIRED_SKILL_NAMES: tuple[str, ...] = (
 	"test-unit", "test-e2e", "vue-vite", "vue-router", "vue-pinia", "vue-pinia-colada", "vue-project-stack", "writing-copy", "writing-readme", "web-performance-audit", "boilersuit-generator-authoring", "accessibility-audit", "swift-ui", "library-release", "library-update", "session-retrospective", "friction-review", "insights-review", "codex-insights",
 	"app-release", "apple-generators", "project-backport-review", "project-review-commits", "project-review-patches", "project-review-progress", "web-performance",
 	"error-handling", "frontend-security", "design-audit",
+	"source-extraction", "project-synthesise-feedback", "skill-craft", "agent-config-review",
 )
 # Retired skill names that are also package names. Any mention inside code spans or code blocks counts as the package,
 # so a backticked reference to one of these skills is not reported.
