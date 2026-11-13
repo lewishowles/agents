@@ -71,4 +71,3 @@ A complex _and_ untested function scores explosively; simple-and-tested stays ne
 - `mutation-testing.md` — do the covering tests actually assert anything (advisory)
 - `../swift/code-size.md` — the complexity half; small functions are coverable functions
 - `fitness-functions.md` — architecture invariants as tests
-- `../../../apple-generators/references/ci-cd-setup/overview.md` — CI wiring for the gate

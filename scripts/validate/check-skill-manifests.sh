@@ -18,9 +18,8 @@ STANDARD_FRONT_MATTER_KEYS=(
 	allowed-tools
 )
 
-# Keys outside the standard that a runtime still reads. Claude uses
-# disable-model-invocation to keep project-review-commits,
-# project-review-patches, and project-review-progress user-invoked only.
+# Keys outside the standard that a runtime still reads. Claude reads
+# disable-model-invocation, which keeps a skill to explicit /name calls only.
 RUNTIME_FRONT_MATTER_EXTENSIONS=(
 	disable-model-invocation
 )

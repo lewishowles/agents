@@ -265,5 +265,4 @@ This test will catch any future regression of this bug.
 
 - `tdd-feature.md` — for new features (not bug fixes)
 - `characterization-test-generator.md` — for capturing existing behavior first
-- `../../../apple-generators/references/test-generator/overview.md` — for general test generation
 ```

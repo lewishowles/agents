@@ -310,8 +310,6 @@ Handle in the coordinator:
 }
 ```
 
-For full deep link infrastructure (URL schemes, Universal Links, AASA files), see the `generators/deep-linking/` skill.
-
 ## Passing Data Back (Pop with Result)
 
 SwiftUI has no built-in "pop with result" API. Common patterns:

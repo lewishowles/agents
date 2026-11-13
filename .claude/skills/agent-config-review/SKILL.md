@@ -85,7 +85,7 @@ Check:
 - Broad descriptions causing unnecessary loading?
 - Overlapping skills needing clearer references or split responsibilities?
 - Manual-only skills that should have trigger phrases (users naturally ask)?
-- Task flows that should reuse existing review, writing, testing, debugging skills?
+- Task flows that should reuse existing review, writing, and testing skills?
 
 Tighten existing skills over creating new ones unless the failure mode is specific, repeated, and uncovered.
 

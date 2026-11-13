@@ -85,13 +85,8 @@ EXPERIMENTAL, advisory-only muter setup scoped to engine targets — surviving m
 4. Generate tests following the skill's workflow
 5. Verify tests compile and run
 
-## Relationship to test-generator
+## Choose a testing workflow
 
-The `../../../apple-generators/references/test-generator/overview.md` skill generates test boilerplate (unit, integration, UI tests). These testing skills are complementary — they focus on **workflows and methodology** (TDD cycle, characterization testing, contracts) rather than just test file generation.
-
-Cross-reference:
-
-- Use `test-generator` for "add tests to this class"
 - Use `tdd-feature.md` for "I want to TDD this new feature"
 - Use `characterization-test-generator.md` for "I need to safely refactor this"
 - Use `tdd-bug-fix.md` for "fix this bug and make sure it never comes back"

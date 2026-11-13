@@ -1,5 +1,5 @@
 # Graduated enforcement — swift/concurrency.
-# Merge into your project's .swiftlint.yml (see generators/ci-cd-setup).
+# Merge into your project's .swiftlint.yml.
 custom_rules:
   unchecked_sendable:
     name: "@unchecked Sendable"

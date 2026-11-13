@@ -1,5 +1,5 @@
 # Graduated enforcement — ios/coding-best-practices.
-# Merge into your project's .swiftlint.yml (see the apple-generators ci-cd-setup reference).
+# Merge into your project's .swiftlint.yml.
 # Prefer built-in rules over regex where they exist:
 opt_in_rules:
   - force_unwrapping

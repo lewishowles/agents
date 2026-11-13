@@ -1,7 +1,7 @@
 # Graduated enforcement — security.
 # The security prose was retired in the 2026 blind-test audit (models know it
 # natively); its mechanically-checkable rule survives here as lint.
-# Merge into your project's .swiftlint.yml (see the apple-generators ci-cd-setup reference).
+# Merge into your project's .swiftlint.yml.
 custom_rules:
   hardcoded_secret_literal:
     name: "Hardcoded secret"

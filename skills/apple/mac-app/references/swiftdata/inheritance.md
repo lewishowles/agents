@@ -339,7 +339,6 @@ When reviewing code that uses SwiftData class inheritance, verify each item:
 
 - For **SwiftData repository and architecture patterns**, see `macos/swiftdata-architecture/`
 - For **SwiftData concurrency with @ModelActor**, see `swift/concurrency-patterns/`
-- For **persistence setup generator**, see `generators/persistence-setup/`
 
 ## References
 

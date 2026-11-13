@@ -109,9 +109,7 @@ Based on the problem, read from this directory:
 ### 4. Cross-Reference
 
 - For **async/await basics and actor fundamentals**, see `../macos/coding-best-practices-modern-concurrency.md`
-- For **networking concurrency patterns**, see `../../../apple-generators/references/networking-layer/networking-patterns.md`
 - For **SwiftData concurrency** (@ModelActor), see `../macos/swiftdata-architecture-repository-pattern.md`
-- For **auth token refresh with actors**, see `../../../apple-generators/references/auth-flow/auth-patterns.md`
 
 ## References
 

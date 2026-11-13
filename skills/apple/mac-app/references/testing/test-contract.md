@@ -314,6 +314,5 @@ protocol DataStore { ... }
 ## References
 
 - `tdd-feature.md` — for TDD workflow using contract tests
-- `../../../apple-generators/references/test-generator/overview.md` — for standard test generation
 - Design by Contract (Bertrand Meyer) — theoretical foundation
 ```

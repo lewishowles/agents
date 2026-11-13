@@ -146,7 +146,6 @@ Apply patterns from the reference files. Check for common mistakes (see Top Mist
 
 - For **Visual Intelligence camera search**, see `apple-intelligence/visual-intelligence/`
 - For **Foundation Models on-device LLM**, see `apple-intelligence/foundation-models/`
-- For **deep linking from intents**, see `generators/deep-linking/` skill
 
 ## Top Mistakes
 

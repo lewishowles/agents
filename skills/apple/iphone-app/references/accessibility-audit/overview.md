@@ -10,7 +10,7 @@ Why it matters: **Accessibility Nutrition Labels** on the App Store make your su
 - User is preparing Accessibility Nutrition Label declarations for App Store Connect
 - User asks about `performAccessibilityAudit`, Accessibility Inspector, or automated a11y testing
 - User mentions EU Accessibility Act / accessibility compliance
-- Pre-release checks (pairs with `release-review`)
+- Pre-release accessibility checks
 
 ## The Audit Workflow
 
@@ -67,9 +67,7 @@ For each finding: the screen/task, the failing feature category, the fix (API-le
 
 ## Cross-References
 
-- [generators/accessibility-generator](../../../apple-generators/references/accessibility-generator/overview.md) — implementation patterns (labels, Dynamic Type, custom actions, rotors) to fix what the audit finds
 - [ios/assistive-access](../assistive-access/overview.md) — the separate Assistive Access experience (cognitive disabilities)
-- `release-review` — this audit slots into the pre-release gate
 
 ## References
 

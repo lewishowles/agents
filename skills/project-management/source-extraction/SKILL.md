@@ -20,7 +20,7 @@ Do not use this skill to:
 
 - write a summary meant for a human to read directly, which is lossy by design
 - perform the actual repository judgement, which belongs to `project-learn-from-source`
-- review this repo's own files or commits, see `project-review-worktree` or `project-review-commits`
+- review this repo's own files, see `project-review-worktree`
 
 ## Method
 

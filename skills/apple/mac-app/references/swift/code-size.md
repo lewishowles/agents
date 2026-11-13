@@ -75,4 +75,3 @@ The fix is structural, not suppressive:
 
 - `../testing/fitness-functions.md` — set/count invariants a per-line rule can't express
 - `../testing/coverage-ratchet.md` — the coverage half of the metrics gauntlet
-- `../../../apple-generators/references/ci-cd-setup/overview.md` — base `.swiftlint.yml` template these fragments merge into

@@ -18,7 +18,7 @@ Check each of these areas in every review:
 - **Frontend security**: encode untrusted output, sanitise raw HTML, validate URLs and redirects, and keep tokens and secrets out of client code, URLs, logs, and errors
 - **Web performance**: measure production behaviour, prevent layout shifts, keep interactions and reactive work bounded, and avoid unnecessary renders and oversized assets
 
-For the full checklists, see `accessibility`, `code-style`, `error-handling`, `frontend-security`, and `web-performance`.
+For the full checklists, see `accessibility`, `code-style`, `error-handling`, and `frontend-security`.
 
 ## Giving a review
 
@@ -101,7 +101,7 @@ For the full checklists, see `accessibility`, `code-style`, `error-handling`, `f
 - Has this change added unnecessary abstraction or machinery?
 - Apply this to fixes too: dispatch, inheritance, or indirection must be simpler than visible repetition.
 - Classify each flagged spot with exactly one tag: `[delete]` remove it; `[stdlib]` use the standard library; `[native]` use a platform feature; `[yagni]` avoid an unneeded addition; `[shrink-style]` use simpler code.
-- For whole-repo debt, use `refactoring`'s **Technical debt triage** categories instead; these tags classify only the reviewed diff.
+- These tags classify only the reviewed diff.
 - For a fuller reuse/simplification/efficiency/altitude pass over a diff with dedicated review agents, use the built-in `/simplify` command instead of hand-rolling that pass here.
 
 **Altitude**

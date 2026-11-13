@@ -1,7 +1,7 @@
 ---
 name: frontend-design
 description: >
-  Use this skill before public-facing UI where visual quality or brand distinctiveness matters. Covers typography, colour, surfaces, icons, motion, and composition. Distinct from accessibility and web-performance.
+  Use this skill before public-facing UI where visual quality or brand distinctiveness matters. Covers typography, colour, surfaces, icons, motion, and composition. Accessibility and performance reviews have separate scopes.
 ---
 
 # Frontend design

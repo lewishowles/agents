@@ -348,7 +348,6 @@ let item = Item.fixture(isFavorite: true)
 
 ## References
 
-- `../../../apple-generators/references/test-generator/overview.md` — generates tests that use these factories
 - `tdd-feature.md` — TDD workflow benefits from low-friction factories
 - `integration-test-scaffold.md` — integration tests need realistic data
 ```

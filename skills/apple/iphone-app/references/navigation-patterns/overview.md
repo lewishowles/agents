@@ -123,7 +123,6 @@ Apply patterns from the reference files. Check for common mistakes:
 
 ### 4. Cross-Reference
 
-- For **deep linking URL handling**, see `generators/deep-linking/` skill
 - For **navigation animations**, see [design/animation-patterns/transitions.md](../../../mac-app/references/design/animation-patterns-transitions.md)
 
 ## References

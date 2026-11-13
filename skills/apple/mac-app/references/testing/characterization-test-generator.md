@@ -267,5 +267,4 @@ Run `xcodebuild test` after each change to verify no behavior changed.
 ## References
 
 - Michael Feathers, _Working Effectively with Legacy Code_ — coined "characterization test"
-- `../../../apple-generators/references/test-generator/overview.md` — for standard test generation (not characterization)
 - `tdd-refactor-guard.md` — pre-refactor checklist that uses these tests

@@ -393,6 +393,5 @@ swift-snapshot-testing 1.17.0 via SPM
 ## References
 
 - [swift-snapshot-testing](https://github.com/pointfreeco/swift-snapshot-testing)
-- `../../../apple-generators/references/test-generator/overview.md` — for unit/integration test generation
 - `tdd-feature.md` — for TDD workflow with UI features
 - `fitness-functions.md` — the code half of the deterministic gauntlet (same ride-the-test-gate trick)

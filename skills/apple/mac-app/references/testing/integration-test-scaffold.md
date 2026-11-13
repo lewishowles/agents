@@ -409,7 +409,7 @@ Tests/
 │   └── SyncFlowTests.swift
 ├── Factories/                # Test data (from test-data-factory)
 │   └── ...
-└── UnitTests/                # Unit tests (from test-generator)
+└── UnitTests/                # Unit tests
     └── ...
 ```
 
@@ -445,5 +445,3 @@ Tests/
 
 - `test-data-factory.md` — factories used in integration tests
 - `test-contract.md` — protocol contracts tested at integration level
-- `../../../apple-generators/references/networking-layer/overview.md` — networking code being tested
-- `../../../apple-generators/references/persistence-setup/overview.md` — persistence code being tested

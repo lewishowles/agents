@@ -23,9 +23,11 @@ REPO_DIR = Path(sys.argv[1]).resolve()
 SKILL_LIST_LIMIT = 4092
 # The size of Codex's whole skill list for gpt-6-sol, shared with Codex's own and external skills.
 CODEX_LIST_BUDGET = 5440
-# Skill names removed by family merges; add names here when retiring them.
+# Skill names removed by merges or cuts; add names here when retiring them.
+# The cut debugging and refactoring skills are left out because their names are ordinary words, so a check for them would flag normal prose.
 RETIRED_SKILL_NAMES: tuple[str, ...] = (
-	"test-unit", "test-e2e", "vue-vite", "vue-router", "vue-pinia", "vue-pinia-colada", "vue-project-stack", "writing-copy", "writing-readme", "web-performance-audit", "boilersuit-generator-authoring", "accessibility-audit", "swift-ui", "library-release", "library-update", "session-retrospective", "friction-review", "insights-review", "codex-insights"
+	"test-unit", "test-e2e", "vue-vite", "vue-router", "vue-pinia", "vue-pinia-colada", "vue-project-stack", "writing-copy", "writing-readme", "web-performance-audit", "boilersuit-generator-authoring", "accessibility-audit", "swift-ui", "library-release", "library-update", "session-retrospective", "friction-review", "insights-review", "codex-insights",
+	"app-release", "apple-generators", "project-backport-review", "project-review-commits", "project-review-patches", "project-review-progress", "web-performance",
 )
 # Retired skill names that are also package names. Any mention inside code spans or code blocks counts as the package,
 # so a backticked reference to one of these skills is not reported.

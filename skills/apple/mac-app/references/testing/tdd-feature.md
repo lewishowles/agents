@@ -329,5 +329,4 @@ All [X] tests passing.
 - Kent Beck, *Test-Driven Development: By Example*
 - `test-contract.md` — for protocol-level test suites
 - `test-data-factory.md` — for reducing test setup boilerplate
-- `../../../apple-generators/references/test-generator/overview.md` — for standalone test generation
 ```
