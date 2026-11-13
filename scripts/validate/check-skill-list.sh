@@ -19,8 +19,8 @@ from urllib.parse import unquote, urlsplit
 
 # The repository containing the canonical skills and validation sources.
 REPO_DIR = Path(sys.argv[1]).resolve()
-# The largest allowed default skill list, in estimated tokens. Lower it to the new size after each merge.
-SKILL_LIST_LIMIT = 4092
+# The largest allowed default skill list, in estimated tokens. After each merge, lower it to a round number a little above the new measured size.
+SKILL_LIST_LIMIT = 3000
 # The size of Codex's whole skill list for gpt-6-sol, shared with Codex's own and external skills.
 CODEX_LIST_BUDGET = 5440
 # Skill names removed by merges or cuts; add names here when retiring them.
