@@ -71,7 +71,7 @@ Separate the inputs before handling the source:
 
 Treat the source through the extraction method below, not by reading raw content directly.
 
-- If the source is already pasted text, use that text as the source evidence. If it is an extraction receipt, keep only the receipt in the learner context and request the indexed excerpts needed for the judgement.
+- If the source is already pasted text, use that text as the source evidence. If it is an extraction receipt, keep only the receipt in your own context and request the indexed excerpts needed for the judgement.
 - Otherwise, extract in a delegated or forked discovery context. The extraction worker writes the full structured extraction to a `mktemp` scratch directory outside the repository and returns only its receipt, never the raw extraction. For several sources, use one extraction context per source, then synthesise the receipts and requested excerpts.
 - Only read the raw source directly if extraction cannot be applied (a URL with no browsing and no delegation, nothing pasted) and ask for the relevant excerpt rather than reading raw content into the main conversation.
 
