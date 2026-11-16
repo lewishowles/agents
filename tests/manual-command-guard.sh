@@ -55,7 +55,8 @@ chmod +x "$STUB_BIN/agent-run"
 # The exit status of the last hook run.
 TEST_STATUS=0
 
-# Runs the manual-command guard with one Bash tool payload.
+# Runs the manual-command guard with one tool payload, a Bash call unless the caller
+# names another tool.
 #
 # @param  {string}  command
 #     Shell command presented to the hook.
@@ -63,6 +64,8 @@ TEST_STATUS=0
 #     File that receives the hook's standard error.
 # @param  {string}  path_value
 #     PATH used while the hook checks for agent-run.
+# @param  {string}  tool_name
+#     Tool named in the payload. Defaults to Bash.
 run_guard() {
 	# The shell command presented to the hook.
 	local command="$1"
@@ -70,10 +73,12 @@ run_guard() {
 	local output_file="$2"
 	# The PATH used by the hook for this call.
 	local path_value="${3:-$STUB_BIN:$ORIGINAL_PATH}"
+	# The tool named in the payload.
+	local tool_name="${4:-Bash}"
 
 	set +e
-	jq -n --arg command "$command" --arg cwd "$TEST_ROOT" \
-			'{tool_name: "Bash", cwd: $cwd, tool_input: {command: $command}}' \
+	jq -n --arg command "$command" --arg cwd "$TEST_ROOT" --arg tool_name "$tool_name" \
+			'{tool_name: $tool_name, cwd: $cwd, tool_input: {command: $command}}' \
 		| PATH="$path_value" AGENT_RUN_CALLS="$AGENT_RUN_CALLS" AGENT_RUN_MODE="${AGENT_RUN_MODE:-empty}" \
 			bash "$REPO_DIR/src/hooks/claude/guard-manual-commands/guard-manual-commands.sh" 2> "$output_file"
 	TEST_STATUS=$?
@@ -117,6 +122,9 @@ assert_contains "$TEST_ROOT/blocked.txt" "cd $TEST_ROOT && npm test"
 AGENT_RUN_MODE=manual assert_blocked "FEATURE=1 npm test -- --run"
 AGENT_RUN_MODE=manual assert_blocked "cd $TEST_ROOT && npm test"
 AGENT_RUN_MODE=manual assert_blocked "git status --short && npm test"
+AGENT_RUN_MODE=manual assert_blocked "env FEATURE=1 npm test"
+AGENT_RUN_MODE=manual assert_blocked "command npm test"
+AGENT_RUN_MODE=manual assert_blocked "exec npm test"
 : > "$AGENT_RUN_CALLS"
 AGENT_RUN_MODE=manual assert_blocked "npm test && npm other"
 # Number of registry lookups for one chained command.
@@ -134,6 +142,41 @@ done
 assert_empty "$AGENT_RUN_CALLS"
 
 AGENT_RUN_MODE=empty assert_allowed "echo ready 2>&1"
+assert_empty "$AGENT_RUN_CALLS"
+
+# A separator that is quoted, escaped or part of a redirection does not start a new
+# command, so the runner name here is only an argument to echo.
+: > "$AGENT_RUN_CALLS"
+for command in \
+	"echo 'ready; cypress run'" \
+	'echo "ready && cypress run"' \
+	"echo ready\\;cypress run" \
+	"echo ready\\|cypress run" \
+	"echo ready\\&cypress run" \
+	"echo ready 2>&1 cypress run" \
+	"echo ready &> cypress run"; do
+	AGENT_RUN_MODE=empty assert_allowed "$command"
+done
+assert_empty "$AGENT_RUN_CALLS"
+
+# These wrapper forms do not launch a browser runner directly: npm run starts a
+# project script, and the others are not ways those wrappers run a package. The hook
+# lets them through.
+for command in \
+	"npm run playwright" \
+	"npm playwright" \
+	"uv playwright" \
+	"pnpm foo playwright"; do
+	AGENT_RUN_MODE=empty assert_allowed "$command"
+done
+
+# Calls from other tools, and an empty command, pass straight through without a
+# registry lookup.
+: > "$AGENT_RUN_CALLS"
+AGENT_RUN_MODE=empty run_guard "npx cypress run" "$TEST_ROOT/non-bash.txt" "$STUB_BIN:$ORIGINAL_PATH" "Write"
+assert_equals "$TEST_STATUS" "0"
+assert_empty "$TEST_ROOT/non-bash.txt"
+AGENT_RUN_MODE=empty assert_allowed ""
 assert_empty "$AGENT_RUN_CALLS"
 
 : > "$AGENT_RUN_CALLS"
@@ -157,6 +200,16 @@ for command in \
 	AGENT_RUN_MODE=empty assert_blocked "$command"
 done
 AGENT_RUN_MODE=empty assert_blocked "git status --short && npx playwright test"
+AGENT_RUN_MODE=empty assert_blocked "git status --short || npx playwright test"
+AGENT_RUN_MODE=empty assert_blocked "echo ready | cypress run"
+AGENT_RUN_MODE=empty assert_blocked "echo ready & cypress run"
+AGENT_RUN_MODE=empty assert_blocked "cd $TEST_ROOT && npx cypress run"
+AGENT_RUN_MODE=empty assert_blocked "env FEATURE=1 npx cypress run"
+AGENT_RUN_MODE=empty assert_blocked "env -i npx cypress run"
+AGENT_RUN_MODE=empty assert_blocked "command npx cypress run"
+AGENT_RUN_MODE=empty assert_blocked "exec npx cypress run"
+AGENT_RUN_MODE=empty assert_blocked "FEATURE=1 npx cypress run"
+AGENT_RUN_MODE=empty assert_blocked "{ npx cypress run; }"
 AGENT_RUN_MODE=empty assert_blocked $'git status --short\nnpx playwright test'
 AGENT_RUN_MODE=empty assert_blocked "echo ready;cypress run"
 AGENT_RUN_MODE=empty assert_blocked "./node_modules/.bin/playwright test"
