@@ -144,6 +144,9 @@ assert_empty "$AGENT_RUN_CALLS"
 AGENT_RUN_MODE=empty assert_allowed "echo ready 2>&1"
 assert_empty "$AGENT_RUN_CALLS"
 
+# A separator inside a quoted cd folder name is part of that name, so nothing here runs Playwright.
+AGENT_RUN_MODE=empty assert_allowed 'cd "a ; npx" playwright test'
+
 # A separator that is quoted, escaped or part of a redirection does not start a new
 # command, so the runner name here is only an argument to echo.
 : > "$AGENT_RUN_CALLS"
@@ -210,6 +213,8 @@ AGENT_RUN_MODE=empty assert_blocked "command npx cypress run"
 AGENT_RUN_MODE=empty assert_blocked "exec npx cypress run"
 AGENT_RUN_MODE=empty assert_blocked "FEATURE=1 npx cypress run"
 AGENT_RUN_MODE=empty assert_blocked "{ npx cypress run; }"
+AGENT_RUN_MODE=empty assert_blocked "({ npx playwright test; })"
+AGENT_RUN_MODE=empty assert_blocked "(( npx playwright test ))"
 AGENT_RUN_MODE=empty assert_blocked $'git status --short\nnpx playwright test'
 AGENT_RUN_MODE=empty assert_blocked "echo ready;cypress run"
 AGENT_RUN_MODE=empty assert_blocked "./node_modules/.bin/playwright test"
