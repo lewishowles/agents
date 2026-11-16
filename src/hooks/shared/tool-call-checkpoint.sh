@@ -11,8 +11,8 @@
 # resets its counter without touching project or HCOM state.
 #
 # Only HCOM team sessions, which have HCOM_TAG set, are counted, and the
-# planning and insights review workflows skip the count. The pre-compaction
-# checkpoint runs in every session.
+# planning workflow skips the count. The pre-compaction checkpoint runs in
+# every session.
 #
 # A Claude reply counts once when all of its tool calls have finished, however
 # many it made in parallel. Read-only tools count the same as any other. Codex
@@ -105,10 +105,10 @@ delivers_saved_note() {
 	[[ "$runtime" == "codex" && "$event_name" == "PreToolUse" ]]
 }
 
-# Returns success in the planning and insights review workflows, which finish
-# their packet without a mid-review stop, so they neither count nor get a note.
+# Returns success in the planning workflow, which finishes its packet without
+# a mid-review stop, so it neither counts nor gets a note.
 in_uninterrupted_workflow() {
-	[[ "${HCOM_PLANNING_WORKFLOW:-}" == "1" || "${HCOM_INSIGHTS_REVIEW_WORKFLOW:-}" == "1" ]]
+	[[ "${HCOM_PLANNING_WORKFLOW:-}" == "1" ]]
 }
 
 # Adds one to the session's stored count and sets count to the new value.

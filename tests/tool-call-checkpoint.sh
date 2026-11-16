@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Covers the shared tool-call checkpoint. Only sessions with an HCOM team tag
-# count rounds, and the planning and insights review workflows skip the
-# count. Claude counts one PostToolBatch per reply; Codex counts each
-# PreModelRequest and sends its saved note on the next PreToolUse. Every five
-# rounds the agent gets a note with its count, and at the limit it gets only the
-# limit note. HCOM Scouts and Implementers get the larger worker limit from
-# HCOM_TAG, and AGENT_TOOL_CALL_LIMIT overrides every other limit for a
-# session. PreCompact returns the same handoff context with or without a team
-# tag.
+# count rounds, and the planning workflow skips the count. Claude counts one
+# PostToolBatch per reply; Codex counts each PreModelRequest and sends its
+# saved note on the next PreToolUse. Every five rounds the agent gets a note
+# with its count, and at the limit it gets only the limit note. HCOM Scouts and
+# Implementers get the larger worker limit from HCOM_TAG, and
+# AGENT_TOOL_CALL_LIMIT overrides every other limit for a session. PreCompact
+# returns the same handoff context with or without a team tag.
 
 set -euo pipefail
 
@@ -37,8 +36,6 @@ AGENT_NAME=""
 AGENT_TAG=""
 # The flag marking a planning workflow for the hook.
 PLANNING_WORKFLOW=""
-# The flag marking an insights review workflow for the hook.
-INSIGHTS_REVIEW_WORKFLOW=""
 # Enables the hook's structural trace for a scenario.
 TRACE_ENABLED=""
 
@@ -70,7 +67,6 @@ start_session() {
 	AGENT_NAME="$agent_name"
 	AGENT_TAG="$agent_tag"
 	PLANNING_WORKFLOW=""
-	INSIGHTS_REVIEW_WORKFLOW=""
 	TRACE_ENABLED=""
 }
 
@@ -117,7 +113,7 @@ run_codex_event() {
 }
 
 # Runs the hook on the payload from standard input with the current
-# scenario's limit, agent name, tag, workflow flags and trace setting.
+# scenario's limit, agent name, tag, planning flag and trace setting.
 #
 # @param  {string}  runtime
 #     Runtime argument passed to the hook: claude or codex.
@@ -129,7 +125,7 @@ run_scenario_hook() {
 	# File receiving the hook output.
 	local output_file="$2"
 	# The env command that runs the hook with this scenario's settings, without HCOM_TAG unless set below.
-	local -a hook_env=(env -u HCOM_TAG TMPDIR="$TEST_ROOT" AGENT_TOOL_CALL_LIMIT="$LIMIT_OVERRIDE" HCOM_NAME="$AGENT_NAME" HCOM_PLANNING_WORKFLOW="$PLANNING_WORKFLOW" HCOM_INSIGHTS_REVIEW_WORKFLOW="$INSIGHTS_REVIEW_WORKFLOW" AGENT_TOOL_CALL_CHECKPOINT_TRACE="$TRACE_ENABLED")
+	local -a hook_env=(env -u HCOM_TAG TMPDIR="$TEST_ROOT" AGENT_TOOL_CALL_LIMIT="$LIMIT_OVERRIDE" HCOM_NAME="$AGENT_NAME" HCOM_PLANNING_WORKFLOW="$PLANNING_WORKFLOW" AGENT_TOOL_CALL_CHECKPOINT_TRACE="$TRACE_ENABLED")
 
 	if [[ "$AGENT_TAG" != "__UNSET__" ]]; then
 		hook_env+=("HCOM_TAG=$AGENT_TAG")
@@ -254,15 +250,9 @@ assert_silent "Read" "missing"
 assert_silent "Edit" "missing"
 assert_silent "Write" "missing"
 
-# Both review workflows skip counting for tagged peers.
+# The planning workflow skips counting for tagged peers.
 start_session "planning" "2" "maki" "Agents-reviewer"
 PLANNING_WORKFLOW="1"
-assert_silent "Read" "missing"
-assert_silent "Edit" "missing"
-assert_silent "Write" "missing"
-
-start_session "agent-retrospective" "2" "maki" "Agents-reviewer"
-INSIGHTS_REVIEW_WORKFLOW="1"
 assert_silent "Read" "missing"
 assert_silent "Edit" "missing"
 assert_silent "Write" "missing"
@@ -425,42 +415,30 @@ jq -r '.hookSpecificOutput.additionalContext' "$TEST_ROOT/codex.json" > "$TEST_R
 assert_contains "$TEST_ROOT/codex-replaced-limit.txt" 'limit of 10 reached'
 assert_not_contains "$TEST_ROOT/codex-replaced-limit.txt" 'Tool rounds so far:'
 
-# Planning and insights review workflows skip Codex counting and note delivery;
+# The planning workflow skips Codex counting and note delivery;
 # a limit note saved outside the workflow waits until the workflow ends.
-# The workflow that runs in this pass of the scenario.
-for workflow in planning insights; do
-	start_session "codex-$workflow" "1"
-	if [[ "$workflow" == "planning" ]]; then
-		PLANNING_WORKFLOW="1"
-	else
-		INSIGHTS_REVIEW_WORKFLOW="1"
-	fi
-	run_codex_event "PreModelRequest" "$TEST_ROOT/codex.json"
-	assert_empty "$TEST_ROOT/codex.json"
-	run_codex_event "PreToolUse" "$TEST_ROOT/codex.json"
-	assert_empty "$TEST_ROOT/codex.json"
-	codex_state_file="$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION"
-	if [[ -f "$codex_state_file" ]]; then
-		printf 'Skipped Codex workflow wrote a counter\n' >&2
-		exit 1
-	fi
-	PLANNING_WORKFLOW=""
-	INSIGHTS_REVIEW_WORKFLOW=""
-	run_codex_event "PreModelRequest" "$TEST_ROOT/codex.json"
-	assert_empty "$TEST_ROOT/codex.json"
-	assert_equals "$(cat "$codex_state_file")" "1 1"
-	if [[ "$workflow" == "planning" ]]; then
-		PLANNING_WORKFLOW="1"
-	else
-		INSIGHTS_REVIEW_WORKFLOW="1"
-	fi
-	run_codex_event "PreToolUse" "$TEST_ROOT/codex.json"
-	assert_empty "$TEST_ROOT/codex.json"
-	PLANNING_WORKFLOW=""
-	INSIGHTS_REVIEW_WORKFLOW=""
-	run_codex_event "PreToolUse" "$TEST_ROOT/codex.json"
-	assert_equals "$(jq -r '.hookSpecificOutput.hookEventName' "$TEST_ROOT/codex.json")" "PreToolUse"
-done
+start_session "codex-planning" "1"
+PLANNING_WORKFLOW="1"
+run_codex_event "PreModelRequest" "$TEST_ROOT/codex.json"
+assert_empty "$TEST_ROOT/codex.json"
+run_codex_event "PreToolUse" "$TEST_ROOT/codex.json"
+assert_empty "$TEST_ROOT/codex.json"
+# The Codex round counter for this session, which must not exist while planning.
+codex_state_file="$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION"
+if [[ -f "$codex_state_file" ]]; then
+	printf 'Skipped Codex workflow wrote a counter\n' >&2
+	exit 1
+fi
+PLANNING_WORKFLOW=""
+run_codex_event "PreModelRequest" "$TEST_ROOT/codex.json"
+assert_empty "$TEST_ROOT/codex.json"
+assert_equals "$(cat "$codex_state_file")" "1 1"
+PLANNING_WORKFLOW="1"
+run_codex_event "PreToolUse" "$TEST_ROOT/codex.json"
+assert_empty "$TEST_ROOT/codex.json"
+PLANNING_WORKFLOW=""
+run_codex_event "PreToolUse" "$TEST_ROOT/codex.json"
+assert_equals "$(jq -r '.hookSpecificOutput.hookEventName' "$TEST_ROOT/codex.json")" "PreToolUse"
 
 # Clearing a session resets the count to 0, keeps the limit in the counter file,
 # and lets the checkpoint fire again. This returns to the default scenario,
