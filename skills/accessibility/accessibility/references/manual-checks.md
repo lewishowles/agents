@@ -25,6 +25,7 @@ Tag meanings:
 | Landmark regions present                      | Agent   | Accessibility tree inspection                                                      |
 | DOM/reading order matches visual order        | Partial | Agent compares tab/DOM order against a screenshot; human confirms edge cases       |
 | Colour contrast ratios                        | Agent   | Evaluate computed `color`/`background-color` in-page and calculate the ratio       |
+| System colour pairs (`Canvas`, `CanvasText`)  | Agent   | Calculate each pair used in light, dark, forced-colours and more-contrast modes    |
 | Reflow at 400% zoom / 320px width             | Agent   | Resize viewport, screenshot, check for lost content or horizontal scroll           |
 | Background audio can be paused                | Human   | Requires listening and interacting with real audio controls                        |
 
