@@ -270,6 +270,24 @@ is_repo_owned_link() {
 	[ "$current" = "$source" ]
 }
 
+# Returns 0 when a symlink points into this checkout, including a broken link.
+# Like the broken-link clean-up, it also accepts a sibling folder whose path
+# starts with the checkout path.
+# Setup treats such a link as one it made, so it may replace it.
+#
+# @param  {string}  target
+#     The installed path being checked.
+is_link_into_repo() {
+	# The installed link path being checked.
+	local target="$1"
+	# The path stored in the link.
+	local current
+
+	[ -L "$target" ] || return 1
+	read_link_target "$target" current
+	[[ "$current" == "$REPO_DIR"* ]]
+}
+
 # Calls a function once for each link in one group of repository links, apart
 # from skills, giving it the repository file, the installed path and the label
 # to show. This is the only place those links are listed: the setup plan,
@@ -535,7 +553,9 @@ plan_prune_stale_repo_links() {
 }
 
 # Adds the skill links that setup will create, and the excluded skill links
-# it will remove, to the setup plan.
+# it will remove, to the setup plan. A selected skill whose path holds
+# something setup did not create gets no plan entry, because setup leaves it
+# alone and the skill status reports it.
 #
 # @param  {string}  target_dir
 #     The installed skill directory.
@@ -558,6 +578,10 @@ plan_skill_links() {
 				plan_change "Links" "Remove excluded skill $REPLY"
 			fi
 		else
+			if { [ -e "$skill_link" ] || [ -L "$skill_link" ]; } &&
+				! is_link_into_repo "$skill_link"; then
+				continue
+			fi
 			plan_link_path "$skill" "$skill_link"
 		fi
 	done

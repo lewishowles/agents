@@ -356,14 +356,14 @@ report_skill_status() {
 				if skill_is_selected "$status_skill"; then
 					if is_repo_owned_link "$status_skill" "$status_link" && [ -e "$status_link" ]; then
 						cli_status success "installed $status_name" "skills/$status_name"
+					elif is_link_into_repo "$status_link"; then
+						cli_status skipped "missing $status_name" "run: scripts/setup.sh --$status_agent"
 					elif [ -e "$status_link" ] || [ -L "$status_link" ]; then
-						cli_status skipped "conflicting $status_name" "run: scripts/setup.sh --$status_agent"
+						display_path_to_reply "$status_link"
+						cli_status warning "conflicting $status_name" "$REPLY: move it aside, then run setup again"
 					else
 						cli_status skipped "missing $status_name" "run: scripts/setup.sh --$status_agent"
 					fi
-				elif { [ -e "$status_link" ] || [ -L "$status_link" ]; } && ! is_repo_owned_link "$status_skill" "$status_link"; then
-					display_path_to_reply "$status_link"
-					cli_status warning "conflicting $status_name" "run: trash $REPLY"
 				elif excluded_skill_exists "$status_name"; then
 					if is_repo_owned_link "$status_skill" "$status_link"; then
 						cli_status skipped "excluded $status_name" "link still present; run: scripts/setup.sh --$status_agent"

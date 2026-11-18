@@ -198,7 +198,7 @@ test_personal_skill_exclusions() {
 	check_doctor 1 'excluded writing left out by ~/.agents/skill-exclusions' "$CLI_STYLE_STUB"
 	discard_doctor_snapshot
 	printf 'other\n' > "$TEST_HOME/.claude/skills/writing"
-	check_doctor 1 'conflicting writing run: trash ~/.claude/skills/writing' "$CLI_STYLE_STUB"
+	check_doctor 1 'excluded writing left out by ~/.agents/skill-exclusions' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '' 'conflicting writing'
 }
 
 # Checks that a duplicate canonical skill name counts once and skips the plan.
@@ -244,21 +244,20 @@ test_duplicate_skill_names() {
 	check_doctor 1 'cli-style: missing' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '2 required check(s) failed' 'Setup changes'
 }
 
-# Checks individual plan changes for backups, links, commands and settings.
+# Checks individual plan changes for skill conflicts, links, commands and settings.
 test_plan_details() {
-	# A skill link replaced with a real folder for the backup case.
+	# A skill link replaced with a real folder that setup must leave alone.
 	local skill_link
 	# A Codex hook link replaced with a broken repository link.
 	local hook_link
-	# A real folder in the way is saved, and any old backup is removed.
+	# A real folder in the way is reported without a backup or replacement link.
 	skill_link="$TEST_HOME/.claude/skills/code-style"
 	discard_doctor_snapshot
 	trash "$skill_link"
-	mkdir -p "$skill_link" "$TEST_HOME/.claude/backups/skills"
+	mkdir -p "$skill_link"
 	printf 'keep this content\n' > "$skill_link/keep.txt"
-	printf 'old backup\n' > "$TEST_HOME/.claude/backups/skills/code-style.bak.20200101-000000"
-	check_doctor 1 'Save ~/.claude/skills/code-style in ~/.claude/backups/skills with a timestamp' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'Remove older backup ~/.claude/backups/skills/code-style.bak.20200101-000000'
-	check_doctor 1 'Link ~/.claude/skills/code-style to' "$CLI_STYLE_STUB"
+	check_doctor 0 'conflicting code-style ~/.claude/skills/code-style: move it aside, then run setup again' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'Nothing to change.' 'Save ~/.claude/skills/code-style'
+	check_doctor 0 'conflicting code-style' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '' 'Link ~/.claude/skills/code-style to'
 	if [ "$(cat "$skill_link/keep.txt")" != 'keep this content' ]; then
 		printf 'The doctor changed unmanaged skill content.\n' >&2
 		return 1
@@ -311,7 +310,7 @@ test_skill_link_targets() {
 	discard_doctor_snapshot
 	trash "$broken_link"
 	ln -s "$REPO_DIR/skills/code-stack/missing-code-style" "$broken_link"
-	check_doctor 1 'conflicting code-style' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'Remove ~/.claude/skills/code-style'
+	check_doctor 1 'missing code-style run: scripts/setup.sh --claude' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'Remove ~/.claude/skills/code-style' 'move it aside'
 	discard_doctor_snapshot
 	trash "$broken_link"
 	ln -s "$REPO_DIR/skills/code-stack/code-style" "$broken_link"

@@ -1144,24 +1144,68 @@ test_removed_skill_options_are_unknown() {
 	done
 }
 
-# An unmanaged skill folder is backed up before setup installs its link.
-test_unmanaged_skill_folder_is_backed_up() {
+# Setup leaves a skill folder it did not create in place and says to move it aside.
+test_unmanaged_skill_folder_is_skipped() {
 	# Isolated home directory for the setup run.
 	local home_dir="$TEST_ROOT/unmanaged-included"
 	# Output from the setup run.
 	local output="$TEST_ROOT/unmanaged-included.txt"
-	# Timestamped backup directories created for the unmanaged skill path.
-	local backups
+	# The skill folder that setup must leave alone.
+	local skill_dir="$home_dir/.agents/skills/accessibility"
 
-	mkdir -p "$home_dir/.agents/skills/accessibility"
-	printf 'keep this content\n' > "$home_dir/.agents/skills/accessibility/keep.txt"
+	mkdir -p "$skill_dir"
+	printf 'keep this content\n' > "$skill_dir/keep.txt"
 	run_setup "$home_dir" > "$output"
 
-	backups=("$home_dir/.agents/backups/skills/accessibility.bak."*)
-	assert_dir "${backups[0]}"
-	assert_file "${backups[0]}/keep.txt"
-	assert_dir_link "$home_dir/.agents/skills/accessibility"
-	assert_contains "$output" 'backup at ~/.agents/backups/skills/accessibility.bak.'
+	assert_dir "$skill_dir"
+	assert_file "$skill_dir/keep.txt"
+	assert_contains "$output" '~/.agents/skills/accessibility: move it aside, then run setup again'
+	if compgen -G "$home_dir/.agents/backups/skills/accessibility.bak.*" > /dev/null; then
+		fail "Setup backed up an unmanaged skill folder"
+	fi
+}
+
+# Setup leaves an unrelated skill link alone, including a broken one.
+test_unmanaged_skill_link_is_skipped() {
+	# The isolated home for the setup run.
+	local home_dir="$TEST_ROOT/unmanaged-link"
+	# Output from the setup run.
+	local output="$TEST_ROOT/unmanaged-link.txt"
+	# The selected skill destination occupied by another link.
+	local skill_link="$home_dir/.agents/skills/accessibility"
+	# The link target outside this checkout.
+	local other_target="$home_dir/missing-skill"
+
+	mkdir -p "$home_dir/.agents/skills"
+	ln -s "$other_target" "$skill_link"
+	run_setup "$home_dir" > "$output"
+
+	if [ ! -L "$skill_link" ]; then
+		fail "Setup removed an unmanaged skill link"
+	fi
+	assert_equals "$(readlink "$skill_link")" "$other_target"
+	assert_contains "$output" '~/.agents/skills/accessibility: move it aside, then run setup again'
+	if compgen -G "$home_dir/.agents/backups/skills/accessibility.bak.*" > /dev/null; then
+		fail "Setup backed up an unmanaged skill link"
+	fi
+}
+
+# Setup removes a broken link into this checkout before installing the skill.
+test_broken_repo_skill_link_is_pruned() {
+	# The isolated home for the setup run.
+	local home_dir="$TEST_ROOT/broken-repo-skill"
+	# The selected skill destination with a broken checkout link.
+	local skill_link="$home_dir/.agents/skills/accessibility"
+
+	mkdir -p "$home_dir/.agents/skills"
+	ln -s "$REPO_DIR/skills/old-stack/missing-accessibility" "$skill_link"
+	run_setup "$home_dir" > /dev/null
+
+	assert_dir_link "$skill_link"
+	assert_equals "$(readlink "$skill_link")" "$REPO_DIR/skills/accessibility-stack/accessibility"
+	if compgen -G "$home_dir/.agents/backups/skills/accessibility.bak.*" > /dev/null; then
+		fail "Setup backed up a broken checkout skill link"
+	fi
 }
 
 test_skip_backup_environment_does_not_bypass_backup() {
@@ -1348,7 +1392,9 @@ run_setup_cases() {
 		test_permission_profile_keeps_roots_and_drops_git_config_rule
 		test_skills_are_installed_and_editable
 		test_removed_skill_options_are_unknown
-		test_unmanaged_skill_folder_is_backed_up
+		test_unmanaged_skill_folder_is_skipped
+		test_unmanaged_skill_link_is_skipped
+		test_broken_repo_skill_link_is_pruned
 		test_skip_backup_environment_does_not_bypass_backup
 		test_failed_backup_preserves_existing_config
 		test_hcom_adds_missing_codex_folders

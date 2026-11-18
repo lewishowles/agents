@@ -208,7 +208,8 @@ ensure_doc_paths() {
 }
 
 # Links every skill except the names in the personal exclusion list.
-# Removes installed links for excluded skills.
+# Removes installed links for excluded skills. Skips a skill, with a warning,
+# when something setup did not create sits at its link path.
 # Returns 1 without creating any links when two collections hold a skill with
 # the same name.
 #
@@ -238,6 +239,12 @@ link_configured_skills() {
 				trash "$skill_link"
 				cli_group_status warning "removed excluded skill" "skills/${skill_path##*/}"
 			fi
+			continue
+		fi
+
+		if { [ -e "$skill_link" ] || [ -L "$skill_link" ]; } &&
+			! is_link_into_repo "$skill_link"; then
+			cli_group_status warning "skipped skills/${skill_path##*/}" "$(display_path "$skill_link"): move it aside, then run setup again"
 			continue
 		fi
 
