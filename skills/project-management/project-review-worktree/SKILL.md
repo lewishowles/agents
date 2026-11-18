@@ -46,6 +46,8 @@ Use **Must-fix** for correctness, regression, generated-boundary, required-verif
 
 Give each finding a file and line where possible, problem, effect, and fix or decision. Mark speculation as conditional; do not invent requirements.
 
+When a finding or its suggested fix depends on how a library, tool or API behaves, check that behaviour in its documentation or source before recommending it. If you could not check it, say so in the finding, label the evidence **Static** or **Blocked** as Evidence status describes, and name what would confirm it.
+
 ## Conventions
 
 Check these against changed files and state which were checked:
@@ -73,6 +75,8 @@ Before approval, report the declaration inventory, craftsmanship inventory, skil
 State what is wrong, why, and ideally the alternative. A clean change gets one line and the verdict; do not invent findings or record "this part is good" as one.
 
 When you receive review feedback, read all of it before responding, since items can depend on each other. For each item, verify it against the code rather than memory, then respond with the action or reasoned pushback, not agreement. Push back when a suggestion breaks behaviour, lacks context, or conflicts with the architecture, and state a mistake of your own factually and fix it. Implement one item at a time and check it before the next.
+
+Before applying a received suggestion that depends on how a library, tool or API behaves, check that behaviour in its documentation or source.
 
 ## Evidence status
 
