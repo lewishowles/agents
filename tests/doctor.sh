@@ -180,49 +180,57 @@ SH
 	chmod +x "$bin_dir/cli-style" "$bin_dir/hcom" "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths"
 }
 
-# Checks excluded skills using an editable repository exclusion list.
-test_repository_skill_exclusions() {
-	# The repository copy whose exclusion list this case changes.
-	local copy_dir="$TEST_ROOT/repo-skill-exclusions"
-	# A top-level repository entry linked into the copy.
-	local entry
-	mkdir -p "$copy_dir"
-	for entry in "$REPO_DIR"/*; do
-		ln -s "$entry" "$copy_dir/${entry##*/}"
-	done
-	trash "$copy_dir/scripts"
-	/bin/cp -R "$REPO_DIR/scripts" "$copy_dir/scripts"
-	# The doctor reads the copy's edited list and its matching skill links.
-	local REPO_DIR="$copy_dir"
+# Checks excluded skills using a personal list in the scratch home.
+test_personal_skill_exclusions() {
 	trash "$TEST_HOME"
 	mkdir -p "$TEST_HOME"
 	run_scratch_setup
-	printf 'writing\nstale-doctor-test-skill\n' > "$REPO_DIR/scripts/skill-exclusions.txt"
+	printf '# Personal choices\n\nwriting\napple-stack\nstale-doctor-test-skill\n.\n..\n*\n../writing-stack\n' > "$TEST_HOME/.agents/skill-exclusions"
 	check_doctor 1 'Remove excluded skill ~/.claude/skills/writing' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'excluded writing link still present'
-	check_doctor 1 'Remove excluded skill ~/.agents/skills/writing' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'stale exclusion stale-doctor-test-skill'
+	check_doctor 1 'Remove excluded skill ~/.agents/skills/mac-app' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'unknown skill or group: stale-doctor-test-skill remove it from ~/.agents/skill-exclusions'
+	check_doctor 1 'unknown skill or group: . remove it from ~/.agents/skill-exclusions' "$CLI_STYLE_STUB"
+	check_doctor 1 'unknown skill or group: .. remove it from ~/.agents/skill-exclusions' "$CLI_STYLE_STUB"
+	check_doctor 1 'unknown skill or group: * remove it from ~/.agents/skill-exclusions' "$CLI_STYLE_STUB"
+	check_doctor 1 'unknown skill or group: ../writing-stack remove it from ~/.agents/skill-exclusions' "$CLI_STYLE_STUB"
+	check_doctor 1 'installed code-style' "$CLI_STYLE_STUB"
 	discard_doctor_snapshot
 	trash "$TEST_HOME/.claude/skills/writing"
-	check_doctor 1 'excluded writing listed in scripts/skill-exclusions.txt' "$CLI_STYLE_STUB"
+	check_doctor 1 'excluded writing left out by ~/.agents/skill-exclusions' "$CLI_STYLE_STUB"
 	discard_doctor_snapshot
 	printf 'other\n' > "$TEST_HOME/.claude/skills/writing"
 	check_doctor 1 'conflicting writing run: trash ~/.claude/skills/writing' "$CLI_STYLE_STUB"
 }
 
 # Checks that a duplicate canonical skill name counts once and skips the plan.
-#
-# @param  {string}  copy_dir
-#     The editable repository copy created by the exclusion test.
 test_duplicate_skill_names() {
-	# The repository copy whose skills are changed.
-	local copy_dir="$1"
+	# The real repository used for the source folders and top-level entries.
+	local source_repo_dir="$REPO_DIR"
+	# The editable repository copy used for the duplicate-name case.
+	local copy_dir="$TEST_ROOT/repo-duplicate-skills"
 	# A source skill folder used to make the duplicate.
-	local source_skills_dir="$REPO_DIR/skills"
-	# A skill group linked into the repository copy.
+	local source_skills_dir="$source_repo_dir/skills"
+	# The real scripts folder, whose files are linked one by one into the copy.
+	local source_scripts_dir="$source_repo_dir/scripts"
+	# A repository entry linked into the copy.
 	local entry
 	# The doctor's repository must be the copy when it checks these links.
 	local REPO_DIR="$copy_dir"
-	# A duplicate canonical name already fails in the skill section, so the
-	# setup plan must not count the same problem again.
+
+	mkdir -p "$copy_dir"
+	for entry in "$source_repo_dir"/*; do
+		[ "${entry##*/}" = scripts ] && continue
+		ln -s "$entry" "$copy_dir/${entry##*/}"
+	done
+	mkdir -p "$copy_dir/scripts"
+	for entry in "$source_scripts_dir"/*; do
+		ln -s "$entry" "$copy_dir/scripts/${entry##*/}"
+	done
+	# Doctor only checks skills for an agent linked to the repository it reads.
+	trash "$TEST_HOME/.claude/CLAUDE.md"
+	ln -s "$copy_dir/dist/claude/CLAUDE.md" "$TEST_HOME/.claude/CLAUDE.md"
+	: > "$TEST_HOME/.agents/skill-exclusions"
+	discard_doctor_snapshot
+	# Replace the linked skills folder with one that holds a second writing skill.
 	trash "$copy_dir/skills"
 	mkdir -p "$copy_dir/skills/duplicate-doctor-stack"
 	for entry in "$source_skills_dir"/*; do
@@ -230,6 +238,8 @@ test_duplicate_skill_names() {
 		ln -s "$entry" "$copy_dir/skills/${entry##*/}"
 	done
 	ln -s "$source_skills_dir/writing-stack/writing" "$copy_dir/skills/duplicate-doctor-stack/writing"
+	# A duplicate skill name already fails in the skill section, so the setup
+	# plan must not count the same problem again.
 	check_doctor 1 'duplicate skill name' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '1 required check(s) failed' 'Setup plan could not be built'
 	check_doctor 1 'cli-style: missing' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '2 required check(s) failed' 'Setup changes'
 }
@@ -477,8 +487,8 @@ main() {
 	test_plan_details
 	test_skill_link_targets
 	test_codex_config_cache
-	test_repository_skill_exclusions
-	test_duplicate_skill_names "$TEST_ROOT/repo-skill-exclusions"
+	test_personal_skill_exclusions
+	test_duplicate_skill_names
 	printf 'doctor tests passed\n'
 }
 

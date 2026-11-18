@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Reads setup options and the repository list of skills left out of installs.
+# Reads setup options and the personal list of skills left out of installs.
 # Before sourcing this file, set REPO_DIR and source setup-links.sh.
 # shellcheck disable=SC2034
 
-# The repository list of skill names left out of installs.
-skill_exclusions_file="$REPO_DIR/scripts/skill-exclusions.txt"
+# The personal list of skill and group names that setup leaves out. Claude, Codex
+# and any custom agent folder all read this one file.
+skill_exclusions_file="$HOME/.agents/skill-exclusions"
+# Saved names that match no skill or group, reported by setup or doctor.
+unknown_skill_exclusions=()
 
 # Reads the supported setup options into settings shared with setup.sh.
 #
@@ -59,34 +62,80 @@ usage() {
 	printf 'Usage: %s [--claude|--codex|--both] [--claude-dir <path>] [--codex-dir <path>]\n' "$(basename "$0")"
 }
 
-# Fills excluded_skills from the repository exclusion list, skipping blank
-# lines and lines that start with #. Returns 1 when the list file is missing.
+# Fills excluded_skills with the skills named in the personal list. A -stack group
+# name stands for every skill in that group's folder. Unmatched names are
+# collected for the caller to report. A missing file leaves nothing out.
 load_skill_exclusions() {
-	# A skill name read from the repository list.
+	# A skill or group name read from the personal list.
 	local skill_name
-
-	if [ ! -f "$skill_exclusions_file" ]; then
-		printf 'Missing skill exclusion list: %s\n' "$skill_exclusions_file" >&2
-		return 1
-	fi
+	# A canonical skill folder compared with the saved name.
+	local skill_path
+	# Whether the saved name matched a skill or group.
+	local matched
 
 	excluded_skills=()
+	unknown_skill_exclusions=()
+
+	if [ ! -f "$skill_exclusions_file" ]; then
+		return 0
+	fi
+
 	while IFS= read -r skill_name || [ -n "$skill_name" ]; do
 		case "$skill_name" in
 			''|\#*) continue ;;
+			# Dot entries, slashes and glob characters can match folders other
+			# than one skill or group, so the name counts as unknown.
+			.|..|*'/'*|*'*'*|*'?'*|*'['*)
+				unknown_skill_exclusions+=("$skill_name")
+				continue
+				;;
 		esac
-		excluded_skills+=("$skill_name")
+
+		matched=false
+		if [[ "$skill_name" == *-stack ]] && [ -d "$REPO_DIR/skills/$skill_name" ]; then
+			matched=true
+			for skill_path in "$REPO_DIR/skills/$skill_name"/*; do
+				if [ -d "$skill_path" ]; then
+					excluded_skills+=("${skill_path##*/}")
+				fi
+			done
+		else
+			for skill_path in "$REPO_DIR"/skills/*/"$skill_name"; do
+				if [ -d "$skill_path" ]; then
+					excluded_skills+=("$skill_name")
+					matched=true
+					break
+				fi
+			done
+		fi
+
+		if [ "$matched" = false ]; then
+			unknown_skill_exclusions+=("$skill_name")
+		fi
 	done < "$skill_exclusions_file"
 }
 
-# Returns success when the named skill is in the repository exclusion list.
+# Prints a warning for each saved name that matches no skill or group, and
+# nothing when every name matched. Call it after load_skill_exclusions and after
+# sourcing script-output.sh.
+report_unknown_skill_exclusions() {
+	# An unmatched saved skill or group name to report.
+	local unknown_skill_name
+
+	for unknown_skill_name in "${unknown_skill_exclusions[@]-}"; do
+		[ -n "$unknown_skill_name" ] || continue
+		cli_status warning "unknown skill or group: $unknown_skill_name" 'remove it from ~/.agents/skill-exclusions'
+	done
+}
+
+# Returns success when the named skill is in the personal exclusion list.
 #
 # @param  {string}  skill_name
 #     The skill folder name to check.
 excluded_skill_exists() {
 	# The skill name being checked.
 	local skill_name="$1"
-	# A skill name in the repository exclusion list.
+	# A skill name in the personal exclusion list.
 	local excluded_skill
 
 	if [ "${#excluded_skills[@]}" -eq 0 ]; then

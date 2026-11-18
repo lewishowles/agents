@@ -65,17 +65,20 @@ main() {
 	local codex_found=false
 	# The agents set up in this home: claude, codex, both, or empty for neither.
 	local target
-	# Whether the repository skill list can be used to build the setup plan.
+	# Whether the canonical skill list can be used to build the setup plan.
 	local skill_status_ok=true
 	# Whether the setup plan will run for this home.
 	local plan_will_run=false
 	# Whether setup can read the installed Codex configuration.
 	local codex_config_readable=true
-
 	# shellcheck source=scripts/lib/script-output.sh
 	source "$SCRIPT_DIR/lib/script-output.sh"
 	load_skill_exclusions
 	cli_section 'Agent configuration doctor'
+	if [ -n "${unknown_skill_exclusions[*]-}" ]; then
+		cli_section 'Skill exclusions'
+		report_unknown_skill_exclusions
+	fi
 
 	if agent_is_present claude; then
 		claude_found=true
@@ -365,48 +368,10 @@ report_skill_status() {
 					if is_repo_owned_link "$status_skill" "$status_link"; then
 						cli_status skipped "excluded $status_name" "link still present; run: scripts/setup.sh --$status_agent"
 					else
-						cli_status skipped "excluded $status_name" "listed in scripts/skill-exclusions.txt"
+						cli_status skipped "excluded $status_name" 'left out by ~/.agents/skill-exclusions'
 					fi
 				fi
 			done
-		fi
-	done
-	report_stale_skill_exclusions
-}
-
-# Warns about each repository exclusion that names no skill in this checkout, such
-# as a skill that was renamed or merged. Reads the skill list that
-# report_skill_status has just collected, so it must be called from there.
-report_stale_skill_exclusions() {
-	# A saved skill name checked against the canonical skill folders.
-	local excluded_skill
-	# A canonical skill folder compared with the saved name.
-	local skill_path
-	# Whether the saved name matches a current skill.
-	local found
-	# Whether the heading for these warnings has been printed yet.
-	local heading_printed=false
-
-	if [ "${#excluded_skills[@]}" -eq 0 ]; then
-		return 0
-	fi
-
-	for excluded_skill in "${excluded_skills[@]}"; do
-		found=false
-		for skill_path in "${skill_paths[@]}"; do
-			if [ "${skill_path##*/}" = "$excluded_skill" ]; then
-				found=true
-				break
-			fi
-		done
-		if [ "$found" = false ]; then
-			# Both agents share the exclusions file, so its warnings get their
-			# own heading instead of appearing under the last agent's skills.
-			if [ "$heading_printed" = false ]; then
-				cli_section 'Repository skill exclusions (scripts/skill-exclusions.txt)'
-				heading_printed=true
-			fi
-			cli_status warning "stale exclusion $excluded_skill" 'remove it from scripts/skill-exclusions.txt'
 		fi
 	done
 }

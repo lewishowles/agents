@@ -32,6 +32,7 @@ main() {
 	load_managed_paths
 	# shellcheck source=scripts/lib/script-output.sh
 	source "$REPO_DIR/scripts/lib/script-output.sh"
+	report_unknown_skill_exclusions
 
 	preflight_agent_tools "$target" || exit 1
 
@@ -201,7 +202,7 @@ ensure_doc_paths() {
 	cli_group_status success "doc-paths" "installed globally"
 }
 
-# Links every skill except the names in the repository exclusion list.
+# Links every skill except the names in the personal exclusion list.
 # Removes installed links for excluded skills.
 # Returns 1 without creating any links when two collections hold a skill with
 # the same name.

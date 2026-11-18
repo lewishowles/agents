@@ -943,29 +943,29 @@ test_skills_are_installed_and_editable() {
 	assert_contains "$source_marker" 'visible through the installed link'
 }
 
-# Setup installs Apple skills without an opt-in, leaves out listed skills, and
-# removes an installed link once its skill is added to the list.
-test_repository_skill_exclusions() {
-	create_test_repo_copy test_repository_skill_exclusions
+# Setup reads personal skill and group names and removes links added to the list.
+test_personal_skill_exclusions() {
 	# An isolated home for the setup run.
-	local home_dir="$TEST_ROOT/repository-skill-exclusions"
-	# A script copy that lets this case edit the repository exclude list.
-	local scripts_dir="$REPO_DIR/scripts"
+	local home_dir="$TEST_ROOT/personal-skill-exclusions"
+	# Setup output that includes the warning for an unmatched saved name.
+	local output="$TEST_ROOT/personal-skill-exclusions.txt"
 
-	unlink "$scripts_dir" || fail "Could not remove the scratch repository scripts link: $scripts_dir"
-
-	# The link points at the real checkout, so the copy below must never go through it.
-	if [[ -L "$scripts_dir" ]]; then
-		fail "The scratch repository scripts entry is still a link: $scripts_dir"
-	fi
-	/bin/cp -R "$SOURCE_REPO_DIR/scripts" "$scripts_dir"
 	run_setup "$home_dir" > /dev/null
 
 	assert_dir_link "$home_dir/.agents/skills/writing"
-	printf 'writing\n' > "$scripts_dir/skill-exclusions.txt"
-	run_setup "$home_dir" > /dev/null
-	assert_not_exists "$home_dir/.agents/skills/writing"
 	assert_dir_link "$home_dir/.agents/skills/mac-app"
+	printf '# Personal choices\n\nwriting\napple-stack\nunknown-setup-skill\n.\n..\n*\n?\n[writing\n../writing-stack\n' > "$home_dir/.agents/skill-exclusions"
+	run_setup "$home_dir" > "$output" 2>&1
+	assert_not_exists "$home_dir/.agents/skills/writing"
+	assert_not_exists "$home_dir/.agents/skills/mac-app"
+	assert_dir_link "$home_dir/.agents/skills/code-style"
+	assert_contains "$output" '"label": "unknown skill or group: unknown-setup-skill", "detail": "remove it from ~/.agents/skill-exclusions"'
+	assert_contains "$output" '"label": "unknown skill or group: .", "detail": "remove it from ~/.agents/skill-exclusions"'
+	assert_contains "$output" '"label": "unknown skill or group: ..", "detail": "remove it from ~/.agents/skill-exclusions"'
+	assert_contains "$output" '"label": "unknown skill or group: *", "detail": "remove it from ~/.agents/skill-exclusions"'
+	assert_contains "$output" '"label": "unknown skill or group: ?", "detail": "remove it from ~/.agents/skill-exclusions"'
+	assert_contains "$output" '"label": "unknown skill or group: [writing", "detail": "remove it from ~/.agents/skill-exclusions"'
+	assert_contains "$output" '"label": "unknown skill or group: ../writing-stack", "detail": "remove it from ~/.agents/skill-exclusions"'
 }
 
 # Retired selection options fail before setup changes the home.
@@ -1161,7 +1161,7 @@ run_setup_cases() {
 	local -a cases=(
 		test_trash_wrapper_links_once_for_each_mode
 		test_nothing_to_change_exits_cleanly
-		test_repository_skill_exclusions
+		test_personal_skill_exclusions
 		test_help_hides_backup_bypass
 		test_public_backup_bypass_is_rejected
 		test_status_option_is_rejected_without_changes

@@ -49,8 +49,6 @@ def main() -> int:
 	problems: list[str] = []
 	# Canonical skill files in collection and name order.
 	skill_files = sorted((REPO_DIR / "skills").glob("*/*/SKILL.md"))
-	# Skill names excluded from setup.
-	excluded_skills = read_skill_exclusions()
 	# Estimated tokens in the skills Codex lists by default.
 	skill_list_size = 0
 	# Number of skills included in the size check.
@@ -60,7 +58,7 @@ def main() -> int:
 		# The name and description Codex shows for this skill.
 		skill_name, description = read_metadata(skill_file)
 
-		if skill_name not in excluded_skills and allows_implicit_invocation(skill_file):
+		if allows_implicit_invocation(skill_file):
 			# The installed path Codex prints after each description.
 			locator = Path.home() / ".agents" / "skills" / skill_name / "SKILL.md"
 			# This skill's line in Codex's list, in the format Codex 0.164.0 uses.
@@ -87,20 +85,6 @@ def main() -> int:
 	for problem in problems:
 		print(problem, file=sys.stderr)
 	return 1 if problems else 0
-
-
-def read_skill_exclusions() -> set[str]:
-	"""Read the repository skill exclusion list used by setup and doctor.
-
-	Returns:
-		The skill names setup leaves out.
-	"""
-	# The repository list of excluded skill names.
-	exclusion_file = REPO_DIR / "scripts" / "skill-exclusions.txt"
-	return {
-		line for line in exclusion_file.read_text().splitlines()
-		if line and not line.startswith("#")
-	}
 
 
 def allows_implicit_invocation(skill_file: Path) -> bool:

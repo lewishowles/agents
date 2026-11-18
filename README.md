@@ -25,7 +25,7 @@ On macOS, run setup from the repository root to install the configuration for Cl
 scripts/setup.sh
 ```
 
-Use `scripts/setup.sh --claude` or `scripts/setup.sh --codex` to set up one agent. Setup applies changes straight away, reports each step and backs up files it replaces. To leave out a skill, list its folder name in `scripts/skill-exclusions.txt`. The [setup guide](docs/setup.md#install-the-agent-configuration) covers installation, manual wiring and troubleshooting. If you're moving to another machine, read [what setup can't restore](docs/setup.md#what-setup-cant-restore) before relying on previous task records or logins.
+Use `scripts/setup.sh --claude` or `scripts/setup.sh --codex` to set up one agent. Setup applies changes straight away, reports each step and backs up files it replaces. To leave out a skill or a whole `-stack` group, put its folder name on a line in `$HOME/.agents/skill-exclusions`. This personal file applies to both agents; a missing file means every skill is included. The [setup guide](docs/setup.md#install-the-agent-configuration) covers installation, manual wiring and troubleshooting. If you're moving to another machine, read [what setup can't restore](docs/setup.md#what-setup-cant-restore) before relying on previous task records or logins.
 
 ## Requirements
 
