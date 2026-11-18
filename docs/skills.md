@@ -77,10 +77,10 @@ Nothing creates a local `.claude/settings.json` by default. Prefer `AGENTS.md` a
 
 ## Add a new skill
 
-1. Create a grouped folder for the skill, using its domain and slug:
+1. Create the skill's folder inside a group folder whose name ends in `-stack`:
 
     ```text
-    skills/my-group/my-skill/
+    skills/my-group-stack/my-skill/
     ```
 
 2. Add `SKILL.md` with front matter used for discovery and generated tables:

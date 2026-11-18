@@ -78,4 +78,4 @@ State management responsibilities:
 
 ## Completion
 
-For frontend UI changes, run [the accessibility checklist](../../../accessibility/accessibility/references/checklist.md) before handoff.
+For frontend UI changes, run [the accessibility checklist](../../../accessibility-stack/accessibility/references/checklist.md) before handoff.

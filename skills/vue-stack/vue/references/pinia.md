@@ -75,4 +75,4 @@ if (import.meta.hot) {
 
 ## Completion
 
-For stores that affect UI state or interaction, run [the accessibility checklist](../../../accessibility/accessibility/references/checklist.md) before handoff.
+For stores that affect UI state or interaction, run [the accessibility checklist](../../../accessibility-stack/accessibility/references/checklist.md) before handoff.

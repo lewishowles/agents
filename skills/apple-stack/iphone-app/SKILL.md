@@ -11,7 +11,7 @@ description: >
 
 Choose the task's topic below and open only its reference. Where a topic has
 supporting files, open the part that covers the question. For general Swift and
-SwiftUI code guidance, also use [`swift`](../../swift/swift/SKILL.md).
+SwiftUI code guidance, also use [`swift`](../../swift-stack/swift/SKILL.md).
 
 ## App planning
 

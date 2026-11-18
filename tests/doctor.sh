@@ -224,12 +224,12 @@ test_duplicate_skill_names() {
 	# A duplicate canonical name already fails in the skill section, so the
 	# setup plan must not count the same problem again.
 	trash "$copy_dir/skills"
-	mkdir -p "$copy_dir/skills/duplicate-doctor"
+	mkdir -p "$copy_dir/skills/duplicate-doctor-stack"
 	for entry in "$source_skills_dir"/*; do
 		[ -d "$entry" ] || continue
 		ln -s "$entry" "$copy_dir/skills/${entry##*/}"
 	done
-	ln -s "$source_skills_dir/writing/writing" "$copy_dir/skills/duplicate-doctor/writing"
+	ln -s "$source_skills_dir/writing-stack/writing" "$copy_dir/skills/duplicate-doctor-stack/writing"
 	check_doctor 1 'duplicate skill name' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '1 required check(s) failed' 'Setup plan could not be built'
 	check_doctor 1 'cli-style: missing' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '2 required check(s) failed' 'Setup changes'
 }
@@ -255,7 +255,7 @@ test_plan_details() {
 	fi
 	discard_doctor_snapshot
 	trash "$skill_link"
-	ln -s "$REPO_DIR/skills/code/code-style" "$skill_link"
+	ln -s "$REPO_DIR/skills/code-stack/code-style" "$skill_link"
 
 	# Stale repository links are removed before relinking, with no backup.
 	hook_link="$TEST_HOME/.codex/hooks/tool-call-checkpoint.sh"
@@ -300,18 +300,18 @@ test_skill_link_targets() {
 
 	discard_doctor_snapshot
 	trash "$broken_link"
-	ln -s "$REPO_DIR/skills/code/missing-code-style" "$broken_link"
+	ln -s "$REPO_DIR/skills/code-stack/missing-code-style" "$broken_link"
 	check_doctor 1 'conflicting code-style' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'Remove ~/.claude/skills/code-style'
 	discard_doctor_snapshot
 	trash "$broken_link"
-	ln -s "$REPO_DIR/skills/code/code-style" "$broken_link"
+	ln -s "$REPO_DIR/skills/code-stack/code-style" "$broken_link"
 
-	ln -s "$REPO_DIR/skills/code/missing-old-skill" "$spaced_link"
+	ln -s "$REPO_DIR/skills/code-stack/missing-old-skill" "$spaced_link"
 	check_doctor 1 'Remove ~/.claude/skills/old skill with spaces' "$CLI_STYLE_STUB"
 	discard_doctor_snapshot
 	trash "$spaced_link"
 
-	ln -s "$REPO_DIR/skills/code/missing"$'\n'"skill" "$newline_link"
+	ln -s "$REPO_DIR/skills/code-stack/missing"$'\n'"skill" "$newline_link"
 	check_doctor 1 'Remove ~/.claude/skills/old skill newline target' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '' 'Remove ~/.claude/skills/code-style'
 	discard_doctor_snapshot
 	trash "$newline_link"

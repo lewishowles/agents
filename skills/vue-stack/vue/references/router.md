@@ -58,4 +58,4 @@ watch(
 
 ## Completion
 
-For route or page UI changes, run [the accessibility checklist](../../../accessibility/accessibility/references/checklist.md) before handoff.
+For route or page UI changes, run [the accessibility checklist](../../../accessibility-stack/accessibility/references/checklist.md) before handoff.

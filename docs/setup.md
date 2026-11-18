@@ -27,7 +27,7 @@ ln -s /path/to/repository/dist/claude/.mcp.json ~/.claude/.mcp.json
 Create `~/.claude/skills/` and `~/.claude/hooks/`, then link each item individually:
 
 ```bash
-ln -s /path/to/repository/skills/vue/vue ~/.claude/skills/vue
+ln -s /path/to/repository/skills/vue-stack/vue ~/.claude/skills/vue
 ```
 
 Repeat for each skill and hook. Per-item links allow plugin-installed items to coexist.
@@ -120,7 +120,7 @@ codebase-memory-mcp cli list_projects '{}'
 Create `~/.agents/skills/`, then link each skill folder:
 
 ```bash
-ln -s /path/to/repository/skills/vue/vue ~/.agents/skills/vue
+ln -s /path/to/repository/skills/vue-stack/vue ~/.agents/skills/vue
 ```
 
 This keeps Codex skill discovery under `~/.agents` while `~/.codex` holds app config and hooks.

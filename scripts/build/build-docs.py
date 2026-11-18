@@ -61,7 +61,7 @@ def read_skill_metadata(skill_file: Path) -> dict:
 	return {"name": name, "description": " ".join(description_lines)}
 
 
-# Return the name and description of every skill under skills/<group>/,
+# Return the name and description of every skill under skills/<group>-stack/,
 # sorted by name.
 def skill_metadata() -> list[dict]:
 	# The name and description of each skill found so far.

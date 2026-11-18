@@ -143,4 +143,4 @@ For library mode, SSR, and common pitfalls (stale chunks, Docker, monorepo, barr
 
 ## Completion
 
-For Vite changes affecting rendered UI, run [the accessibility checklist](../../../accessibility/accessibility/references/checklist.md) before handoff.
+For Vite changes affecting rendered UI, run [the accessibility checklist](../../../accessibility-stack/accessibility/references/checklist.md) before handoff.

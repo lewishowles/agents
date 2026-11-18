@@ -141,4 +141,4 @@ State management responsibilities:
 
 ## Completion
 
-For server-state changes that affect rendered UI, run [the accessibility checklist](../../../accessibility/accessibility/references/checklist.md) before handoff.
+For server-state changes that affect rendered UI, run [the accessibility checklist](../../../accessibility-stack/accessibility/references/checklist.md) before handoff.

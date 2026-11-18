@@ -66,14 +66,14 @@ Durable script source belongs under `scripts/`. Keep `.agent/audits/` as generat
 ## Skill conventions
 
 - `agent-config` is repo-local: keep under `.claude/skills/agent-config/`, symlink to `.agents/skills/agent-config`
-- Global skills live under `skills/<group>/<name>/` (groups: `vue/`, `swift/`, `testing/`, `writing/`, `project-management/`)
+- Global skills live under `skills/<group>-stack/<name>/` (groups: `vue-stack/`, `swift-stack/`, `testing-stack/`, `writing-stack/`, `project-management-stack/`)
 - Folder name = skill slug (used in `/slug` commands and Codex discovery)
 - Codex links in `~/.agents/skills/`; Claude links in `~/.claude/skills/`
 
 ### Skill file layout
 
 ```
-skills/<group>/<name>/
+skills/<group>-stack/<name>/
 ├── SKILL.md        # Final skill with Agent Skills front matter and instructions
 └── support files   # Optional references, scripts, or provenance
 ```
@@ -118,7 +118,7 @@ Use the strongest layer that fits the failure mode. Don't place agent-critical b
 
 ## When adding or changing a skill
 
-1. Create `skills/<group>/<name>/SKILL.md` with `name` and `description` front matter, plus any support files
+1. Create `skills/<group>-stack/<name>/SKILL.md` with `name` and `description` front matter, plus any support files
 2. Run `bash scripts/sync.sh` — regenerates settings, docs, and Claude/Codex outputs
 3. Check `scripts/validate.sh` exits 0
 

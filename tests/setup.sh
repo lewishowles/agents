@@ -66,7 +66,7 @@ create_test_repo_copy() {
 	done
 
 	REPO_DIR="$copy_dir"
-	ADDED_SKILL_GROUP="$REPO_DIR/skills/setup-test-$(basename "$TEST_ROOT")"
+	ADDED_SKILL_GROUP="$REPO_DIR/skills/setup-test-$(basename "$TEST_ROOT")-stack"
 	ADDED_SKILL_DIR="$ADDED_SKILL_GROUP/$ADDED_SKILL_NAME"
 }
 

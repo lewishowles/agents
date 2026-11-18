@@ -173,4 +173,4 @@ See [advanced component patterns](components-advanced.md) for fragment compositi
 
 ## Completion
 
-For UI changes, run [the accessibility checklist](../../../accessibility/accessibility/references/checklist.md) before handoff.
+For UI changes, run [the accessibility checklist](../../../accessibility-stack/accessibility/references/checklist.md) before handoff.

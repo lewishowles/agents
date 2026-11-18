@@ -19,7 +19,7 @@ Single source for shared rules and skills. `scripts/sync.sh` composes agent-spec
 ```
 Configuration/Agents/
 ├── skills/                  # canonical, copyable skill folders
-│   └── <group>/<name>/      # final SKILL.md plus any support files
+│   └── <group>-stack/<name>/ # final SKILL.md plus any support files
 ├── src/                     # hand-authored source — never author dist/ directly
 │   ├── rules/                # canonical shared content
 │   │   ├── global-rules.md
@@ -68,10 +68,10 @@ Durable scripts live under tracked `scripts/`, never under `.agent/`. Global set
 ```
 ~/.claude/CLAUDE.md         → repo/dist/claude/CLAUDE.md
 ~/.claude/settings.json     → repo/dist/claude/settings.json
-~/.claude/skills/<name>     → repo/skills/<group>/<name>   (per-skill)
+~/.claude/skills/<name>     → repo/skills/<group>-stack/<name>   (per-skill)
 ~/.claude/hooks/<file>      → repo/dist/claude/hooks/<file>  (per-hook)
 ~/.agents/AGENTS.md          → repo/dist/codex/AGENTS.md
-~/.agents/skills/<name>      → repo/skills/<group>/<name>   (per-skill)
+~/.agents/skills/<name>      → repo/skills/<group>-stack/<name>   (per-skill)
 repo/.agents/skills/agent-config → repo/.claude/skills/agent-config (repo-local)
 ```
 
@@ -81,7 +81,7 @@ repo/.agents/skills/agent-config → repo/.claude/skills/agent-config (repo-loca
 - Claude-only preamble fragments → `src/fragments/claude/`
 - Codex-only preamble fragments → `src/fragments/codex/`
 - Regenerating `CLAUDE.md`/`AGENTS.md` from source → `scripts/sync.sh`
-- A shared skill → `skills/<group>/<name>/SKILL.md` plus any support files
+- A shared skill → `skills/<group>-stack/<name>/SKILL.md` plus any support files
 - This repo's own maintenance skill → `.claude/skills/agent-config/SKILL.md`
 - Global symlink wiring → `scripts/setup.sh`
 
@@ -97,20 +97,20 @@ repo/.agents/skills/agent-config → repo/.claude/skills/agent-config (repo-loca
 
 ## Edit workflow
 
-Edit canonical skills in `skills/<group>/<name>/SKILL.md`; installed per-skill symlinks reflect those edits immediately. When adding or removing a skill, rerun `scripts/setup.sh` to refresh the selected links. After editing `src/rules/` or `src/fragments/<agent>/` content, run `scripts/sync.sh` to regenerate `dist/claude/CLAUDE.md` and `dist/codex/AGENTS.md`. Commit changes here.
+Edit canonical skills in `skills/<group>-stack/<name>/SKILL.md`; installed per-skill symlinks reflect those edits immediately. When adding or removing a skill, rerun `scripts/setup.sh` to refresh the selected links. After editing `src/rules/` or `src/fragments/<agent>/` content, run `scripts/sync.sh` to regenerate `dist/claude/CLAUDE.md` and `dist/codex/AGENTS.md`. Commit changes here.
 
 Don't edit `~/.claude/` or `~/.agents/` directly — changes won't persist.
 
 ## Skill structure
 
-Shared global skills: `skills/<group>/<name>/` — groups such as `vue/`, `swift/`, `testing/`, `writing/`, and `project-management/`. Each skill has:
+Shared global skills: `skills/<group>-stack/<name>/`. Every group folder ends in `-stack`, for example `vue-stack/`, `swift-stack/`, `testing-stack/`, `writing-stack/`, and `project-management-stack/`. Each skill has:
 
 - `SKILL.md` — front matter with `name` and `description`, followed by the skill instructions
 - Optional support files such as `references/`, `scripts/`, or `agents/openai.yaml`
 
 ## Adding a skill
 
-1. Create `skills/<group>/<name>/SKILL.md` with `name` and `description` front matter, then add any support files beside it
+1. Create `skills/<group>-stack/<name>/SKILL.md` with `name` and `description` front matter, then add any support files beside it
 2. Run `bash scripts/sync.sh` to refresh generated docs and the Claude/Codex outputs; it runs the quick checks, so check that it exits 0. Run the full `bash scripts/validate.sh` before committing
 3. Rerun `setup.sh` after adding or removing a skill to refresh its symlinks; editing an installed skill needs no rebuild or setup
 

@@ -99,5 +99,5 @@ Require explicit `<template #name>` for named slots. For broader Vue conventions
 - Does UI text that may need translation live in slots with enough slot props?
 - Does the written documentation give an example for every prop or slot shaped as an object, callback, or config DSL, and tabulate every slot's scope props?
 - Does the API preserve accessibility needs: labels, descriptions, focus, and error messaging?
-- For UI components, has [the accessibility checklist](../../accessibility/accessibility/references/checklist.md) been run before handoff?
+- For UI components, has [the accessibility checklist](../../accessibility-stack/accessibility/references/checklist.md) been run before handoff?
 - Does every API entry describe a concept this component owns, rather than one current parent or consumer?
