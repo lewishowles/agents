@@ -968,6 +968,160 @@ test_personal_skill_exclusions() {
 	assert_contains "$output" '"label": "unknown skill or group: ../writing-stack", "detail": "remove it from ~/.agents/skill-exclusions"'
 }
 
+# Setup saves requested choices and applies them to the selected agent.
+test_skill_choice_options_apply() {
+	# The isolated home for skill choice runs.
+	local home_dir="$TEST_ROOT/skill-choice-options"
+	# Output from a setup run with a repeated choice.
+	local output="$TEST_ROOT/skill-choice-options.txt"
+	# The personal choices file.
+	local choices="$home_dir/.agents/skill-exclusions"
+
+	run_setup "$home_dir" --exclude ' writing , apple-stack ' > /dev/null
+	assert_contains "$choices" 'writing'
+	assert_contains "$choices" 'apple-stack'
+	assert_not_exists "$home_dir/.agents/skills/writing"
+	assert_not_exists "$home_dir/.agents/skills/mac-app"
+
+	run_setup "$home_dir" --exclude writing,mac-app > "$output"
+	assert_contains "$output" '"label": "Already excluded: writing"'
+	assert_contains "$output" '"label": "Already excluded: mac-app"'
+	assert_not_contains "$choices" 'mac-app'
+
+	printf '# Keep this comment\n\nwriting\napple-stack\nmac-app\n' > "$choices"
+	run_setup "$home_dir" --include apple-stack > /dev/null
+	assert_contains "$choices" '# Keep this comment'
+	assert_contains "$choices" 'writing'
+	assert_not_contains "$choices" 'apple-stack'
+	assert_not_contains "$choices" 'mac-app'
+	assert_dir_link "$home_dir/.agents/skills/mac-app"
+	assert_not_exists "$home_dir/.agents/skills/writing"
+	printf '# Keep this comment\n\nwriting\nmac-app\n' > "$choices"
+	run_setup "$home_dir" --include apple-stack > "$output"
+	assert_not_contains "$output" 'Not excluded: apple-stack'
+	assert_not_contains "$choices" 'mac-app'
+	run_setup "$home_dir" --include apple-stack > "$output"
+	assert_contains "$output" '"label": "Not excluded: apple-stack"'
+
+	run_setup "$home_dir" --include writing > /dev/null
+	assert_dir_link "$home_dir/.agents/skills/writing"
+	assert_not_contains "$choices" 'writing'
+	run_setup "$home_dir" --include writing > "$output"
+	assert_contains "$output" '"label": "Not excluded: writing"'
+	run_setup "$home_dir" --exclude writing > /dev/null
+	run_setup "$home_dir" --include-all > /dev/null
+	assert_not_contains "$choices" 'writing'
+	assert_contains "$choices" '# Keep this comment'
+	assert_equals "$(cat -e "$choices")" '# Keep this comment$
+$'
+	assert_dir_link "$home_dir/.agents/skills/writing"
+	printf '..\n' > "$choices"
+	run_setup "$home_dir" --include apple-stack > "$output"
+	assert_contains "$output" '"label": "Not excluded: apple-stack"'
+}
+
+# Setup writes through a personal choices symlink without replacing it.
+test_skill_choices_keep_symlink() {
+	# The isolated home for the setup run.
+	local home_dir="$TEST_ROOT/symlinked-skill-choices"
+	# The personal choices link.
+	local choices="$home_dir/.agents/skill-exclusions"
+	# The file behind the choices link.
+	local saved_file="$home_dir/saved-skill-choices"
+
+	mkdir -p "$home_dir/.agents"
+	printf '# Keep this comment\n\nwriting\n' > "$saved_file"
+	ln -s "$saved_file" "$choices"
+	run_setup "$home_dir" --include writing > /dev/null
+
+	assert_equals "$(readlink "$choices")" "$saved_file"
+	assert_equals "$(cat -e "$saved_file")" '# Keep this comment$
+$'
+	assert_dir_link "$home_dir/.agents/skills/writing"
+}
+
+# Setup rejects a directory at the personal choices path before changing it.
+test_skill_choices_reject_directory() {
+	# The isolated home for the setup run.
+	local home_dir="$TEST_ROOT/directory-skill-choices"
+	# The personal choices path occupied by a directory.
+	local choices="$home_dir/.agents/skill-exclusions"
+	# Output from the rejected setup run.
+	local output="$TEST_ROOT/directory-skill-choices.txt"
+	# The directory contents before setup runs.
+	local before
+
+	mkdir -p "$choices"
+	printf 'Keep this file\n' > "$choices/keep"
+	before=$(snapshot_test_directory "$choices")
+	if run_setup "$home_dir" --exclude writing > "$output" 2>&1; then
+		fail 'Expected a directory at the skill choices path to be rejected'
+	fi
+
+	assert_contains "$output" "Skill choices path is a directory: $choices"
+	assert_equals "$(snapshot_test_directory "$choices")" "$before"
+	assert_not_exists "$home_dir/.agents/skills/writing"
+}
+
+# A Claude-only run updates Claude's links using the shared choices file.
+test_claude_skill_choices_apply() {
+	# The isolated home for the Claude setup run.
+	local home_dir="$TEST_ROOT/claude-skill-choices"
+	# The shared personal choices file.
+	local choices="$home_dir/.agents/skill-exclusions"
+
+	run_setup_target "$home_dir" --claude --exclude writing > /dev/null
+	assert_contains "$choices" 'writing'
+	assert_not_exists "$home_dir/.claude/skills/writing"
+	run_setup_target "$home_dir" --claude --include writing > /dev/null
+	assert_dir_link "$home_dir/.claude/skills/writing"
+}
+
+# Invalid requested choices leave the personal list and installed links alone.
+test_invalid_skill_choices_change_nothing() {
+	# The isolated home for rejected choices.
+	local home_dir="$TEST_ROOT/invalid-skill-choices"
+	# The personal choices file.
+	local choices="$home_dir/.agents/skill-exclusions"
+	# Output from a rejected setup run.
+	local output="$TEST_ROOT/invalid-skill-choices.txt"
+	# An option combination paired with its expected error.
+	local case_entry
+	# The rejected option combination from the current pair.
+	local arguments
+	# Parsed option words for the current rejected run.
+	local -a choice_args=()
+	# The saved list before each rejected run.
+	local before
+	# The error text expected for the current rejected run.
+	local expected_error
+	# Rejected command arguments and their expected messages.
+	local -a cases=(
+		'--exclude unknown-setup-skill|Unknown skill or group: unknown-setup-skill'
+		'--exclude writing --include writing|Cannot include and exclude the same name: writing'
+		'--include mac-app|Cannot include mac-app while apple-stack is excluded. Include apple-stack instead, then exclude any of its other skills you don'"'"'t want.'
+		'--include-all --exclude writing|--include-all cannot be combined'
+		'--include-all --include writing|--include-all cannot be combined'
+		'--exclude writing,|Empty skill or group name in --exclude'
+		'--exclude|Missing names for --exclude'
+	)
+
+	run_setup "$home_dir" --exclude apple-stack > /dev/null
+	before=$(cat "$choices")
+	for case_entry in "${cases[@]}"; do
+		arguments="${case_entry%%|*}"
+		expected_error="${case_entry#*|}"
+		# Each case uses words only, with no shell metacharacters.
+		read -r -a choice_args <<< "$arguments"
+		if run_setup "$home_dir" "${choice_args[@]}" > "$output" 2>&1; then
+			fail "Expected $arguments to be rejected"
+		fi
+		assert_contains "$output" "$expected_error"
+		assert_equals "$(cat "$choices")" "$before"
+		assert_not_exists "$home_dir/.agents/skills/mac-app"
+	done
+}
+
 # Retired selection options fail before setup changes the home.
 test_removed_skill_options_are_unknown() {
 	# An isolated home for rejected option runs.
@@ -981,7 +1135,7 @@ test_removed_skill_options_are_unknown() {
 
 	mkdir -p "$home_dir"
 	before=$(snapshot_test_directory "$home_dir")
-	for option in --preset --select --exclude --include --include-all --refresh --yes; do
+	for option in --preset --select --refresh --yes; do
 		if run_setup_target "$home_dir" --both "$option" > "$output" 2>&1; then
 			fail "Expected $option to be rejected"
 		fi
@@ -1162,6 +1316,11 @@ run_setup_cases() {
 		test_trash_wrapper_links_once_for_each_mode
 		test_nothing_to_change_exits_cleanly
 		test_personal_skill_exclusions
+		test_skill_choice_options_apply
+		test_skill_choices_keep_symlink
+		test_skill_choices_reject_directory
+		test_claude_skill_choices_apply
+		test_invalid_skill_choices_change_nothing
 		test_help_hides_backup_bypass
 		test_public_backup_bypass_is_rejected
 		test_status_option_is_rejected_without_changes

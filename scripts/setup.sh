@@ -17,6 +17,9 @@ source "$REPO_DIR/scripts/lib/setup-checks.sh"
 # shellcheck source=scripts/lib/setup-selection.sh
 source "$REPO_DIR/scripts/lib/setup-selection.sh"
 
+# shellcheck source=scripts/lib/setup-choices.sh
+source "$REPO_DIR/scripts/lib/setup-choices.sh"
+
 # shellcheck source=scripts/lib/setup-plan.sh
 source "$REPO_DIR/scripts/lib/setup-plan.sh"
 
@@ -27,14 +30,16 @@ source "$REPO_DIR/scripts/lib/setup-plan.sh"
 #     Command-line options passed to the script.
 main() {
 	parse_setup_options "$@"
-	load_skill_exclusions
+	validate_skill_choices || exit 1
 
 	load_managed_paths
 	# shellcheck source=scripts/lib/script-output.sh
 	source "$REPO_DIR/scripts/lib/script-output.sh"
-	report_unknown_skill_exclusions
 
 	preflight_agent_tools "$target" || exit 1
+	save_skill_choices || exit 1
+	load_skill_exclusions
+	report_unknown_skill_exclusions
 
 	build_setup_plan "$target"
 	if [ "$plan_count" -eq 0 ]; then

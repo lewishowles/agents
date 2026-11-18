@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Reads setup options and the personal list of skills left out of installs.
+# setup-choices.sh handles changes to that list.
 # Before sourcing this file, set REPO_DIR and source setup-links.sh.
 # shellcheck disable=SC2034
 
@@ -32,12 +33,27 @@ parse_setup_options() {
 	excluded_skills=()
 	# The canonical skill folders, filled by collect_canonical_skills.
 	skill_paths=()
+	# Names requested for exclusion in this run.
+	requested_exclusions=()
+	# Names requested for inclusion in this run.
+	requested_inclusions=()
+	# Whether this run clears every saved exclusion.
+	include_all_skills=false
 
 	while [ "$#" -gt 0 ]; do
 		case "$1" in
 			--claude) target="claude" ;;
 			--codex) target="codex" ;;
 			--both) target="both" ;;
+			--exclude|--include)
+				if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+					printf 'Missing names for %s\n' "$1" >&2
+					exit 1
+				fi
+				parse_skill_names "$2" "$1" || exit 1
+				shift
+				;;
+			--include-all) include_all_skills=true ;;
 			--claude-dir|--codex-dir)
 				if [ "$#" -lt 2 ]; then
 					usage >&2
@@ -59,7 +75,187 @@ parse_setup_options() {
 
 # Prints the supported setup options.
 usage() {
-	printf 'Usage: %s [--claude|--codex|--both] [--claude-dir <path>] [--codex-dir <path>]\n' "$(basename "$0")"
+	printf 'Usage: %s [--claude|--codex|--both] [--claude-dir <path>] [--codex-dir <path>] [--exclude <names>] [--include <names>] [--include-all]\n' "$(basename "$0")"
+	printf 'Example: %s --exclude writing,apple-stack\n' "$(basename "$0")"
+}
+
+# Appends comma-separated names to the option's list, rejecting empty items.
+#
+# @param  {string}  names
+#     The comma-separated skill or group names.
+# @param  {string}  option
+#     The setup option that receives the names.
+parse_skill_names() {
+	# The names left to split.
+	local remaining="$1,"
+	# The setup option that receives the names.
+	local option="$2"
+	# The next name in the list.
+	local name
+	# Parsed names to add after every item is checked.
+	local -a names=()
+
+	while [[ "$remaining" == *,* ]]; do
+		name="${remaining%%,*}"
+		name="${name#"${name%%[![:space:]]*}"}"
+		name="${name%"${name##*[![:space:]]}"}"
+		if [ -z "$name" ]; then
+			printf 'Empty skill or group name in %s\n' "$option" >&2
+			return 1
+		fi
+		names+=("$name")
+		remaining="${remaining#*,}"
+	done
+	if [ "$option" = --exclude ]; then
+		requested_exclusions+=("${names[@]}")
+	else
+		requested_inclusions+=("${names[@]}")
+	fi
+}
+
+# Validates requested names before setup writes the personal file or links.
+validate_skill_choices() {
+	# A requested skill or group name.
+	local name
+
+	if [ "$include_all_skills" = true ] && { [ -n "${requested_exclusions[*]-}" ] || [ -n "${requested_inclusions[*]-}" ]; }; then
+		printf '%s\n' '--include-all cannot be combined with --include or --exclude' >&2
+		return 1
+	fi
+
+	for name in "${requested_exclusions[@]-}" "${requested_inclusions[@]-}"; do
+		[ -n "$name" ] || continue
+		if ! is_known_skill_choice "$name"; then
+			printf 'Unknown skill or group: %s\n' "$name" >&2
+			return 1
+		fi
+	done
+	validate_distinct_skill_choices || return 1
+	validate_included_skill_groups
+}
+
+# Returns success when a name identifies one canonical skill or group.
+#
+# @param  {string}  name
+#     The requested skill or group name.
+is_known_skill_choice() {
+	# A canonical skill folder compared with the requested name.
+	local skill_path
+	case "$1" in
+		# Dot entries, slashes and glob characters can match folders other than
+		# one skill or group, so they never count as known.
+		''|.|..|*'/'*|*'*'*|*'?'*|*'['*) return 1 ;;
+		*-stack) [ -d "$REPO_DIR/skills/$1" ]; return ;;
+	esac
+	for skill_path in "$REPO_DIR"/skills/*/"$1"; do
+		[ -d "$skill_path" ] && return 0
+	done
+	return 1
+}
+
+# Rejects a name requested under both inclusion and exclusion.
+validate_distinct_skill_choices() {
+	# A name requested for exclusion.
+	local name
+	# A name requested for inclusion.
+	local other
+
+	for name in "${requested_exclusions[@]-}"; do
+		[ -n "$name" ] || continue
+		for other in "${requested_inclusions[@]-}"; do
+			if [ "$name" = "$other" ]; then
+				printf 'Cannot include and exclude the same name: %s\n' "$name" >&2
+				return 1
+			fi
+		done
+	done
+}
+
+# Rejects an included skill whose group remains excluded.
+validate_included_skill_groups() {
+	# An included skill name.
+	local name
+	# The canonical skill folder for that name.
+	local skill_path
+	# The group containing the included skill.
+	local group_name
+
+	for name in "${requested_inclusions[@]-}"; do
+		[ -n "$name" ] || continue
+		[[ "$name" == *-stack ]] && continue
+		for skill_path in "$REPO_DIR"/skills/*/"$name"; do
+			[ -d "$skill_path" ] || continue
+			group_name="${skill_path%/*}"
+			group_name="${group_name##*/}"
+			if group_stays_excluded "$group_name"; then
+				printf "Cannot include %s while %s is excluded. Include %s instead, then exclude any of its other skills you don't want.\n" "$name" "$group_name" "$group_name" >&2
+				return 1
+			fi
+		done
+	done
+}
+
+# Returns success when this run leaves a group excluded.
+#
+# @param  {string}  group_name
+#     The group containing an included skill.
+group_stays_excluded() {
+	requested_choice_exists "$1" "${requested_exclusions[@]-}" || { saved_choice_exists "$1" && ! requested_choice_exists "$1" "${requested_inclusions[@]-}"; }
+}
+
+# Returns success when a requested array contains the name.
+#
+# @param  {string}  name
+#     The name to check.
+# @param  {string}  ...
+#     The requested names to search.
+requested_choice_exists() {
+	# The name to find.
+	local name="$1"
+	# A name already requested in this run.
+	local candidate
+	[ -n "$name" ] || return 1
+	shift
+	for candidate in "$@"; do
+		[ "$candidate" = "$name" ] && return 0
+	done
+	return 1
+}
+
+# Returns success when the personal file contains an exact name.
+#
+# @param  {string}  name
+#     The saved name to check.
+saved_choice_exists() {
+	[ -f "$skill_exclusions_file" ] || return 1
+	choice_file_contains "$skill_exclusions_file" "$1"
+}
+
+# Returns success when a file contains an exact saved name.
+#
+# @param  {string}  file_path
+#     The choices file to read.
+# @param  {string}  name
+#     The name to find.
+choice_file_contains() {
+	# A saved name in the file.
+	local line
+	while IFS= read -r line || [ -n "$line" ]; do
+		[ "$line" = "$2" ] && return 0
+	done < "$1"
+	return 1
+}
+
+# Returns success when the group contains the named skill. Empty, dot, slash and
+# glob names never match, so a stray saved line cannot point at the group folder
+# itself or outside it.
+#
+# @param  {string}  group_name
+#     The canonical skill group.
+# @param  {string}  skill_name
+#     The skill folder name.
+group_contains_skill() {
+	[[ "$1" == *-stack ]] && is_known_skill_choice "$2" && [ -d "$REPO_DIR/skills/$1/$2" ]
 }
 
 # Fills excluded_skills with the skills named in the personal list. A -stack group
@@ -70,8 +266,6 @@ load_skill_exclusions() {
 	local skill_name
 	# A canonical skill folder compared with the saved name.
 	local skill_path
-	# Whether the saved name matched a skill or group.
-	local matched
 
 	excluded_skills=()
 	unknown_skill_exclusions=()
@@ -83,17 +277,13 @@ load_skill_exclusions() {
 	while IFS= read -r skill_name || [ -n "$skill_name" ]; do
 		case "$skill_name" in
 			''|\#*) continue ;;
-			# Dot entries, slashes and glob characters can match folders other
-			# than one skill or group, so the name counts as unknown.
-			.|..|*'/'*|*'*'*|*'?'*|*'['*)
-				unknown_skill_exclusions+=("$skill_name")
-				continue
-				;;
 		esac
+		if ! is_known_skill_choice "$skill_name"; then
+			unknown_skill_exclusions+=("$skill_name")
+			continue
+		fi
 
-		matched=false
 		if [[ "$skill_name" == *-stack ]] && [ -d "$REPO_DIR/skills/$skill_name" ]; then
-			matched=true
 			for skill_path in "$REPO_DIR/skills/$skill_name"/*; do
 				if [ -d "$skill_path" ]; then
 					excluded_skills+=("${skill_path##*/}")
@@ -103,14 +293,9 @@ load_skill_exclusions() {
 			for skill_path in "$REPO_DIR"/skills/*/"$skill_name"; do
 				if [ -d "$skill_path" ]; then
 					excluded_skills+=("$skill_name")
-					matched=true
 					break
 				fi
 			done
-		fi
-
-		if [ "$matched" = false ]; then
-			unknown_skill_exclusions+=("$skill_name")
 		fi
 	done < "$skill_exclusions_file"
 }
