@@ -1336,6 +1336,8 @@ test_unmanaged_skill_folder_is_skipped() {
 
 	assert_dir "$skill_dir"
 	assert_file "$skill_dir/keep.txt"
+	# Setup prints the path with a literal tilde, so the expected text must not expand it.
+	# shellcheck disable=SC2088
 	assert_contains "$output" '~/.agents/skills/accessibility: move it aside, then run setup again'
 	if compgen -G "$home_dir/.agents/backups/skills/accessibility.bak.*" > /dev/null; then
 		fail "Setup backed up an unmanaged skill folder"
@@ -1361,6 +1363,8 @@ test_unmanaged_skill_link_is_skipped() {
 		fail "Setup removed an unmanaged skill link"
 	fi
 	assert_equals "$(readlink "$skill_link")" "$other_target"
+	# Setup prints the path with a literal tilde, so the expected text must not expand it.
+	# shellcheck disable=SC2088
 	assert_contains "$output" '~/.agents/skills/accessibility: move it aside, then run setup again'
 	if compgen -G "$home_dir/.agents/backups/skills/accessibility.bak.*" > /dev/null; then
 		fail "Setup backed up an unmanaged skill link"
