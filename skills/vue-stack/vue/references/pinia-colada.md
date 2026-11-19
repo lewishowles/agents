@@ -114,6 +114,58 @@ Consult **[the Pinia Colada API guide](pinia-colada-api.md)** when choosing betw
 
 Active query: used by live Vue code via `useQuery()` or wrapper. Invalidation triggers refetch; inactive becomes stale.
 
+## Editing fetched data
+
+Keep unsaved edits in a local draft that starts empty. Show the fetched value until the first edit, then show the draft while background refetches update the query. Clear the draft after a successful save and refetch, so the form does not briefly show the old value. A failed save or refetch leaves the draft available for retry, and so does an edit made while the save was running.
+
+```vue
+<script setup>
+import { useMutation, useQuery } from "@pinia/colada";
+import { computed, ref } from "vue";
+import { getContactById, updateContact } from "@/api/contacts";
+import { CONTACT_KEYS } from "@/queries/contacts";
+
+const contactId = "42";
+const { data: contact, refetch: refetchContact } = useQuery({
+	key: CONTACT_KEYS.byId(contactId),
+	query: () => getContactById(contactId),
+});
+
+// The draft exists only after the person edits the name.
+const draftName = ref(null);
+// The form shows the draft when there is one, otherwise the fetched name.
+const name = computed({
+	get: () => draftName.value ?? contact.value?.name ?? "",
+	set: (value) => {
+		draftName.value = value;
+	},
+});
+
+const { mutate: saveName } = useMutation({
+	mutation: (newName) => updateContact(contactId, { name: newName }),
+	// Keep the draft until the saved name is fetched back, and keep any edit
+	// the person made while the save was running.
+	async onSuccess(_data, savedName) {
+		const result = await refetchContact();
+
+		if (result.status === "success" && draftName.value === savedName) {
+			draftName.value = null;
+		}
+	},
+});
+</script>
+
+<template>
+	<form @submit.prevent="saveName(name)">
+		<label for="contact-name">Name</label>
+		<input id="contact-name" v-model="name" />
+		<button type="submit">Save</button>
+	</form>
+</template>
+```
+
+Do not copy query results into a ref with a watcher: each refetch can overwrite unsaved edits. Adapted from "Writable Derived State" by Playful Programming.
+
 ## Folder structure
 
 ```
