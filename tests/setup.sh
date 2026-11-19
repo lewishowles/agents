@@ -203,6 +203,47 @@ EOF
 	chmod +x "$bin_dir/bash" "$bin_dir/cli-style" "$bin_dir/cp" "$bin_dir/mv" "$bin_dir/git" "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths" "$bin_dir/uv" "$bin_dir/hcom" "$bin_dir/cli-style-adapter.sh"
 }
 
+# Adds an fzf stand-in that checks multi-select and the saved initial ticks.
+#
+# @param  {string}  bin_dir
+#     Directory that receives the picker command.
+create_fzf_stub() {
+	# The scratch command directory used by setup.
+	local bin_dir="$1"
+
+	cat > "$bin_dir/fzf" <<'EOF'
+#!/bin/bash
+# Checks the picker options and returns the test's selected skill names.
+multi=false
+query=""
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		--multi) multi=true ;;
+		--query) query="$2"; shift ;;
+	esac
+	shift
+done
+if [ "$multi" != true ]; then
+	printf '%s\n' 'fzf was not opened with --multi' >&2
+	exit 1
+fi
+if [[ "$query" != *"$SETUP_TEST_FZF_EXPECT_TICKED"* ]] || [[ "$query" == *"$SETUP_TEST_FZF_EXPECT_UNTICKED"* ]]; then
+	printf 'Wrong initial ticks: %s\n' "$query" >&2
+	exit 1
+fi
+input=$(cat)
+if ! printf '%s\n' "$input" | grep -Fxq writing || ! printf '%s\n' "$input" | grep -Fxq mac-app; then
+	printf '%s\n' 'fzf did not receive every skill name' >&2
+	exit 1
+fi
+if [ "${SETUP_TEST_FZF_CANCEL:-}" = true ]; then
+	exit 130
+fi
+cat "$SETUP_TEST_FZF_SELECTED"
+EOF
+	chmod +x "$bin_dir/fzf"
+}
+
 # Makes a command path with a package manager but no cli-style command. The
 # package manager stand-in records its arguments and then links the cli-style
 # stub, as a real global install would, unless SETUP_TEST_SKIP_CLI_STYLE_LINK is
@@ -1122,6 +1163,142 @@ test_invalid_skill_choices_change_nothing() {
 	done
 }
 
+# The picker saves unticked names, shortens a whole group, and applies links.
+test_select_saves_choices_and_group() {
+	# Isolated home containing the saved choices.
+	local home_dir="$TEST_ROOT/select-save"
+	# The personal choices file.
+	local choices="$home_dir/.agents/skill-exclusions"
+	# The selected names returned by the fzf stand-in.
+	local selected="$TEST_ROOT/select-save-selected"
+	# The canonical skill being included in the result.
+	local skill_path
+
+	run_setup "$home_dir" --exclude writing,mac-app > /dev/null
+	printf '# Keep this comment\n\nfuture-stack\nwriting\nmac-app\n' > "$choices"
+	: > "$selected"
+	for skill_path in "$REPO_DIR"/skills/*/*; do
+		[ -d "$skill_path" ] || continue
+		[[ "$skill_path" == */apple-stack/* ]] && continue
+		[ "${skill_path##*/}" = writing ] && continue
+		printf '%s\n' "${skill_path##*/}" >> "$selected"
+	done
+
+	SETUP_TEST_FZF_SELECTED="$selected" \
+	SETUP_TEST_FZF_EXPECT_TICKED='^code-style$' \
+	SETUP_TEST_FZF_EXPECT_UNTICKED='^writing$' \
+		run_setup "$home_dir" --select > /dev/null
+
+	assert_equals "$(cat -e "$choices")" '# Keep this comment$
+$
+future-stack$
+apple-stack$
+writing-stack$'
+	assert_not_exists "$home_dir/.agents/skills/mac-app"
+	assert_not_exists "$home_dir/.agents/skills/writing"
+	assert_dir_link "$home_dir/.agents/skills/code-style"
+
+	: > "$selected"
+	for skill_path in "$REPO_DIR"/skills/*/*; do
+		[ -d "$skill_path" ] || continue
+		[ "${skill_path##*/}" = mac-app ] && continue
+		printf '%s\n' "${skill_path##*/}" >> "$selected"
+	done
+	SETUP_TEST_FZF_SELECTED="$selected" \
+	SETUP_TEST_FZF_EXPECT_TICKED='^code-style$' \
+	SETUP_TEST_FZF_EXPECT_UNTICKED='^mac-app$' \
+		run_setup "$home_dir" --select > /dev/null
+	assert_equals "$(cat -e "$choices")" '# Keep this comment$
+$
+future-stack$
+mac-app$'
+	assert_dir_link "$home_dir/.agents/skills/apple-frameworks"
+	assert_dir_link "$home_dir/.agents/skills/iphone-app"
+	assert_not_exists "$home_dir/.agents/skills/mac-app"
+
+	: > "$selected"
+	SETUP_TEST_FZF_SELECTED="$selected" \
+	SETUP_TEST_FZF_EXPECT_TICKED='^code-style$' \
+	SETUP_TEST_FZF_EXPECT_UNTICKED='^mac-app$' \
+		run_setup "$home_dir" --select > /dev/null
+	assert_contains "$choices" 'accessibility-stack'
+	assert_not_exists "$home_dir/.agents/skills/code-style"
+}
+
+# Cancelling the picker leaves both the choices and installed links alone.
+test_select_cancel_changes_nothing() {
+	# The isolated home for the cancelled picker.
+	local home_dir="$TEST_ROOT/select-cancel"
+	# The saved choices path.
+	local choices="$home_dir/.agents/skill-exclusions"
+	# The home snapshot before opening the picker.
+	local before
+	# Setup output confirming the cancellation.
+	local output="$TEST_ROOT/select-cancel.txt"
+
+	run_setup "$home_dir" --exclude writing > /dev/null
+	before=$(snapshot_test_directory "$home_dir")
+	SETUP_TEST_FZF_CANCEL=true \
+	SETUP_TEST_FZF_EXPECT_TICKED='^code-style$' \
+	SETUP_TEST_FZF_EXPECT_UNTICKED='^writing$' \
+		run_setup "$home_dir" --select > "$output"
+
+	assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
+	assert_contains "$choices" writing
+	assert_equals "$(cat "$output")" 'No changes made.'
+}
+
+# A missing fzf is detected even if the host machine has it installed.
+test_select_without_fzf_changes_nothing() {
+	# The isolated home for the unavailable picker.
+	local home_dir="$TEST_ROOT/select-no-fzf"
+	# Command folder containing no fzf and no host command paths.
+	local bin_dir="$TEST_ROOT/select-no-fzf-bin"
+	# The setup error line.
+	local output="$TEST_ROOT/select-no-fzf.txt"
+	# The home snapshot before setup.
+	local before
+
+	mkdir -p "$bin_dir" "$home_dir"
+	ln -s "$TEST_ROOT/bin/bash" "$bin_dir/bash"
+	ln -s /usr/bin/dirname "$bin_dir/dirname"
+	before=$(snapshot_test_directory "$home_dir")
+	if SETUP_TEST_PATH="$bin_dir" run_setup "$home_dir" --select > "$output" 2>&1; then
+		fail 'Expected --select to stop without fzf'
+	fi
+
+	assert_equals "$(cat "$output")" 'fzf is required for --select; use --include or --exclude instead.'
+	assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
+}
+
+# Mixing the picker with direct choices fails before touching the home.
+test_select_rejects_other_choice_options() {
+	# The isolated home for rejected combinations.
+	local home_dir="$TEST_ROOT/select-combinations"
+	# Setup output for each rejected run.
+	local output="$TEST_ROOT/select-combinations.txt"
+	# The option checked alongside --select.
+	local option
+	# The home snapshot before setup.
+	local before
+
+	mkdir -p "$home_dir"
+	before=$(snapshot_test_directory "$home_dir")
+	for option in --exclude --include --include-all; do
+		if [ "$option" = --include-all ]; then
+			if run_setup "$home_dir" --select "$option" > "$output" 2>&1; then
+				fail "Expected --select with $option to fail"
+			fi
+		else
+			if run_setup "$home_dir" --select "$option" writing > "$output" 2>&1; then
+				fail "Expected --select with $option to fail"
+			fi
+		fi
+		assert_contains "$output" '--select cannot be combined with --exclude, --include or --include-all'
+		assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
+	done
+}
+
 # Retired selection options fail before setup changes the home.
 test_removed_skill_options_are_unknown() {
 	# An isolated home for rejected option runs.
@@ -1135,7 +1312,7 @@ test_removed_skill_options_are_unknown() {
 
 	mkdir -p "$home_dir"
 	before=$(snapshot_test_directory "$home_dir")
-	for option in --preset --select --refresh --yes; do
+	for option in --preset --refresh --yes; do
 		if run_setup_target "$home_dir" --both "$option" > "$output" 2>&1; then
 			fail "Expected $option to be rejected"
 		fi
@@ -1365,6 +1542,10 @@ run_setup_cases() {
 		test_skill_choices_reject_directory
 		test_claude_skill_choices_apply
 		test_invalid_skill_choices_change_nothing
+		test_select_saves_choices_and_group
+		test_select_cancel_changes_nothing
+		test_select_without_fzf_changes_nothing
+		test_select_rejects_other_choice_options
 		test_help_hides_backup_bypass
 		test_public_backup_bypass_is_rejected
 		test_status_option_is_rejected_without_changes
@@ -1429,6 +1610,7 @@ run_setup_cases() {
 
 	mkdir -p "$TEST_ROOT/case-logs"
 	create_command_stubs "$TEST_ROOT/bin"
+	create_fzf_stub "$TEST_ROOT/bin"
 	# Each case writes its index to this pipe when it finishes, so the runner can
 	# start the next case straight away. The macOS default Bash 3.2 has no wait -n.
 	mkfifo "$TEST_ROOT/case-finished"

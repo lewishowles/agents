@@ -15,7 +15,7 @@ save_skill_choices() {
 	# The result of writing through a saved-file symlink.
 	local write_status=0
 
-	if [ "$include_all_skills" = false ] && [ -z "${requested_exclusions[*]-}" ] && [ -z "${requested_inclusions[*]-}" ]; then
+	if [ "$select_skills" = false ] && [ "$include_all_skills" = false ] && [ -z "${requested_exclusions[*]-}" ] && [ -z "${requested_inclusions[*]-}" ]; then
 		return 0
 	fi
 	if [ -d "$skill_exclusions_file" ]; then
@@ -60,7 +60,8 @@ group_has_saved_skills() {
 	return 1
 }
 
-# Writes the saved lines that remain and adds newly excluded names.
+# Writes the saved lines that remain and adds newly excluded names. After
+# --select, it writes the picker's result instead.
 #
 # @param  {string}  output_file
 #     The temporary choices file to fill.
@@ -69,6 +70,11 @@ write_skill_choices() {
 	local output_file="$1"
 	# A saved line being copied or removed.
 	local line
+
+	if [ "$select_skills" = true ]; then
+		write_selected_skill_choices "$output_file"
+		return
+	fi
 
 	if [ -f "$skill_exclusions_file" ]; then
 		while IFS= read -r line || [ -n "$line" ]; do
@@ -89,6 +95,62 @@ write_skill_choices() {
 	if [ "$include_all_skills" = false ]; then
 		append_new_skill_exclusions "$output_file" || return 1
 	fi
+}
+
+# Writes the picker's result: saved comments, blank lines and names this
+# checkout does not know come first, then the unticked skills. A -stack group
+# with every skill unticked is saved by its group name, so skills added to it
+# later stay left out; any other unticked skill is saved by its own name.
+#
+# @param  {string}  output_file
+#     The temporary choices file to fill.
+write_selected_skill_choices() {
+	# The temporary choices file to fill.
+	local output_file="$1"
+	# A line from the saved choices file.
+	local line
+	# An unticked skill name to save individually.
+	local skill_name
+	# The current canonical group.
+	local group_path
+	# A skill inside the current group.
+	local skill_path
+	# Skill names left unticked in this group.
+	local -a unticked=()
+	# The number of canonical skills in the current group.
+	local group_count
+
+	if [ -f "$skill_exclusions_file" ]; then
+		while IFS= read -r line || [ -n "$line" ]; do
+			case "$line" in
+				''|\#*) printf '%s\n' "$line" >> "$output_file" || return 1; continue ;;
+			esac
+			if ! is_known_skill_choice "$line"; then
+				printf '%s\n' "$line" >> "$output_file" || return 1
+			fi
+		done < "$skill_exclusions_file"
+	fi
+
+	for group_path in "$REPO_DIR"/skills/*; do
+		[ -d "$group_path" ] || continue
+		unticked=()
+		group_count=0
+		for skill_path in "$group_path"/*; do
+			[ -d "$skill_path" ] || continue
+			group_count=$((group_count + 1))
+			if ! requested_choice_exists "${skill_path##*/}" "${selected_skill_names[@]-}"; then
+				unticked+=("${skill_path##*/}")
+			fi
+		done
+		if [[ "$group_path" == *-stack ]] && [ "$group_count" -gt 0 ] && [ "${#unticked[@]}" -eq "$group_count" ]; then
+			printf '%s\n' "${group_path##*/}" >> "$output_file" || return 1
+		else
+			for skill_name in "${unticked[@]-}"; do
+				[ -n "$skill_name" ] || continue
+				printf '%s\n' "$skill_name" >> "$output_file" || return 1
+			done
+		fi
+	done
 }
 
 # Returns success when an included group contains the saved skill name.

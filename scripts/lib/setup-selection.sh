@@ -9,6 +9,8 @@
 skill_exclusions_file="$HOME/.agents/skill-exclusions"
 # Saved names that match no skill or group, reported by setup or doctor.
 unknown_skill_exclusions=()
+# Skill names ticked in the interactive picker.
+selected_skill_names=()
 
 # Reads the supported setup options into settings shared with setup.sh.
 #
@@ -39,6 +41,8 @@ parse_setup_options() {
 	requested_inclusions=()
 	# Whether this run clears every saved exclusion.
 	include_all_skills=false
+	# Whether this run opens the interactive skill picker.
+	select_skills=false
 
 	while [ "$#" -gt 0 ]; do
 		case "$1" in
@@ -54,6 +58,7 @@ parse_setup_options() {
 				shift
 				;;
 			--include-all) include_all_skills=true ;;
+			--select) select_skills=true ;;
 			--claude-dir|--codex-dir)
 				if [ "$#" -lt 2 ]; then
 					usage >&2
@@ -71,11 +76,66 @@ parse_setup_options() {
 		esac
 		shift
 	done
+	if [ "$select_skills" = true ] && { [ "$include_all_skills" = true ] || [ -n "${requested_exclusions[*]-}" ] || [ -n "${requested_inclusions[*]-}" ]; }; then
+		printf '%s\n' '--select cannot be combined with --exclude, --include or --include-all' >&2
+		exit 1
+	fi
+}
+
+# Lists every skill in fzf and stores the ticked names in selected_skill_names.
+# A skill starts ticked when the saved choices do not leave it out, whatever is
+# linked at the moment. When fzf is cancelled or fails, this returns fzf's exit
+# status and leaves selected_skill_names as it was.
+select_skill_choices() {
+	# Temporary input and output for the picker.
+	local picker_dir
+	# The canonical skill being listed.
+	local skill_path
+	# The skill name returned by fzf.
+	local skill_name
+	# Exact-name query used to tick the current inclusions.
+	local initial_query=""
+	# Options that only apply when there are initial ticks.
+	local -a initial_options=()
+	# Exit status returned by fzf.
+	local picker_status
+
+	load_skill_exclusions
+	collect_canonical_skills || return 1
+	picker_dir=$(mktemp -d)
+	for skill_path in "${skill_paths[@]}"; do
+		skill_name="${skill_path##*/}"
+		printf '%s\n' "$skill_name" >> "$picker_dir/skills"
+		if skill_is_selected "$skill_path"; then
+			initial_query="${initial_query:+$initial_query | }^${skill_name}\$"
+		fi
+	done
+
+	if [ -n "$initial_query" ]; then
+		initial_options=(--query "$initial_query" --bind 'load:select-all+clear-query')
+	fi
+	# With nothing ticked, Enter in fzf would return the highlighted row. Ending
+	# through an empty command returns no rows, so unticking every skill works.
+	if fzf --multi --extended --sync --no-sort --header 'Tab toggles a skill; Enter saves; Esc cancels' \
+		--bind "enter:transform:bash -c 'if [ \"\$FZF_SELECT_COUNT\" -eq 0 ]; then echo \"become(true)\"; else echo accept; fi'" \
+		"${initial_options[@]}" < "$picker_dir/skills" > "$picker_dir/selected"; then
+		:
+	else
+		picker_status=$?
+		trash "$picker_dir"
+		return "$picker_status"
+	fi
+
+	selected_skill_names=()
+	while IFS= read -r skill_name || [ -n "$skill_name" ]; do
+		[ -n "$skill_name" ] && selected_skill_names+=("$skill_name")
+	done < "$picker_dir/selected"
+	trash "$picker_dir"
 }
 
 # Prints the supported setup options.
 usage() {
-	printf 'Usage: %s [--claude|--codex|--both] [--claude-dir <path>] [--codex-dir <path>] [--exclude <names>] [--include <names>] [--include-all]\n' "$(basename "$0")"
+	printf 'Usage: %s [--claude|--codex|--both] [--claude-dir <path>] [--codex-dir <path>] [--exclude <names>] [--include <names>] [--include-all] [--select]\n' "$(basename "$0")"
 	printf 'Example: %s --exclude writing,apple-stack\n' "$(basename "$0")"
 }
 

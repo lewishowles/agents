@@ -29,12 +29,32 @@ source "$REPO_DIR/scripts/lib/setup-plan.sh"
 # @param  {string}  ...
 #     Command-line options passed to the script.
 main() {
+	# Exit status from the interactive picker.
+	local picker_status
+
 	parse_setup_options "$@"
 	validate_skill_choices || exit 1
 
 	load_managed_paths
 	# shellcheck source=scripts/lib/script-output.sh
 	source "$REPO_DIR/scripts/lib/script-output.sh"
+
+	if [ "$select_skills" = true ]; then
+		if ! command -v fzf >/dev/null 2>&1; then
+			printf '%s\n' 'fzf is required for --select; use --include or --exclude instead.' >&2
+			exit 1
+		fi
+		if select_skill_choices; then
+			:
+		else
+			picker_status=$?
+			if [ "$picker_status" -eq 130 ]; then
+				printf '%s\n' 'No changes made.'
+				exit 0
+			fi
+			exit "$picker_status"
+		fi
+	fi
 
 	preflight_agent_tools "$target" || exit 1
 	save_skill_choices || exit 1
