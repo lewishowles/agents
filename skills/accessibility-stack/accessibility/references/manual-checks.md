@@ -31,22 +31,22 @@ Tag meanings:
 
 ## Operable
 
-| Check                                            | Who     | Method                                                                                      |
-| ------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
-| Every interactive element reachable by keyboard  | Agent   | Simulate repeated Tab presses, confirm each control receives focus                          |
-| No keyboard traps                                | Agent   | Tab forward through the whole page and Shift+Tab back; confirm it returns, doesn't stick    |
-| Auto-dismissing messages / timing                | Partial | Agent screenshots over time to see if content vanishes unprompted; human confirms intent    |
-| Flashing content ≤ 3/second                      | Partial | Agent can frame-diff a recording for rough flash rate; precise measurement needs a human    |
-| Skip link present and functional                 | Agent   | Click/activate it, confirm focus and scroll move to main content                            |
-| Page title descriptive                           | Agent   | Read page title                                                                             |
-| Focus indicator visible                          | Agent   | Screenshot after moving focus, confirm a visible ring/outline exists                        |
-| Focus order logical                              | Agent   | Compare the Tab sequence to the visual layout                                               |
-| Focus moves to error summary after failed submit | Agent   | Trigger the error state, read the active element                                            |
-| Modal traps focus, restores on close             | Agent   | Open modal, Tab through to confirm it wraps inside; close, confirm focus returns to trigger |
-| Link/button text descriptive in context          | Partial | Agent lists all link/button text; human judges clarity out of context                       |
-| Touch targets ≥ 44×44 / 48×48                    | Agent   | Measure element bounding boxes via script                                                   |
-| No drag-only interactions                        | Partial | Agent confirms a button/keyboard alternative exists; human confirms it's usable             |
-| Paste not blocked in fields                      | Agent   | Simulate a paste event, confirm the field value updates                                     |
+| Check                                              | Who     | Method                                                                                                       |
+| -------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
+| Every interactive element reachable by keyboard    | Agent   | Simulate repeated Tab presses, confirm each control receives focus                                           |
+| No keyboard traps                                  | Agent   | Tab forward through the whole page and Shift+Tab back; confirm it returns, doesn't stick                     |
+| Auto-dismissing messages / timing                  | Partial | Agent screenshots over time to see if content vanishes unprompted; human confirms intent                     |
+| Flashing content ≤ 3/second                        | Partial | Agent can frame-diff a recording for rough flash rate; precise measurement needs a human                     |
+| Skip link present and functional                   | Agent   | Click/activate it, confirm focus and scroll move to main content                                             |
+| Page title descriptive                             | Agent   | Read page title                                                                                              |
+| Focus indicator visible                            | Agent   | Screenshot after moving focus, confirm a visible ring/outline exists                                         |
+| Focus order logical                                | Agent   | Compare the Tab sequence to the visual layout                                                                |
+| Focus moves to error summary after failed submit   | Agent   | Trigger the error state, read the active element                                                             |
+| Modal keeps background unreachable, restores focus | Agent   | Open modal; Tab and Shift+Tab never reach the page behind it; Escape closes it; focus returns to the trigger |
+| Link/button text descriptive in context            | Partial | Agent lists all link/button text; human judges clarity out of context                                        |
+| Touch targets ≥ 44×44 / 48×48                      | Agent   | Measure element bounding boxes via script                                                                    |
+| No drag-only interactions                          | Partial | Agent confirms a button/keyboard alternative exists; human confirms it's usable                              |
+| Paste not blocked in fields                        | Agent   | Simulate a paste event, confirm the field value updates                                                      |
 
 ## Understandable
 
@@ -63,15 +63,15 @@ Tag meanings:
 
 ## Robust
 
-| Check                                                                     | Who     | Method                                                                         |
-| ------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------ |
-| Valid HTML (no duplicate IDs, unclosed elements)                          | Agent   | Script a check across the DOM, or run a validator                              |
-| ARIA roles/states/properties present and structurally sound               | Partial | Agent checks presence and structure; human confirms they match the APG pattern |
-| Widgets follow ARIA keyboard contract                                     | Agent   | Simulate Arrow/Enter/Space/Escape, confirm expected behaviour                  |
-| Dialog roles correct (`role="dialog"` + `aria-modal` + `aria-labelledby`) | Agent   | DOM inspection                                                                 |
-| `aria-live` regions present where needed                                  | Agent   | DOM inspection — presence only                                                 |
-| `aria-live` regions actually announce to a screen reader                  | Human   | No browser MCP drives real AT output; needs VoiceOver/NVDA/JAWS                |
-| Full screen reader pass (VoiceOver, NVDA, JAWS)                           | Human   | See [screen-reader-testing.md](screen-reader-testing.md) — always manual       |
+| Check                                                       | Who     | Method                                                                                                                               |
+| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Valid HTML (no duplicate IDs, unclosed elements)            | Agent   | Script a check across the DOM, or run a validator                                                                                    |
+| ARIA roles/states/properties present and structurally sound | Partial | Agent checks presence and structure; human confirms they match the APG pattern                                                       |
+| Widgets follow ARIA keyboard contract                       | Agent   | Simulate Arrow/Enter/Space/Escape, confirm expected behaviour                                                                        |
+| Dialog name and custom roles correct                        | Agent   | Inspect the native `<dialog>` name; custom dialogs need `role="dialog"`, plus `aria-modal="true"` only while the background is inert |
+| `aria-live` regions present where needed                    | Agent   | DOM inspection — presence only                                                                                                       |
+| `aria-live` regions actually announce to a screen reader    | Human   | No browser MCP drives real AT output; needs VoiceOver/NVDA/JAWS                                                                      |
+| Full screen reader pass (VoiceOver, NVDA, JAWS)             | Human   | See [screen-reader-testing.md](screen-reader-testing.md) — always manual                                                             |
 
 ## Component states
 

@@ -235,17 +235,15 @@ In child (`film-details.vue`): `await` directly in `<script setup>` — Suspense
 
 ## Teleport
 
-Render component to a different DOM location. Useful for modals, tooltips, popovers.
+Render content at a different DOM location. Useful when a notification needs to sit outside its parent's layout.
 
 ```vue
-<teleport to="#modal-portal">
-	<base-modal v-if="showModal" @close="showModal = false">
-		<p>This is rendered in the portal.</p>
-	</base-modal>
+<teleport to="#notification-portal">
+	<p role="status">{{ message }}</p>
 </teleport>
 ```
 
-**Accessibility**: use `role="dialog"` + `aria-modal="true"` on teleported modal; mark main app `aria-hidden="true"` while modal is open.
+**Accessibility**: use `ModalDialog` from `@lewishowles/components` for modals. It uses a native `<dialog>` to keep focus inside and make the rest of the page inert. For a custom modal, open a native `<dialog>` with `showModal()` or make the background `inert` when a dialog element is impossible; move focus in and restore it on close. `Teleport` alone does not provide modal behaviour.
 
 ## v-memo
 

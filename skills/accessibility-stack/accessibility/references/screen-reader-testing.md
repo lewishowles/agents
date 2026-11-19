@@ -48,7 +48,7 @@ NVDA and JAWS cover ~71% of screen reader users (Windows). VoiceOver covers ~15%
 - [ ] All headings discoverable via rotor; hierarchy logical
 - [ ] Form labels read before inputs
 - [ ] Error messages announced
-- [ ] Modal announced as dialog; focus trapped inside; restored on close
+- [ ] Modal announced as dialog; background content unreachable (native modal dialog or inert); focus restored on close
 - [ ] `aria-live` regions announce dynamic updates without focus change
 - [ ] All buttons and links have meaningful names
 
@@ -116,5 +116,5 @@ NVDA and JAWS cover ~71% of screen reader users (Windows). VoiceOver covers ~15%
 6. **Buttons** — all have accessible names
 7. **Images** — alt text announced; decorative images skipped
 8. **Forms** — labels read before inputs; errors announced; required fields indicated
-9. **Modals** — announced as dialog; focus trapped; restored on close
+9. **Modals** — announced as dialog; background content unreachable (native modal dialog or inert); focus restored on close
 10. **Live regions** — status updates announced without focus change
