@@ -20,6 +20,8 @@ TEST_PATH="$TEST_ROOT/bin:$SYSTEM_PATH"
 # The archive of the scratch home after the last doctor run. The next run
 # starts from it instead of taking a new snapshot. Empty means take a new one.
 DOCTOR_AFTER_ARCHIVE=
+# Options passed to the doctor by the current test case.
+DOCTOR_ARGS=()
 
 # Removes the scratch home and snapshots when the test exits.
 cleanup() {
@@ -78,7 +80,7 @@ check_doctor() {
 	else
 		tar -cf "$before" -C "$TEST_HOME" .
 	fi
-	output=$(HOME="$TEST_HOME" CLI_STYLE_BIN="$cli_style_bin" PATH="$command_path" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$hooks_path" bash "$REPO_DIR/scripts/doctor.sh" 2>&1) || actual_status=$?
+	output=$(HOME="$TEST_HOME" CLI_STYLE_BIN="$cli_style_bin" PATH="$command_path" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0="$hooks_path" bash "$REPO_DIR/scripts/doctor.sh" "${DOCTOR_ARGS[@]}" 2>&1) || actual_status=$?
 	tar -cf "$after" -C "$TEST_HOME" .
 	if [ "$actual_status" -ne "$expected_status" ]; then
 		printf 'Expected status %s, got %s.\n%s\n' "$expected_status" "$actual_status" "$output" >&2
@@ -296,6 +298,44 @@ test_plan_details() {
 	check_doctor 1 'Codex config.toml could not compare' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/fail-bin:$TEST_PATH" '' 'Save ~/.codex/config.toml' 'Write ~/.codex/config.toml'
 }
 
+# Checks the chosen Claude folder, its setup advice, and unsupported options.
+test_claude_dir_option() {
+	# The second Claude account inside the scratch home.
+	local claude_dir="$TEST_HOME/.claude second"
+	# The account path as doctor displays it. The tilde is assigned on its own
+	# so shellcheck does not flag a quoted ~/ path.
+	local displayed_dir='~'
+	# The account path in the setup command that doctor suggests, with the
+	# shell escape doubled because the CLI-style stub prints its input as JSON.
+	local quoted_dir='~'
+	displayed_dir="$displayed_dir/.claude second"
+	quoted_dir="$quoted_dir/.claude\\\\ second"
+
+	DOCTOR_ARGS=(--both)
+	check_doctor 2 'Usage: scripts/doctor.sh [--claude-dir <path>]' "$CLI_STYLE_STUB"
+	DOCTOR_ARGS=(--claude-dir '')
+	check_doctor 2 'Usage: scripts/doctor.sh [--claude-dir <path>]' "$CLI_STYLE_STUB"
+
+	mkdir -p "$claude_dir"
+	ln -s "$REPO_DIR/dist/claude/CLAUDE.md" "$claude_dir/CLAUDE.md"
+	printf '{}\n' > "$claude_dir/settings.json"
+	discard_doctor_snapshot
+	DOCTOR_ARGS=(--claude-dir "$claude_dir")
+	check_doctor 1 "Save $displayed_dir/settings.json" "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" "Link $displayed_dir/settings.json to"
+	check_doctor 1 "run: scripts/setup.sh --both --claude-dir $quoted_dir" "$CLI_STYLE_STUB"
+	check_doctor 1 "run: scripts/setup.sh --claude --claude-dir $quoted_dir" "$CLI_STYLE_STUB"
+
+	discard_doctor_snapshot
+	trash "$claude_dir/settings.json"
+	ln -s "$REPO_DIR/dist/claude/CLAUDE.md" "$claude_dir/settings.json"
+	check_doctor 1 "Save $displayed_dir/settings.json" "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" "Link $displayed_dir/settings.json to"
+
+	discard_doctor_snapshot
+	trash "$claude_dir/CLAUDE.md"
+	check_doctor 1 "Link $displayed_dir/CLAUDE.md to" "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '' 'Claude not set up'
+	DOCTOR_ARGS=()
+}
+
 # Checks that link reports stay correct for broken links, names with spaces, targets with newlines and absent folders.
 test_skill_link_targets() {
 	# An installed skill link that the first case points at a missing skill.
@@ -484,6 +524,7 @@ main() {
 	fi
 
 	test_plan_details
+	test_claude_dir_option
 	test_skill_link_targets
 	test_codex_config_cache
 	test_personal_skill_exclusions

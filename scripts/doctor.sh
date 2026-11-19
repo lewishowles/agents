@@ -27,6 +27,8 @@ declare -A remembered_link_targets=()
 failed_checks=0
 # The Codex config this run prepared, reused by the setup plan and removed on exit.
 prepared_codex_config=""
+# Whether the user named a Claude account folder with --claude-dir.
+claude_dir_selected=false
 
 trap cleanup_doctor EXIT
 
@@ -35,15 +37,22 @@ trap cleanup_doctor EXIT
 # arguments.
 #
 # @param  {string}  ...
-#     Only --help, which prints the usage line.
+#     Either --claude-dir <path> to check a different Claude account folder,
+#     or --help to print the usage line.
 main() {
+	# The command syntax shown for help and invalid options.
+	local usage_line='Usage: scripts/doctor.sh [--claude-dir <path>]'
+
 	if [ "$#" -gt 0 ]; then
 		if [ "$#" -eq 1 ] && [ "$1" = --help ]; then
-			printf 'Usage: scripts/doctor.sh\n'
+			printf '%s\n' "$usage_line"
 			return 0
 		fi
-		printf 'Usage: scripts/doctor.sh\n' >&2
-		return 2
+		if [ "$#" -ne 2 ] || [ "$1" != --claude-dir ] || [ -z "$2" ]; then
+			printf '%s\n' "$usage_line" >&2
+			return 2
+		fi
+		claude_dir_selected=true
 	fi
 
 	# The health check never changes links, so a target read once stays correct.
@@ -55,9 +64,8 @@ main() {
 	# starts.
 	export BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 	# Start from setup's default settings, so the plan below matches what a
-	# plain setup run would change. Doctor takes no setup options.
-	# shellcheck disable=SC2119
-	parse_setup_options
+	# plain setup run would change, apart from the chosen Claude folder.
+	parse_setup_options "$@"
 	load_managed_paths
 	# Whether this home contains a visible Claude installation.
 	local claude_found=false
@@ -135,7 +143,9 @@ cleanup_doctor() {
 	fi
 }
 
-# Returns success when a core link points into this checkout.
+# Returns success when a core link points into this checkout, or for Claude
+# when the user named an account folder with --claude-dir. A named folder is
+# checked even before setup has linked CLAUDE.md there.
 #
 # @param  {string}  agent
 #     The agent to detect.
@@ -144,7 +154,8 @@ agent_is_present() {
 	local agent="$1"
 	case "$agent" in
 		claude)
-			is_repo_owned_link "$REPO_DIR/dist/claude/CLAUDE.md" "$CLAUDE_DIR/CLAUDE.md"
+			[ "$claude_dir_selected" = true ] ||
+				is_repo_owned_link "$REPO_DIR/dist/claude/CLAUDE.md" "$CLAUDE_DIR/CLAUDE.md"
 			;;
 		codex)
 			is_repo_owned_link "$REPO_DIR/dist/codex/AGENTS.md" "$HOME/.agents/AGENTS.md" ||
@@ -212,9 +223,11 @@ report_setup_plan() {
 	# Whether to include planned Codex config changes.
 	local codex_config_readable="$2"
 	# The setup command that makes the listed changes.
-	local setup_command="scripts/setup.sh --$target"
+	local setup_command
 	# One kind of change, such as Links or Backups.
 	local kind
+	setup_command_for_target "$target"
+	setup_command="$REPLY"
 
 	if ! build_setup_plan "$target" "$prepared_codex_config"; then
 		cli_section 'Setup changes'
@@ -239,6 +252,35 @@ report_setup_plan() {
 	while IFS= read -r kind; do
 		report_plan_kind "$kind" "$setup_command"
 	done < <(plan_kinds)
+}
+
+# Sets REPLY to the setup command for the detected target and chosen Claude folder.
+#
+# @param  {string}  target
+#     The Claude, Codex or both setup target.
+setup_command_for_target() {
+	# The Claude, Codex or both target whose setup command is shown.
+	local target="$1"
+	# The displayed Claude folder, with the home shortened to a tilde.
+	local displayed_dir
+	# The Claude folder escaped so the command can be copied into a shell.
+	local quoted_dir
+
+	REPLY="scripts/setup.sh --$target"
+	if [ "$target" = codex ] || [ "$CLAUDE_DIR" = "$HOME/.claude" ]; then
+		return
+	fi
+
+	display_path_to_reply "$CLAUDE_DIR"
+	displayed_dir="$REPLY"
+	if [[ "$displayed_dir" == \~/* ]]; then
+		printf -v quoted_dir '%q' "${displayed_dir#\~/}"
+		# Keep the tilde unquoted so the shell expands it to the home folder.
+		quoted_dir="${displayed_dir:0:2}$quoted_dir"
+	else
+		printf -v quoted_dir '%q' "$displayed_dir"
+	fi
+	REPLY="scripts/setup.sh --$target --claude-dir $quoted_dir"
 }
 
 # Removes Codex config changes from a plan when its source cannot be read.
@@ -317,6 +359,8 @@ report_skill_status() {
 	local status_label
 	# The installed skill link folder for the current agent.
 	local status_skills_dir
+	# The setup command for the current agent and chosen Claude folder.
+	local status_setup_command
 	# The canonical skill folders included in this report.
 	local skill_paths=()
 	# The canonical skill folder currently being reported.
@@ -333,6 +377,8 @@ report_skill_status() {
 	esac
 
 	for status_agent in "${status_agents[@]}"; do
+		setup_command_for_target "$status_agent"
+		status_setup_command="$REPLY"
 		case "$status_agent" in
 			claude)
 				status_label="Claude"
@@ -357,16 +403,16 @@ report_skill_status() {
 					if is_repo_owned_link "$status_skill" "$status_link" && [ -e "$status_link" ]; then
 						cli_status success "installed $status_name" "skills/$status_name"
 					elif is_link_into_repo "$status_link"; then
-						cli_status skipped "missing $status_name" "run: scripts/setup.sh --$status_agent"
+						cli_status skipped "missing $status_name" "run: $status_setup_command"
 					elif [ -e "$status_link" ] || [ -L "$status_link" ]; then
 						display_path_to_reply "$status_link"
 						cli_status warning "conflicting $status_name" "$REPLY: move it aside, then run setup again"
 					else
-						cli_status skipped "missing $status_name" "run: scripts/setup.sh --$status_agent"
+						cli_status skipped "missing $status_name" "run: $status_setup_command"
 					fi
 				elif excluded_skill_exists "$status_name"; then
 					if is_repo_owned_link "$status_skill" "$status_link"; then
-						cli_status skipped "excluded $status_name" "link still present; run: scripts/setup.sh --$status_agent"
+						cli_status skipped "excluded $status_name" "link still present; run: $status_setup_command"
 					else
 						cli_status skipped "excluded $status_name" 'left out by ~/.agents/skill-exclusions'
 					fi
