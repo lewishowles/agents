@@ -60,6 +60,7 @@ Every authored physical-direction style must either have a documented visual rea
 - Prefer "user" over "consumer"
 - Destructured keys and imports: alphabetical
 - Name variables after what they represent, not how they look — `alertPrefix` not `capitalisedType`
+- Name each parameter, option and flag after what it changes in the result, not the situation in which a caller passes it — `includeDefaults` not `isCreate`. Its documentation says the same: what passing it does, not when a caller would pass it.
 - A name that reads clearly in one file can be ambiguous in another. Check every new name against the other names already in its scope: when a bare `model`, `value`, `data`, or `item` sits beside several value-like names, give it the specific one (`selectedCountry`, not `model`). Matching a library-wide or sibling convention does not override local clarity.
 - Fixed string sets: define a named constants object — `const alertTypes = { ERROR: "error", MUTED: "muted" }` — and reference it in switch/if/template expressions
 
