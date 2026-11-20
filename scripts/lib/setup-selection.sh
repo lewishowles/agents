@@ -17,8 +17,8 @@ selected_skill_names=()
 # @param  {string}  ...
 #     Command-line options passed to setup.
 parse_setup_options() {
-	# The agents to set up, or both when no agent is specified.
-	target="both"
+	# The agents to set up, or empty when setup must detect them.
+	target=""
 	# Whether the Codex config builder adds the managed hooks. Setup always
 	# installs them.
 	setup_hooks=true
@@ -82,6 +82,38 @@ parse_setup_options() {
 	fi
 }
 
+# Sets target to the installed agents and prints which ones setup will use.
+# An agent counts as installed when its command is on PATH or its config folder
+# exists, because an agent can be installed without its command on PATH.
+# Returns 1 with a message when neither agent is found.
+detect_setup_target() {
+	# Whether Claude Code is installed.
+	local has_claude=false
+	# Whether Codex is installed.
+	local has_codex=false
+
+	if command -v claude >/dev/null 2>&1 || [ -d "$CLAUDE_DIR" ]; then
+		has_claude=true
+	fi
+	if command -v codex >/dev/null 2>&1 || [ -d "$CODEX_DIR" ]; then
+		has_codex=true
+	fi
+
+	if [ "$has_claude" = true ] && [ "$has_codex" = true ]; then
+		target="both"
+		printf '%s\n' 'Found Claude Code and Codex; setting up both.'
+	elif [ "$has_claude" = true ]; then
+		target="claude"
+		printf '%s\n' 'Found Claude Code; setting up Claude Code.'
+	elif [ "$has_codex" = true ]; then
+		target="codex"
+		printf '%s\n' 'Found Codex; setting up Codex.'
+	else
+		printf '%s\n' 'Neither Claude Code nor Codex was found. Install the agent you use, then run setup again. To set up its configuration anyway, use --claude, --codex or --both.' >&2
+		return 1
+	fi
+}
+
 # Lists every skill in fzf and stores the ticked names in selected_skill_names.
 # A skill starts ticked when the saved choices do not leave it out, whatever is
 # linked at the moment. When fzf is cancelled or fails, this returns fzf's exit
@@ -136,6 +168,8 @@ select_skill_choices() {
 # Prints the supported setup options.
 usage() {
 	printf 'Usage: %s [--claude|--codex|--both] [--claude-dir <path>] [--codex-dir <path>] [--exclude <names>] [--include <names>] [--include-all] [--select]\n' "$(basename "$0")"
+	printf '%s\n' 'With no target option, setup finds Claude Code and Codex on PATH or in their config folders and sets up those found.'
+	printf '%s\n' 'If neither is found, choose with --claude, --codex or --both.'
 	printf 'Example: %s --exclude writing,apple-stack\n' "$(basename "$0")"
 }
 

@@ -8,6 +8,8 @@ SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
 # The temporary root for isolated setup runs.
 TEST_ROOT=$(mktemp -d)
+# System commands available to setup tests without the caller's agent commands.
+SETUP_TEST_SYSTEM_PATH="/usr/bin:/bin:/usr/sbin:/sbin"
 # The real checkout. Skill cases point REPO_DIR at their own copy, which links back here.
 SOURCE_REPO_DIR="$REPO_DIR"
 # Temporary canonical skill group, set by each case that creates a skill.
@@ -203,6 +205,30 @@ EOF
 	chmod +x "$bin_dir/bash" "$bin_dir/cli-style" "$bin_dir/cp" "$bin_dir/mv" "$bin_dir/git" "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths" "$bin_dir/uv" "$bin_dir/hcom" "$bin_dir/cli-style-adapter.sh"
 }
 
+# Makes an isolated command path with the named agent commands available.
+#
+# @param  {string}  bin_dir
+#     Directory that receives links to the test commands.
+# @param  {string}  ...
+#     Agent command names to add to the test path.
+create_agent_command_stubs() {
+	# The command path for this detection case.
+	local bin_dir="$1"
+	# A shared test command linked into the isolated path.
+	local entry
+	# An agent command that setup should find.
+	local agent_command
+
+	shift
+	mkdir -p "$bin_dir"
+	for entry in "$TEST_ROOT/bin/"*; do
+		ln -s "$entry" "$bin_dir/${entry##*/}"
+	done
+	for agent_command in "$@"; do
+		ln -s /usr/bin/true "$bin_dir/$agent_command"
+	done
+}
+
 # Adds an fzf stand-in that checks multi-select and the saved initial ticks.
 #
 # @param  {string}  bin_dir
@@ -345,8 +371,9 @@ run_setup_target() {
 	local bin_dir="$TEST_ROOT/bin"
 	# Whether backup moves should fail.
 	local fail_backup_move="${SETUP_TEST_FAIL_BACKUP_MOVE:-0}"
-	# Command path used by the setup process.
-	local setup_path="${SETUP_TEST_PATH:-$bin_dir:$PATH}"
+	# Command path used by the setup process. It leaves out the caller's PATH so
+	# a real claude or codex command cannot change which agents setup finds.
+	local setup_path="${SETUP_TEST_PATH:-$bin_dir:$SETUP_TEST_SYSTEM_PATH}"
 	shift 2
 	mkdir -p "$home_dir"
 
@@ -428,6 +455,139 @@ test_help_hides_backup_bypass() {
 	/bin/bash "$REPO_DIR/scripts/setup.sh" --help > "$output"
 
 	assert_not_contains "$output" "--no-backup"
+	assert_contains "$output" 'With no target option, setup finds Claude Code and Codex on PATH or in their config folders'
+}
+
+# A bare run installs Claude Code when only its command is available.
+test_no_options_detects_claude_command() {
+	# The isolated home for the Claude setup run.
+	local home_dir="$TEST_ROOT/detect-claude"
+	# The command path containing only the Claude command.
+	local bin_dir="$TEST_ROOT/detect-claude-bin"
+	# Setup output naming the detected agent.
+	local output="$TEST_ROOT/detect-claude.txt"
+
+	create_agent_command_stubs "$bin_dir" claude
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "" > "$output"
+
+	assert_contains "$output" 'Found Claude Code; setting up Claude Code.'
+	assert_link "$home_dir/.claude/CLAUDE.md"
+	assert_not_exists "$home_dir/.codex"
+	assert_not_exists "$home_dir/.agents"
+}
+
+# A bare run installs Codex when only its command is available.
+test_no_options_detects_codex_command() {
+	# The isolated home for the Codex setup run.
+	local home_dir="$TEST_ROOT/detect-codex"
+	# The command path containing only the Codex command.
+	local bin_dir="$TEST_ROOT/detect-codex-bin"
+	# Setup output naming the detected agent.
+	local output="$TEST_ROOT/detect-codex.txt"
+
+	create_agent_command_stubs "$bin_dir" codex
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "" > "$output"
+
+	assert_contains "$output" 'Found Codex; setting up Codex.'
+	assert_link "$home_dir/.agents/AGENTS.md"
+	assert_not_exists "$home_dir/.claude"
+}
+
+# A bare run installs both agents when both commands are available.
+test_no_options_detects_both_commands() {
+	# The isolated home for the combined setup run.
+	local home_dir="$TEST_ROOT/detect-both"
+	# The command path containing both agent commands.
+	local bin_dir="$TEST_ROOT/detect-both-bin"
+	# Setup output naming both detected agents.
+	local output="$TEST_ROOT/detect-both.txt"
+
+	create_agent_command_stubs "$bin_dir" claude codex
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "" > "$output"
+
+	assert_contains "$output" 'Found Claude Code and Codex; setting up both.'
+	assert_link "$home_dir/.claude/CLAUDE.md"
+	assert_link "$home_dir/.agents/AGENTS.md"
+}
+
+# A bare run recognises an existing agent folder without its command on PATH.
+test_no_options_detects_config_folder() {
+	# The isolated home with a Codex configuration folder.
+	local home_dir="$TEST_ROOT/detect-folder"
+	# Setup output naming the agent found through its folder.
+	local output="$TEST_ROOT/detect-folder.txt"
+
+	mkdir -p "$home_dir/.codex"
+	run_setup_target "$home_dir" "" > "$output"
+
+	assert_contains "$output" 'Found Codex; setting up Codex.'
+	assert_link "$home_dir/.agents/AGENTS.md"
+	assert_not_exists "$home_dir/.claude"
+}
+
+# A bare run recognises a selected Claude account folder without its command.
+test_no_options_detects_custom_claude_folder() {
+	# The isolated home for a second Claude account.
+	local home_dir="$TEST_ROOT/detect-custom-claude"
+	# The existing Claude folder chosen on the command line.
+	local claude_dir="$home_dir/second-claude-account"
+	# Setup output naming the detected agent.
+	local output="$TEST_ROOT/detect-custom-claude.txt"
+
+	mkdir -p "$claude_dir"
+	run_setup_target "$home_dir" "" --claude-dir "$claude_dir" > "$output"
+
+	assert_contains "$output" 'Found Claude Code; setting up Claude Code.'
+	assert_link "$claude_dir/CLAUDE.md"
+	assert_not_exists "$home_dir/.claude"
+	assert_not_exists "$home_dir/.codex"
+}
+
+# A bare run changes nothing when neither agent is installed.
+test_no_options_requires_an_installed_agent() {
+	# The isolated home without agent commands or folders.
+	local home_dir="$TEST_ROOT/detect-neither"
+	# Setup output explaining how to choose an agent.
+	local output="$TEST_ROOT/detect-neither.txt"
+	# The home state before setup starts.
+	local before
+
+	mkdir -p "$home_dir"
+	before=$(snapshot_test_directory "$home_dir")
+	if run_setup_target "$home_dir" "" > "$output" 2>&1; then
+		fail 'Expected setup to stop when neither agent is installed'
+	fi
+
+	assert_contains "$output" 'Neither Claude Code nor Codex was found.'
+	assert_contains "$output" 'To set up its configuration anyway, use --claude, --codex or --both.'
+	assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
+}
+
+# Explicit target options choose agents even when detection would choose others.
+test_target_options_override_detection() {
+	# The home for a Codex run with only Claude on PATH.
+	local codex_home="$TEST_ROOT/override-codex"
+	# The home for a Claude run with only Codex on PATH.
+	local claude_home="$TEST_ROOT/override-claude"
+	# The home for a combined run with neither command on PATH.
+	local both_home="$TEST_ROOT/override-both"
+	# The command path containing only the Claude command.
+	local claude_bin="$TEST_ROOT/override-claude-bin"
+	# The command path containing only the Codex command.
+	local codex_bin="$TEST_ROOT/override-codex-bin"
+
+	create_agent_command_stubs "$claude_bin" claude
+	create_agent_command_stubs "$codex_bin" codex
+	SETUP_TEST_PATH="$claude_bin:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$codex_home" --codex > /dev/null
+	SETUP_TEST_PATH="$codex_bin:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$claude_home" --claude > /dev/null
+	run_setup_target "$both_home" --both > /dev/null
+
+	assert_link "$codex_home/.agents/AGENTS.md"
+	assert_not_exists "$codex_home/.claude"
+	assert_link "$claude_home/.claude/CLAUDE.md"
+	assert_not_exists "$claude_home/.agents"
+	assert_link "$both_home/.claude/CLAUDE.md"
+	assert_link "$both_home/.agents/AGENTS.md"
 }
 
 test_public_backup_bypass_is_rejected() {
@@ -506,7 +666,7 @@ test_preflight_reports_missing_uv_without_changes() {
 	create_agent_tools_checkout "$home_dir"
 	before=$(snapshot_test_directory "$home_dir")
 
-	if SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin:/usr/sbin:/sbin" run_setup_target "$home_dir" "--both" > "$output" 2>&1; then
+	if SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1; then
 		fail 'Expected setup to stop when uv is missing'
 	fi
 
@@ -537,7 +697,7 @@ test_preflight_reports_missing_checkout_without_changes() {
 	mkdir -p "$home_dir"
 	before=$(snapshot_test_directory "$home_dir")
 
-	if SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin:/usr/sbin:/sbin" run_setup_target "$home_dir" "--both" > "$output" 2>&1; then
+	if SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1; then
 		fail 'Expected setup to stop when the agent-tools checkout is missing'
 	fi
 
@@ -557,7 +717,7 @@ test_preflight_accepts_installed_commands_without_installer() {
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
 	trash "$bin_dir/uv"
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin:/usr/sbin:/sbin" run_setup_target "$home_dir" "--both" > /dev/null
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > /dev/null
 
 	assert_not_exists "$home_dir/uv-calls.log"
 	assert_link "$home_dir/.agents/AGENTS.md"
@@ -572,7 +732,7 @@ test_preflight_checks_only_codex_commands() {
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
 	trash "$bin_dir/friction" "$bin_dir/uv"
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin:/usr/sbin:/sbin" run_setup_target "$home_dir" "--codex" > /dev/null
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--codex" > /dev/null
 
 	assert_not_exists "$home_dir/uv-calls.log"
 	assert_link "$home_dir/.agents/AGENTS.md"
@@ -589,7 +749,7 @@ test_missing_doc_paths_is_installed() {
 	mv "$bin_dir/doc-paths" "$bin_dir/doc-paths-disabled"
 	create_agent_tools_checkout "$home_dir"
 	# The stub command path used for this isolated setup run.
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin:/usr/sbin:/sbin" run_setup_target "$home_dir" "--both" > /dev/null
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > /dev/null
 
 	assert_contains "$home_dir/uv-calls.log" "tool install --from $home_dir/Dev/Repositories/Packages/agent-tools/packages/doc-paths doc-paths"
 	assert_equals "$(wc -l < "$home_dir/uv-calls.log" | tr -d ' ')" '1'
@@ -607,7 +767,7 @@ test_codex_installs_missing_doc_paths() {
 	mv "$bin_dir/doc-paths" "$bin_dir/doc-paths-disabled"
 	create_agent_tools_checkout "$home_dir"
 	# The stub command path used for this isolated setup run.
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin:/usr/sbin:/sbin" run_setup_target "$home_dir" "--codex" > /dev/null
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--codex" > /dev/null
 
 	assert_equals "$(wc -l < "$home_dir/uv-calls.log" | tr -d ' ')" '1'
 	assert_file "$bin_dir/doc-paths"
@@ -1551,6 +1711,13 @@ run_setup_cases() {
 		test_select_without_fzf_changes_nothing
 		test_select_rejects_other_choice_options
 		test_help_hides_backup_bypass
+		test_no_options_detects_claude_command
+		test_no_options_detects_codex_command
+		test_no_options_detects_both_commands
+		test_no_options_detects_config_folder
+		test_no_options_detects_custom_claude_folder
+		test_no_options_requires_an_installed_agent
+		test_target_options_override_detection
 		test_public_backup_bypass_is_rejected
 		test_status_option_is_rejected_without_changes
 		test_setup_does_not_regenerate_repository_output

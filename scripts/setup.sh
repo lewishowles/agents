@@ -34,6 +34,9 @@ main() {
 
 	parse_setup_options "$@"
 	validate_skill_choices || exit 1
+	if [ -z "$target" ]; then
+		detect_setup_target || exit 1
+	fi
 
 	load_managed_paths
 	# shellcheck source=scripts/lib/script-output.sh

@@ -2,6 +2,8 @@
 
 Use the scripts for normal installs, and add a shell alias if you run them often. The manual steps after that are a fallback for when you need to inspect or repair the wiring.
 
+Run `scripts/setup.sh` without options to set up whichever of Claude Code and Codex is installed. Setup counts an agent as installed when its command is on your `PATH` or its config folder (`~/.claude` or `~/.codex`) exists. If it finds neither, it changes nothing and asks you to choose `--claude`, `--codex` or `--both`. Those options always decide what is set up.
+
 `scripts/sync.sh` and `scripts/validate.sh` need Bash 4 or newer, and validation also needs coreutils for `timeout`. macOS ships Bash 3.2, so install both with `brew install bash coreutils`.
 
 Both scripts use `CLI_STYLE_BIN` when it is set, or the globally installed `cli-style` command from `PATH`. If it is missing, install it with `bun add -g @lewishowles/cli-style` or `npm install -g @lewishowles/cli-style`. Full project setup installs it globally when needed, using Bun when available and npm otherwise.
@@ -11,7 +13,7 @@ Both scripts use `CLI_STYLE_BIN` when it is set, or the globally installed `cli-
 Add this alias to `~/.zshrc`:
 
 ```bash
-alias setup:agents="/path/to/repository/scripts/setup.sh --both"
+alias setup:agents="/path/to/repository/scripts/setup.sh"
 ```
 
 ## Global Claude setup
@@ -125,11 +127,11 @@ ln -s /path/to/repository/skills/vue-stack/vue ~/.agents/skills/vue
 
 This keeps Codex skill discovery under `~/.agents` while `~/.codex` holds app config and hooks.
 
-When `hcom` is installed, `scripts/setup.sh --codex` (or `--both`) also adds folders to the list HCOM passes to the Codex agents it starts (`hcom config codex_args`). Those agents can then write to this repository, `~/.agents`, `~/.Trash`, and the SwiftPM cache and settings folders (`~/Library/Caches/org.swift.swiftpm` and `~/Library/org.swift.swiftpm`) from inside the sandbox. Setup only adds folders that exist on this machine, and it keeps any folders you added yourself. Running agents keep the list they started with, so relaunch them from a fresh terminal after the list changes.
+When `hcom` is installed, a setup run that includes Codex also adds folders to the list HCOM passes to the Codex agents it starts (`hcom config codex_args`). Those agents can then write to this repository, `~/.agents`, `~/.Trash`, and the SwiftPM cache and settings folders (`~/Library/Caches/org.swift.swiftpm` and `~/Library/org.swift.swiftpm`) from inside the sandbox. Setup only adds folders that exist on this machine, and it keeps any folders you added yourself. Running agents keep the list they started with, so relaunch them from a fresh terminal after the list changes.
 
 ## Install the agent configuration
 
-Run `scripts/setup.sh` to set up both agents, or pass `--claude` or `--codex` for one agent. Setup installs the selected agents' configuration, hooks, skills, helper commands, the trash wrapper, and any relevant Codex settings or HCOM additions.
+Run `scripts/setup.sh` to set up the installed agents, or pass `--claude`, `--codex` or `--both` to choose. Setup installs the selected agents' configuration, hooks, skills, helper commands, the trash wrapper, and any relevant Codex settings or HCOM additions.
 
 The trash wrapper goes to `~/.local/bin/trash` for both agents and your shell. It refuses empty paths, your home folder, your current folder and its ancestors, which stops an unset variable from moving a whole project to the Trash. It only takes effect when `~/.local/bin` comes before `/usr/bin` on `PATH`; run `type -a trash` to see which command runs first.
 
