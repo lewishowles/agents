@@ -121,8 +121,7 @@ main() {
 	if [ -n "$target" ] && [ "$skill_status_ok" = true ]; then
 		plan_will_run=true
 	fi
-	# A missing cli-style belongs to the plan only when that plan will run.
-	check_tools "$plan_will_run" "$target"
+	check_tools "$target"
 	if [ "$plan_will_run" = true ]; then
 		if [ "$codex_found" = true ] && ! check_codex_config_read; then
 			codex_config_readable=false
@@ -165,27 +164,20 @@ agent_is_present() {
 	esac
 }
 
-# Reports cli-style, hcom and uv. The plan counts an installable cli-style
-# when it runs; this check counts it when no plan will run or no installer exists.
+# Lists cli-style, hcom and uv, which are optional, and the helper commands the
+# selected agents use. A missing helper that setup can build is left to the
+# setup plan, which counts it as a change.
 #
-# @param  {string}  plan_will_run
-#     true when the detected agents have a usable skill list for the plan.
 # @param  {string}  target
 #     The agents whose helper commands are checked.
 check_tools() {
-	# Whether setup's plan will report a missing cli-style.
-	local plan_will_run="$1"
 	# The agents whose helper commands are checked.
-	local target="$2"
+	local target="$1"
 	cli_section 'Commands'
-	if cli_style_install_needed; then
-		if [ "$plan_will_run" = true ] && choose_cli_style_install_command >/dev/null 2>&1; then
-			cli_status skipped 'cli-style' 'missing; setup will install it'
-		else
-			required_problem 'cli-style' 'missing; run: bun add -g @lewishowles/cli-style (or npm install -g @lewishowles/cli-style)'
-		fi
+	if [ "$CLI_STYLE_AVAILABLE" = true ]; then
+		cli_status success 'cli-style' 'installed; optional maintainer tool'
 	else
-		cli_status success 'cli-style' 'installed'
+		cli_status skipped 'cli-style' 'optional maintainer tool; to run sync.sh or validate.sh, install it with bun add -g @lewishowles/cli-style'
 	fi
 	# An optional command shown in the report.
 	local command_name
@@ -243,12 +235,7 @@ report_setup_plan() {
 
 	if ! build_setup_plan "$target" "$prepared_codex_config"; then
 		cli_section 'Setup changes'
-		# check_tools has already counted the missing cli-style.
-		if cli_style_install_needed && ! choose_cli_style_install_command >/dev/null 2>&1; then
-			cli_status skipped 'Setup' 'cannot list changes until cli-style is installed'
-		else
-			required_problem 'Setup plan' 'could not be built'
-		fi
+		required_problem 'Setup plan' 'could not be built'
 		return
 	fi
 	if [ "$codex_config_readable" = false ]; then

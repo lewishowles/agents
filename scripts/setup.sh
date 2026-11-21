@@ -71,18 +71,6 @@ main() {
 		exit 0
 	fi
 
-	if cli_style_install_needed; then
-		printf 'Running: %s\n' "${cli_style_install_command[*]}"
-		"${cli_style_install_command[@]}"
-		# Load the output helpers again so the rest of setup uses the cli-style
-		# that was just installed.
-		# shellcheck source=scripts/lib/script-output.sh
-		source "$REPO_DIR/scripts/lib/script-output.sh"
-		if cli_style_install_needed; then
-			cli_status warning 'cli-style' 'still not found after install; check that the global bin folder is on PATH'
-		fi
-	fi
-
 	case "$target" in
 		claude) setup_claude ;;
 		codex)  setup_codex ;;

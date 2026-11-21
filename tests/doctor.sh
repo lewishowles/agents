@@ -243,7 +243,7 @@ test_duplicate_skill_names() {
 	# A duplicate skill name already fails in the skill section, so the setup
 	# plan must not count the same problem again.
 	check_doctor 1 'duplicate skill name' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '1 required check(s) failed' 'Setup plan could not be built'
-	check_doctor 1 'cli-style: missing' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '2 required check(s) failed' 'Setup changes'
+	check_doctor 1 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '1 required check(s) failed' 'Run bun add -g @lewishowles/cli-style'
 }
 
 # Checks individual plan changes for skill conflicts, links, commands and settings.
@@ -504,18 +504,19 @@ main() {
 	local repo_before
 	mkdir -p "$TEST_HOME"
 	create_command_stubs
+	# A fake Bun shows that doctor never suggests installing cli-style, even when
+	# a package manager could do it.
 	mkdir -p "$TEST_ROOT/manager-bin"
 	printf '#!/bin/sh\nexit 0\n' > "$TEST_ROOT/manager-bin/bun"
 	chmod +x "$TEST_ROOT/manager-bin/bun"
-	check_doctor 1 'cli-style: missing' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_PATH" '1 required check(s) failed' 'Setup changes'
-	check_doctor 1 'cli-style: missing' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '1 required check(s) failed' 'Setup changes'
-	check_doctor 0 'No required problems found' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" '' 'Setup changes'
+	check_doctor 0 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_PATH" 'No required problems found'
+	check_doctor 0 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" 'No required problems found' 'Run bun add -g @lewishowles/cli-style'
+	check_doctor 0 'cli-style installed; optional maintainer tool' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'No required problems found'
 	repo_before=$(git -C "$REPO_DIR" status --porcelain --untracked-files=all)
 	run_scratch_setup
 	check_doctor 0 'Nothing to change.' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'No required problems found'
-	# cli-style is counted by the plan when a package manager can install it.
-	check_doctor 1 'Run bun add -g @lewishowles/cli-style' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" '1 required check(s) failed'
-	check_doctor 1 'cannot list changes until cli-style is installed' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_PATH" '1 required check(s) failed'
+	check_doctor 0 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" 'No required problems found' 'Run bun add -g @lewishowles/cli-style'
+	check_doctor 0 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_PATH" 'No required problems found'
 	# A failed HCOM read leaves its plan changes unlisted.
 	mkdir -p "$TEST_ROOT/hcom-fail-bin"
 	printf '#!/bin/sh\nexit 1\n' > "$TEST_ROOT/hcom-fail-bin/hcom"

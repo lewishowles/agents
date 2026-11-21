@@ -2,8 +2,7 @@
 # Builds the changes setup would make without changing the installation.
 # Before sourcing this file, set REPO_DIR and source setup-links.sh,
 # setup-checks.sh, and setup-selection.sh.
-# The plan values are read by setup.sh and doctor.sh, and
-# cli_style_install_command is set by setup-checks.sh.
+# The plan values are read by setup.sh and doctor.sh.
 # shellcheck disable=SC2034,SC2154
 
 # Sets the folders HCOM grants to Codex agents after the repository path is known.
@@ -15,8 +14,7 @@ load_managed_paths() {
 # Gathers every change setup would make for the chosen agents into plan_items
 # and plan_count, without changing installed files. Also fills
 # planned_pruned_links with stale links so they are not counted for backup too.
-# Returns 1 when the skills cannot be read, or when cli-style is missing and
-# no package manager can install it.
+# Returns 1 when the skills cannot be read.
 #
 # @param  {string}  target
 #     The agents to set up: claude, codex or both.
@@ -38,11 +36,6 @@ build_setup_plan() {
 
 	if ! collect_canonical_skills; then
 		return 1
-	fi
-
-	if cli_style_install_needed; then
-		choose_cli_style_install_command || return 1
-		plan_change "Helper commands" "Run ${cli_style_install_command[*]}"
 	fi
 
 	if [ "$target" = claude ] || [ "$target" = both ]; then

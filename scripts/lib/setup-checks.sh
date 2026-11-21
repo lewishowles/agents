@@ -8,40 +8,10 @@
 #   - Tool checks: AGENT_TOOLS_DIR.
 #   - Codex config: setup_hooks and setup_permissions. Pass a temporary file
 #     as the output path, because the builder writes the new config there.
-# choose_cli_style_install_command stores its answer in
-# cli_style_install_command for the script to read.
 #
 # The script that sources this file sets and reads these values, so the
 # linter cannot see them from here.
 # shellcheck disable=SC2034,SC2154
-
-# Returns success when setup must install cli-style: CLI_STYLE_BIN is set but
-# cannot run, or it is unset and no cli-style is on PATH. Sync and validate find
-# cli-style the same way.
-cli_style_install_needed() {
-	if [ -n "${CLI_STYLE_BIN:-}" ]; then
-		[ ! -x "$CLI_STYLE_BIN" ]
-	else
-		if command -v cli-style >/dev/null 2>&1; then
-			return 1
-		fi
-		return 0
-	fi
-}
-
-# Picks the command that installs cli-style globally, preferring Bun over npm,
-# and stores it in cli_style_install_command. Returns 1 with install guidance
-# when neither package manager is available.
-choose_cli_style_install_command() {
-	if command -v bun >/dev/null 2>&1; then
-		cli_style_install_command=(bun add -g @lewishowles/cli-style)
-	elif command -v npm >/dev/null 2>&1; then
-		cli_style_install_command=(npm install -g @lewishowles/cli-style)
-	else
-		printf 'cli-style is not installed. Run: bun add -g @lewishowles/cli-style (or npm install -g @lewishowles/cli-style)\n' >&2
-		return 1
-	fi
-}
 
 # Prints the helper commands that setup installs for the selected agents.
 #

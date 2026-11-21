@@ -270,35 +270,7 @@ EOF
 	chmod +x "$bin_dir/fzf"
 }
 
-# Makes a command path with a package manager but no cli-style command. The
-# package manager stand-in records its arguments and then links the cli-style
-# stub, as a real global install would, unless SETUP_TEST_SKIP_CLI_STYLE_LINK is
-# true, which stands in for an install whose global bin folder is not on PATH.
-#
-# @param  {string}  bin_dir
-#     Directory that receives the test commands.
-# @param  {string}  manager
-#     The package manager to stand in for.
-create_cli_style_install_stubs() {
-	# The directory that receives the test commands.
-	local bin_dir="$1"
-	# The package manager to stand in for.
-	local manager="$2"
-
-	link_test_commands_without_cli_style "$bin_dir"
-
-	cat > "$bin_dir/$manager" <<'EOF'
-#!/bin/sh
-printf '%s\n' "$*" > "$HOME/cli-style-install-call"
-if [ "${SETUP_TEST_SKIP_CLI_STYLE_LINK:-}" != true ]; then
-	ln -s "$SETUP_TEST_CLI_STYLE_STUB" "$(dirname "$0")/cli-style"
-fi
-EOF
-	chmod +x "$bin_dir/$manager"
-}
-
-# Makes a command path holding every test command except cli-style, so setup
-# has to find or install cli-style itself.
+# Makes a command path holding every test command except cli-style.
 #
 # @param  {string}  bin_dir
 #     Directory that receives the test commands.
@@ -815,95 +787,37 @@ test_nothing_to_change_exits_cleanly() {
 	assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
 }
 
-test_global_cli_style_install() {
-	# The available package manager.
-	local manager="$1"
-	# The isolated home for the setup run.
-	local home_dir="$TEST_ROOT/global-cli-style-$manager"
-	# The command path with one package manager and no cli-style.
-	local bin_dir="$TEST_ROOT/bin-cli-style-$manager"
-	# The setup output.
-	local output="$TEST_ROOT/global-cli-style-$manager.txt"
-	# The command arguments expected for the chosen package manager.
-	local expected_arguments='add -g @lewishowles/cli-style'
+# Setup succeeds without cli-style and never calls a package manager for it.
+test_cli_style_is_not_installed() {
+	# The package manager available in each isolated setup run, if any.
+	local manager
+	# The isolated home for each setup run.
+	local home_dir
+	# The command folder for each run, holding every test command except cli-style.
+	local bin_dir
+	# The setup output for each run.
+	local output
 
-	if [ "$manager" = npm ]; then
-		expected_arguments='install -g @lewishowles/cli-style'
-	fi
+	for manager in bun npm none; do
+		home_dir="$TEST_ROOT/no-cli-style-$manager"
+		bin_dir="$TEST_ROOT/bin-no-cli-style-$manager"
+		output="$TEST_ROOT/no-cli-style-$manager.txt"
+		link_test_commands_without_cli_style "$bin_dir"
+		if [ "$manager" != none ]; then
+			cat > "$bin_dir/$manager" <<'SH'
+#!/bin/sh
+: > "$HOME/cli-style-install-call"
+SH
+			chmod +x "$bin_dir/$manager"
+		fi
 
-	create_cli_style_install_stubs "$bin_dir" "$manager"
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin" SETUP_TEST_CLI_STYLE_BIN='' \
-		SETUP_TEST_CLI_STYLE_STUB="$TEST_ROOT/bin/cli-style" \
-		run_setup_target "$home_dir" --claude > "$output" 2>&1
+		SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin" SETUP_TEST_CLI_STYLE_BIN='' \
+			run_setup_target "$home_dir" --claude > "$output" 2>&1
 
-	assert_contains "$output" "Running: $manager $expected_arguments"
-	assert_equals "$(cat "$home_dir/cli-style-install-call")" "$expected_arguments"
-	assert_contains "$output" 'Done.'
-}
-
-# Checks the global cli-style install when Bun is the only package manager.
-test_global_cli_style_install_with_bun() {
-	test_global_cli_style_install bun
-}
-
-# Checks the global cli-style install when npm is the only package manager.
-test_global_cli_style_install_with_npm() {
-	test_global_cli_style_install npm
-}
-
-# Setup warns when a package manager completes but cli-style is not on PATH.
-test_global_cli_style_install_not_on_path() {
-	# The isolated home for the setup run.
-	local home_dir="$TEST_ROOT/global-cli-style-not-on-path"
-	# The command path with Bun but no cli-style.
-	local bin_dir="$TEST_ROOT/bin-cli-style-not-on-path"
-	# The setup output.
-	local output="$TEST_ROOT/global-cli-style-not-on-path.txt"
-
-	create_cli_style_install_stubs "$bin_dir" bun
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin" SETUP_TEST_CLI_STYLE_BIN='' \
-		SETUP_TEST_SKIP_CLI_STYLE_LINK=true \
-		run_setup_target "$home_dir" --claude > "$output" 2>&1
-
-	assert_contains "$output" 'warning: cli-style: still not found after install; check that the global bin folder is on PATH'
-	assert_contains "$output" 'Done.'
-}
-
-# A working CLI_STYLE_BIN skips the global install even without cli-style on PATH.
-test_global_cli_style_override_skips_install() {
-	# The isolated home for setup with a working cli-style override.
-	local home_dir="$TEST_ROOT/global-cli-style-override"
-	# The command path with Bun but no cli-style.
-	local bin_dir="$TEST_ROOT/bin-cli-style-override"
-	# The setup output.
-	local output="$TEST_ROOT/global-cli-style-override.txt"
-
-	create_cli_style_install_stubs "$bin_dir" bun
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin" \
-		SETUP_TEST_CLI_STYLE_BIN="$TEST_ROOT/bin/cli-style" \
-		run_setup_target "$home_dir" --claude > "$output" 2>&1
-
-	assert_not_exists "$home_dir/cli-style-install-call"
-	assert_contains "$output" 'Done.'
-}
-
-# Checks that setup stops with install guidance when no package manager exists.
-test_missing_cli_style_and_package_manager() {
-	# The isolated home for the setup run.
-	local home_dir="$TEST_ROOT/no-cli-style-manager"
-	# The command path without cli-style or a package manager.
-	local bin_dir="$TEST_ROOT/bin-no-cli-style-manager"
-	# The setup output.
-	local output="$TEST_ROOT/no-cli-style-manager.txt"
-
-	link_test_commands_without_cli_style "$bin_dir"
-
-	if SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin" SETUP_TEST_CLI_STYLE_BIN='' \
-		run_setup_target "$home_dir" --claude > "$output" 2>&1; then
-		fail 'setup succeeded without cli-style or a package manager'
-	fi
-	assert_contains "$output" 'bun add -g @lewishowles/cli-style (or npm install -g @lewishowles/cli-style)'
-	assert_not_exists "$home_dir/.claude"
+		assert_contains "$output" 'Done.'
+		assert_not_exists "$home_dir/cli-style-install-call"
+		assert_not_exists "$bin_dir/cli-style"
+	done
 }
 
 test_config_replacement_creates_timestamped_backup() {
@@ -1741,11 +1655,7 @@ run_setup_cases() {
 		test_missing_doc_paths_is_installed
 		test_codex_installs_missing_doc_paths
 		test_non_terminal_setup_applies
-		test_global_cli_style_install_with_bun
-		test_global_cli_style_install_with_npm
-		test_global_cli_style_install_not_on_path
-		test_global_cli_style_override_skips_install
-		test_missing_cli_style_and_package_manager
+		test_cli_style_is_not_installed
 		test_config_replacement_creates_timestamped_backup
 		test_user_config_is_rewritten_once
 		test_hook_file_is_replaced_with_managed_link
