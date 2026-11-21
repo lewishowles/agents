@@ -59,54 +59,80 @@ required_agent_tools() {
 	printf '%s\n' team-send doc-paths
 }
 
-# Checks that setup can provide every agent-tools command the chosen target
-# needs, before setup writes anything. A command passes when it is already
-# installed, or when uv and its package in the agent-tools checkout are both
-# present. Returns 1 after listing each missing command with its fix.
-#
-# Messages are plain text because cli-style may not be installed yet.
+# Sets helper_tools_available to true when uv and the agent-tools source
+# package for every helper command are present, so setup can install any
+# helper that is missing. Setup and doctor both read this answer. Helpers that
+# are already installed keep working whatever the answer is.
+check_helper_tools_availability() {
+	helper_tools_available=true
+	if ! command -v uv >/dev/null 2>&1; then
+		helper_tools_available=false
+		return
+	fi
+
+	# The helper command whose source package is being checked.
+	local command_name
+	for command_name in friction team-send doc-paths; do
+		if [ ! -d "$AGENT_TOOLS_DIR/packages/$command_name" ]; then
+			helper_tools_available=false
+			return
+		fi
+	done
+}
+
+# Checks helper availability once and explains which features setup will skip.
+# The message is plain text because cli-style may not be installed yet.
 #
 # @param  {string}  target
 #     The agent setup target: claude, codex or both.
 preflight_agent_tools() {
-	# The agent setup target that decides which commands are needed.
+	# The agent setup target that decides which commands are used.
 	local target="$1"
-	# The commands the chosen target needs.
-	local -a required_commands=()
-	# The command being checked.
+	# The command being checked for an existing installation.
 	local command_name
-	# Whether any command can be neither found nor installed.
-	local missing=false
-	# Whether uv is available to install missing commands.
-	local uv_available=true
+	# The feature that the missing command would provide.
+	local feature
+	# The features setup cannot add in this run.
+	local -a missing_features=()
+	# The missing feature names joined for the one-line message.
+	local feature_list=""
+	# The verb that agrees with the number of missing features.
+	local availability_verb=are
+	# The position of the current feature in the list.
+	local feature_index=0
 
-	while IFS= read -r command_name; do
-		required_commands+=("$command_name")
-	done < <(required_agent_tools "$target")
-
-	if ! command -v uv >/dev/null 2>&1; then
-		uv_available=false
+	check_helper_tools_availability
+	if [ "$helper_tools_available" = true ]; then
+		return
 	fi
 
-	for command_name in "${required_commands[@]}"; do
-		if command -v "$command_name" >/dev/null 2>&1; then
-			continue
+	while IFS= read -r command_name; do
+		if ! command -v "$command_name" >/dev/null 2>&1; then
+			case "$command_name" in
+				friction) feature='agent mistake logging' ;;
+				team-send) feature='team messages' ;;
+				doc-paths) feature='Markdown link checks' ;;
+			esac
+			missing_features+=("$feature")
 		fi
+	done < <(required_agent_tools "$target")
 
-		if [ "$uv_available" = false ]; then
-			printf '%s is not installed. Install uv so setup can install it.\n' "$command_name" >&2
-			missing=true
+	if [ "${#missing_features[@]}" -gt 0 ]; then
+		if [ "${#missing_features[@]}" -eq 1 ]; then
+			availability_verb=is
 		fi
+		# Join feature names in one line so setup gives one recovery instruction.
+		for feature in "${missing_features[@]}"; do
+			feature_index=$((feature_index + 1))
+			if [ "$feature_index" -eq "${#missing_features[@]}" ] && [ -n "$feature_list" ]; then
+				feature_list+=" and "
+			elif [ -n "$feature_list" ]; then
+				feature_list+=", "
+			fi
+			feature_list+="$feature"
+		done
 
-		if [ ! -d "$AGENT_TOOLS_DIR/packages/$command_name" ]; then
-			printf '%s is not installed. Clone agent-tools to %s so setup can install it.\n' "$command_name" "$AGENT_TOOLS_DIR" >&2
-			missing=true
-		fi
-	done
-
-	if [ "$missing" = true ]; then
-		printf 'Setup stopped before changing anything.\n' >&2
-		return 1
+		printf 'Skipped helper tools: %s %s unavailable. Install uv and the agent-tools repo, then run setup again.\n' "$feature_list" "$availability_verb"
 	fi
 }
 

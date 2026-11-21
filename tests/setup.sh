@@ -649,63 +649,56 @@ test_existing_doc_paths_is_preserved() {
 	assert_not_exists "$home_dir/uv-calls.log"
 }
 
-# A missing installer must be reported for every command needed by both agents.
-test_preflight_reports_missing_uv_without_changes() {
-	# The isolated home for the rejected setup run.
+# Missing uv leaves optional helpers out while setup finishes both agents.
+test_setup_skips_helpers_without_uv() {
+	# The isolated home for the setup run.
 	local home_dir="$TEST_ROOT/preflight-no-uv"
 	# The stub directory with no installed agent-tools commands.
 	local bin_dir="$TEST_ROOT/preflight-no-uv-bin"
-	# The setup output containing each missing command and its fix.
+	# The setup output containing the skip message and final summary.
 	local output="$TEST_ROOT/preflight-no-uv.txt"
-	# The home snapshot before setup starts.
-	local before
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
 	trash "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths" "$bin_dir/uv"
-	mkdir -p "$home_dir/.agents"
 	create_agent_tools_checkout "$home_dir"
-	before=$(snapshot_test_directory "$home_dir")
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1
 
-	if SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1; then
-		fail 'Expected setup to stop when uv is missing'
-	fi
-
-	assert_contains "$output" 'friction is not installed. Install uv so setup can install it.'
-	assert_contains "$output" 'team-send is not installed. Install uv so setup can install it.'
-	assert_contains "$output" 'doc-paths is not installed. Install uv so setup can install it.'
-	assert_not_contains "$output" 'Clone agent-tools'
-	assert_contains "$output" 'Setup stopped before changing anything.'
-	assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
+	assert_contains "$output" 'Skipped helper tools: agent mistake logging, team messages and Markdown link checks are unavailable.'
+	assert_equals "$(grep -c 'Skipped helper tools' "$output")" '1'
+	assert_contains "$output" '"label": "Optional helper tools"'
+	assert_contains "$output" '"type": "skipped", "label": "friction", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_contains "$output" '"type": "skipped", "label": "team-send", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_contains "$output" '"type": "skipped", "label": "doc-paths", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_link "$home_dir/.claude/CLAUDE.md"
+	assert_link "$home_dir/.agents/AGENTS.md"
+	assert_not_exists "$home_dir/uv-calls.log"
 	assert_not_exists "$home_dir/setup-calls.log"
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1
+	assert_contains "$output" 'Nothing to change.'
+	assert_contains "$output" 'Skipped helper tools: agent mistake logging, team messages and Markdown link checks are unavailable.'
 }
 
-# A missing package checkout must be reported before setup saves skill choices.
-test_preflight_reports_missing_checkout_without_changes() {
-	# The isolated home for the rejected setup run.
+# A missing source checkout leaves optional helpers out while setup finishes.
+test_setup_skips_helpers_without_checkout() {
+	# The isolated home for the setup run.
 	local home_dir="$TEST_ROOT/preflight-no-checkout"
 	# The stub directory with no installed agent-tools commands.
 	local bin_dir="$TEST_ROOT/preflight-no-checkout-bin"
-	# The setup output containing each missing command and its fix.
+	# The setup output containing the skip message and final summary.
 	local output="$TEST_ROOT/preflight-no-checkout.txt"
-	# The expected checkout location, deliberately absent.
-	local source_dir="$home_dir/Dev/Repositories/Packages/agent-tools"
-	# The home snapshot before setup starts.
-	local before
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
 	trash "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths"
-	mkdir -p "$home_dir"
-	before=$(snapshot_test_directory "$home_dir")
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1
 
-	if SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1; then
-		fail 'Expected setup to stop when the agent-tools checkout is missing'
-	fi
-
-	assert_contains "$output" "friction is not installed. Clone agent-tools to $source_dir so setup can install it."
-	assert_contains "$output" "team-send is not installed. Clone agent-tools to $source_dir so setup can install it."
-	assert_contains "$output" "doc-paths is not installed. Clone agent-tools to $source_dir so setup can install it."
-	assert_contains "$output" 'Setup stopped before changing anything.'
-	assert_equals "$(snapshot_test_directory "$home_dir")" "$before"
+	assert_contains "$output" 'Skipped helper tools: agent mistake logging, team messages and Markdown link checks are unavailable.'
+	assert_contains "$output" '"label": "Optional helper tools"'
+	assert_contains "$output" '"type": "skipped", "label": "friction", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_contains "$output" '"type": "skipped", "label": "team-send", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_contains "$output" '"type": "skipped", "label": "doc-paths", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_link "$home_dir/.claude/CLAUDE.md"
+	assert_link "$home_dir/.agents/AGENTS.md"
+	assert_not_exists "$home_dir/uv-calls.log"
 }
 
 # Installed commands need neither uv nor the package checkout.
@@ -736,6 +729,24 @@ test_preflight_checks_only_codex_commands() {
 
 	assert_not_exists "$home_dir/uv-calls.log"
 	assert_link "$home_dir/.agents/AGENTS.md"
+}
+
+# One missing Codex helper uses singular wording and leaves friction out.
+test_codex_skips_one_helper_without_uv() {
+	# The isolated home for this setup run.
+	local home_dir="$TEST_ROOT/one-helper-no-uv"
+	# The command folder with only team-send and uv missing.
+	local bin_dir="$TEST_ROOT/one-helper-no-uv-bin"
+	# The setup output checked for the singular message.
+	local output="$TEST_ROOT/one-helper-no-uv.txt"
+
+	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
+	trash "$bin_dir/team-send" "$bin_dir/uv"
+	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--codex" > "$output" 2>&1
+
+	assert_contains "$output" 'Skipped helper tools: team messages is unavailable.'
+	assert_contains "$output" '"type": "skipped", "label": "team-send", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_not_contains "$output" '"type": "skipped", "label": "friction"'
 }
 
 # Checks that global setup installs a missing doc-paths command once for both targets.
@@ -1722,10 +1733,11 @@ run_setup_cases() {
 		test_status_option_is_rejected_without_changes
 		test_setup_does_not_regenerate_repository_output
 		test_existing_doc_paths_is_preserved
-		test_preflight_reports_missing_uv_without_changes
-		test_preflight_reports_missing_checkout_without_changes
+		test_setup_skips_helpers_without_uv
+		test_setup_skips_helpers_without_checkout
 		test_preflight_accepts_installed_commands_without_installer
 		test_preflight_checks_only_codex_commands
+		test_codex_skips_one_helper_without_uv
 		test_missing_doc_paths_is_installed
 		test_codex_installs_missing_doc_paths
 		test_non_terminal_setup_applies

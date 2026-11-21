@@ -59,13 +59,14 @@ main() {
 		fi
 	fi
 
-	preflight_agent_tools "$target" || exit 1
+	preflight_agent_tools "$target"
 	save_skill_choices || exit 1
 	load_skill_exclusions
 	report_unknown_skill_exclusions
 
 	build_setup_plan "$target"
 	if [ "$plan_count" -eq 0 ]; then
+		report_skipped_helper_commands
 		printf '%s\n' 'Nothing to change.'
 		exit 0
 	fi
@@ -87,6 +88,7 @@ main() {
 		codex)  setup_codex ;;
 		both)   setup_claude; setup_codex ;;
 	esac
+	report_skipped_helper_commands
 
 	# Link the trash wrapper once, outside the per-agent setup, because ~/.local/bin is shared by
 	# both agents and the user's own shell.
@@ -101,6 +103,19 @@ main() {
 
 	printf '\n'
 	cli_status success "Done."
+}
+
+# Lists missing optional helpers that setup could not install this run.
+report_skipped_helper_commands() {
+	if [ "${#skipped_helper_commands[@]}" -eq 0 ]; then
+		return
+	fi
+	# A helper command omitted from this run because it cannot be built.
+	local command_name
+	cli_section "Optional helper tools"
+	for command_name in "${skipped_helper_commands[@]}"; do
+		cli_status skipped "$command_name" "not installed; install uv and the agent-tools repo, then run setup again"
+	done
 }
 
 # Installs Claude's skill links, main configuration, hooks and helper commands.
@@ -158,9 +173,9 @@ ensure_friction() {
 		return
 	fi
 
-	if ! command -v uv >/dev/null 2>&1; then
-		cli_group_status failed "friction" "missing and uv is not installed"
-		return 1
+	# Setup leaves the helper out when it cannot be built; the summary reports it.
+	if [ "$helper_tools_available" = false ]; then
+		return 0
 	fi
 
 	cli_group_status warning "friction" "installing globally"
@@ -184,9 +199,9 @@ ensure_team_send() {
 		return
 	fi
 
-	if ! command -v uv >/dev/null 2>&1; then
-		cli_group_status failed "team-send" "missing and uv is not installed"
-		return 1
+	# Setup leaves the helper out when it cannot be built; the summary reports it.
+	if [ "$helper_tools_available" = false ]; then
+		return 0
 	fi
 
 	cli_group_status warning "team-send" "installing globally"
@@ -211,9 +226,9 @@ ensure_doc_paths() {
 		return
 	fi
 
-	if ! command -v uv >/dev/null 2>&1; then
-		cli_group_status failed "doc-paths" "missing and uv is not installed"
-		return 1
+	# Setup leaves the helper out when it cannot be built; the summary reports it.
+	if [ "$helper_tools_available" = false ]; then
+		return 0
 	fi
 
 	cli_group_status warning "doc-paths" "installing globally"

@@ -33,6 +33,7 @@ build_setup_plan() {
 	plan_items=()
 	plan_count=0
 	planned_commands=()
+	skipped_helper_commands=()
 	planned_pruned_links=()
 
 	if ! collect_canonical_skills; then
@@ -104,6 +105,7 @@ plan_claude_setup() {
 
 # Adds the install of a missing agent-tools command to the setup plan. A
 # command both agents need is listed once.
+# When helpers cannot be built, records the command as skipped instead.
 #
 # @param  {string}  command_name
 #     The command setup installs with uv when it is missing.
@@ -120,7 +122,11 @@ plan_helper_command() {
 	fi
 
 	if ! command -v "$command_name" >/dev/null 2>&1; then
-		plan_change "Helper commands" "Install $command_name with uv from $(display_path "$AGENT_TOOLS_DIR/packages/$command_name")"
+		if [ "$helper_tools_available" = false ]; then
+			skipped_helper_commands+=("$command_name")
+		else
+			plan_change "Helper commands" "Install $command_name with uv from $(display_path "$AGENT_TOOLS_DIR/packages/$command_name")"
+		fi
 		planned_commands+=("$command_name")
 	fi
 }

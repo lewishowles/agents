@@ -289,8 +289,16 @@ test_plan_details() {
 	ln -s "$REPO_DIR/dist/codex/hooks.json" "$TEST_HOME/.codex/hooks.json"
 	check_doctor 1 'Set core.hooksPath to src/hooks/git in this checkout' "$CLI_STYLE_STUB" other/hooks
 	/bin/cp -R "$TEST_ROOT/bin" "$TEST_ROOT/missing-helper-bin"
-	trash "$TEST_ROOT/missing-helper-bin/team-send"
-	check_doctor 1 'Install team-send with uv from' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH"
+	trash "$TEST_ROOT/missing-helper-bin/friction" "$TEST_ROOT/missing-helper-bin/team-send" "$TEST_ROOT/missing-helper-bin/doc-paths"
+	check_doctor 0 'friction optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH" 'No required problems found' 'Install friction with uv from' 'Install team-send with uv from' 'Install doc-paths with uv from'
+	check_doctor 0 'team-send optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH"
+	check_doctor 0 'doc-paths optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH"
+	# With only Codex set up, doctor leaves Claude's friction helper out.
+	discard_doctor_snapshot
+	trash "$TEST_HOME/.claude/CLAUDE.md"
+	check_doctor 0 'team-send optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH" 'doc-paths optional; install uv and the agent-tools repo' 'friction'
+	discard_doctor_snapshot
+	ln -s "$REPO_DIR/dist/claude/CLAUDE.md" "$TEST_HOME/.claude/CLAUDE.md"
 
 	mkdir -p "$TEST_ROOT/fail-bin"
 	printf '#!/usr/bin/env bash\nexit 1\n' > "$TEST_ROOT/fail-bin/awk"

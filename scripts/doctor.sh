@@ -67,6 +67,7 @@ main() {
 	# plain setup run would change, apart from the chosen Claude folder.
 	parse_setup_options "$@"
 	load_managed_paths
+	check_helper_tools_availability
 	# Whether this home contains a visible Claude installation.
 	local claude_found=false
 	# Whether this home contains a visible Codex installation.
@@ -121,7 +122,7 @@ main() {
 		plan_will_run=true
 	fi
 	# A missing cli-style belongs to the plan only when that plan will run.
-	check_tools "$plan_will_run"
+	check_tools "$plan_will_run" "$target"
 	if [ "$plan_will_run" = true ]; then
 		if [ "$codex_found" = true ] && ! check_codex_config_read; then
 			codex_config_readable=false
@@ -169,9 +170,13 @@ agent_is_present() {
 #
 # @param  {string}  plan_will_run
 #     true when the detected agents have a usable skill list for the plan.
+# @param  {string}  target
+#     The agents whose helper commands are checked.
 check_tools() {
 	# Whether setup's plan will report a missing cli-style.
 	local plan_will_run="$1"
+	# The agents whose helper commands are checked.
+	local target="$2"
 	cli_section 'Commands'
 	if cli_style_install_needed; then
 		if [ "$plan_will_run" = true ] && choose_cli_style_install_command >/dev/null 2>&1; then
@@ -191,6 +196,13 @@ check_tools() {
 			cli_status skipped "$command_name" 'not installed'
 		fi
 	done
+	while IFS= read -r command_name; do
+		if command -v "$command_name" >/dev/null 2>&1; then
+			cli_status success "$command_name" 'installed'
+		elif [ "$helper_tools_available" = false ]; then
+			cli_status skipped "$command_name" 'optional; install uv and the agent-tools repo, then run setup again'
+		fi
+	done < <(required_agent_tools "$target")
 }
 
 # Fails the doctor when setup cannot build a new Codex config.toml from the

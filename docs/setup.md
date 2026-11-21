@@ -149,7 +149,7 @@ Setup applies changes straight away and reports each step as it runs. It backs u
 
 Setup writes `~/.codex/config.toml` in a fixed layout. If your copy uses different spacing or section order, the next run rewrites it once and saves a backup first.
 
-Before changing files, global setup checks that the selected agent's helper commands are installed or can be installed from the local agent-tools checkout with `uv`. Claude needs `friction`, `team-send`, and `doc-paths`; Codex needs `team-send` and `doc-paths`. If a required command is missing and `uv` or its source package under `~/Dev/Repositories/Packages/agent-tools` is unavailable, setup lists each missing command and the fix, then stops without changing the installation.
+The helper commands are optional. Claude uses `friction` to log agent mistakes; Codex does not use it. Both agents use `team-send` for team messages and `doc-paths` to check Markdown links for missing files. Setup installs missing helpers from `~/Dev/Repositories/Packages/agent-tools` with `uv` when both are available. If either is missing, setup finishes the other work and lists the helpers it skipped. Install `uv` and the agent-tools repository, then run setup again to add them. Doctor lists unavailable helpers as optional and skipped.
 
 ## What setup can't restore
 
