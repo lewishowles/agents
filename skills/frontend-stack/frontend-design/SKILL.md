@@ -10,6 +10,8 @@ Before UI code, establish design direction. Aesthetic decisions are cheap upfron
 
 Never assert a CSS or web-platform feature's browser support or Baseline status from training memory; it ages fast. The MDN MCP server (live docs and browser-compat data) is configured but disabled by default: ask the user to enable it, then query it to confirm support before relying on it.
 
+The default browser target is MDN Baseline: a feature with any Baseline badge, newly or widely available, may be used, and a feature marked Limited availability needs a fallback. A project's `AGENTS.md` can set a different target.
+
 ## Decision sequence
 
 Work through in order. If an answer is missing, ask; don't guess.
