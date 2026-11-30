@@ -20,7 +20,7 @@ Hooks are shell scripts that Claude Code runs automatically at specific points i
 | `guard-runaway-process` | Blocks a Bash command whose only loop is an unbounded busy spin (`while :`, `while true`, `until false`, `for (( ; ; ))`) with no `sleep`, `break`, or `timeout`. This is the shape that left an orphaned shell burning CPU for eight days. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-search-boundaries` | Blocks broad searches that bypass ignore rules or enter generated, dependency, cache, coverage, and browser-output directories. | PreToolUse (`Bash`) | `silent`; requires jq, python3 |
 | `retina-shrink-read` | Gives Claude Code a halved copy of a local Retina image when it reads one. | PreToolUse (`Read`) | `silent`; requires jq, retina-shrink |
-| `tool-call-checkpoint` | Tells an HCOM team session its round count every 5 rounds and adds one advisory checkpoint when it reaches its round limit (20 rounds by default, 40 for HCOM Scouts and Implementers; a round is one agent reply with all its tool calls), and adds a context checkpoint before compaction in every session. | PostToolBatch, PreCompact, SessionStart (`clear`) | `silent`; requires jq |
+| `tool-call-checkpoint` | Tells an HCOM or agent-team session its round count every 5 rounds and adds one advisory checkpoint when it reaches its round limit (20 rounds by default, 40 for Scouts and Implementers; a round is one agent reply with all its tool calls), and adds a context checkpoint before compaction in every session. | PostToolBatch, PreCompact, SessionStart (`clear`) | `silent`; requires jq |
 | `tool-failure-log` | Records failed Claude tool calls for recurring friction analysis. | PostToolUseFailure | `silent` |
 <!-- END GENERATED: registered-hooks -->
 
