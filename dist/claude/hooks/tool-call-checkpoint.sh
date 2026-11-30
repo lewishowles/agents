@@ -45,8 +45,13 @@ done
 # The folder that holds the real script, where its message file lives.
 SCRIPT_DIR="$(cd -P "$(dirname "$script_path")" && pwd)"
 readonly SCRIPT_DIR
-# File containing the advice shown when the limit is reached.
-readonly TOOL_CALL_CONTEXT_FILE="$SCRIPT_DIR/tool-call-checkpoint-message.md"
+# File containing the advice shown when the limit is reached. Roles started by
+# agent-team get a version without HCOM steps, which wins over an HCOM tag.
+if [[ -n "${AGENT_TEAM_ROLE+set}" ]]; then
+	readonly TOOL_CALL_CONTEXT_FILE="$SCRIPT_DIR/tool-call-checkpoint-message-agent-team.md"
+else
+	readonly TOOL_CALL_CONTEXT_FILE="$SCRIPT_DIR/tool-call-checkpoint-message.md"
+fi
 # Saved in place of a Codex count note's text, so the note shows the count when
 # the agent receives it rather than when it was saved.
 readonly PENDING_COUNT_NOTE="count"

@@ -33,9 +33,17 @@ run_hook() {
 	# The number of tool calls in one Claude batch, which should count as one round.
 	local batch_size="$3"
 
+	# Environment passed to the hook. AGENT_TEAM_ROLE is added only when the
+	# scenario sets it, because the hook treats the variable as present even when empty.
+	local -a hook_env=("TMPDIR=$TEST_ROOT" "HCOM_TAG=$TAG" "AGENT_TOOL_CALL_LIMIT=$OVERRIDE")
+
+	if [[ "$TEAM_ROLE_SET" == true ]]; then
+		hook_env+=("AGENT_TEAM_ROLE=$TEAM_ROLE")
+	fi
+
 	jq -n --arg session "$SESSION" --arg event "$event" --argjson size "$batch_size" \
 		'{hook_event_name: $event, session_id: $session, tool_name: "Bash", tool_calls: [range(0; $size) | {tool_name: "Bash"}]}' \
-		| TMPDIR="$TEST_ROOT" HCOM_TAG="$TAG" AGENT_TOOL_CALL_LIMIT="$OVERRIDE" bash "$HOOK" "$runtime" > "$TEST_ROOT/output.json"
+		| env -u AGENT_TEAM_ROLE "${hook_env[@]}" bash "$HOOK" "$runtime" > "$TEST_ROOT/output.json"
 }
 
 # Starts a scenario with fresh counter state.
@@ -53,6 +61,10 @@ start_case() {
 	TAG="$2"
 	# The AGENT_TOOL_CALL_LIMIT value, which beats the role limit when valid.
 	OVERRIDE="$3"
+	# The AGENT_TEAM_ROLE value, used only when TEAM_ROLE_SET is true.
+	TEAM_ROLE=""
+	# Whether the scenario runs as a role started by agent-team.
+	TEAM_ROLE_SET=false
 	# The session ID the hook saves this scenario's count under.
 	SESSION="checkpoint-$name-$$"
 }
@@ -109,6 +121,7 @@ run_hook claude PostToolBatch 1
 assert_contains "$TEST_ROOT/output.json" 'limit of 10 reached'
 assert_not_contains "$TEST_ROOT/output.json" 'Tool rounds so far:'
 assert_contains "$TEST_ROOT/output.json" 'stop making tool calls'
+assert_contains "$TEST_ROOT/output.json" 'HCOM Scout, Implementer, and Reviewer'
 run_hook claude PostToolBatch 1
 assert_empty "$TEST_ROOT/output.json"
 assert_equals "$(read_count claude)" '10 10'
@@ -139,5 +152,24 @@ assert_equals "$(jq -r '.hookSpecificOutput.additionalContext | startswith("coun
 assert_contains "$TEST_ROOT/output.json" 'stop making tool calls'
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
+
+# A session with both an HCOM tag and an agent-team role gets the agent-team
+# note. Counting still needs the HCOM tag here.
+start_case agent-team-note Agents-reviewer 1
+TEAM_ROLE=reviewer
+TEAM_ROLE_SET=true
+run_hook claude PostToolBatch 1
+assert_contains "$TEST_ROOT/output.json" 'round limit of 1 reached'
+assert_contains "$TEST_ROOT/output.json" 'through your assigned reporting channel'
+assert_contains "$TEST_ROOT/output.json" 'Safe to reset: yes'
+assert_not_contains "$TEST_ROOT/output.json" 'HCOM'
+assert_not_contains "$TEST_ROOT/output.json" 'team-send'
+
+# agent-team counts the role variable as set even when it is empty, so the
+# hook does too.
+start_case empty-agent-team-role Agents-reviewer 1
+TEAM_ROLE_SET=true
+run_hook claude PostToolBatch 1
+assert_contains "$TEST_ROOT/output.json" 'through your assigned reporting channel'
 
 printf '✓ tool-call checkpoint tests passed\n'
