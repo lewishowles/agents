@@ -53,7 +53,7 @@ Either way, for everything that stays:
 - **Em dashes** — avoid by default. Use comma, colon, semicolon, parentheses, or new sentence. Only when preserving quoted text or no other mark keeps meaning clear
 - **Lists** — a lead-in sentence ending in a colon, then fragment items with no trailing full stops
 - **Passive for system behaviour** — focus on thing acted on: "The URL is checked against the allowlist", not "We check the URL"
-- **No preamble or summary** unless asked
+- **Useful context first** — give readers an introduction or overview when it helps them use the text; cut announcements and summaries that repeat the content
 
 ## What to avoid
 
@@ -65,7 +65,7 @@ These are recurring offenders, not a complete list. A new wording correction bec
 - Business jargon — "navigate", "unpack", "lean into", "landscape", "game-changer", "double down", "deep dive", "take a step back", "moving forward", "circle back", "on the same page"
 - Prescriptive absolutes — use "generally", "ideally", "where possible"
 - Title Case in headings
-- Opening summaries
+- Opening summaries that merely repeat what follows
 - "Etc", "and so on", trailing "…" lists — name items or say what they share, then cut if not essential
 - Incomplete thoughts or shortcuts
 - Marketing or hype — describe what it does
@@ -140,21 +140,6 @@ Skill files, reference docs, and inline code docs differ from longform:
 - Before writing docs, comments, or markdown for anything borrowed from or shared with an already-approved sibling (component, module, prop), open that sibling's existing wording first and match it. New prose for an already-solved concept is a likely regression, not a fresh writing task
 - Imperative instructions in reference/JSDoc: "Pass a getter function", not "You should pass"
 - After editing Markdown docs, run `doc-paths` to check that the file paths they name still exist
-
-## Product documentation
-
-User-facing docs are narrative like longform, but speak for the product, never first person:
-
-- **Neutral product voice** — subject is "the library", "the component", never "I"/"we"
-- **No scene-setting intros** — start at the first heading or instruction. Cut summaries if subsections already detail them
-- **Say it once** — drop benefit-restatements and editorialising
-- **Instruction, not mechanism** — reader needs what to do, not internals
-- **System behaviour in passive** — "Components are automatically imported only when used"
-- **Anthropomorphise tools; address reader as "you"** — light guidance only, don't characterise
-- **Imperative steps are fine** — keep free of padding
-- **Code-block lead-ins add information, not announce** — keep context; cut lines that only say a snippet follows
-- **Concrete contrast lands abstract ideas** — "Rather than asking for 'purple 800', ask for 'the primary fill'"
-- **Use the docs' components and conventions** — external links via the project's link component, technical names in `<code>`
 
 ## Worked examples
 

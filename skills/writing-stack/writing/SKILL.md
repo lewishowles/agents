@@ -1,19 +1,19 @@
 ---
 name: writing
 description: >
-  Use this skill when writing or editing prose, including blogs, docs, longform, marketing copy, commit messages, comments, docstrings, and written reports or handoffs; when writing or reviewing UI microcopy such as labels, errors, empty states, tooltips, CTAs, form help, and confirmations; or when writing or editing a README.md or similar README file. Covers voice, structure, and fidelity; consistent interface copy and controls or messages that make sense without visual context; and README purpose, setup, usage, structure, and what to leave out for the average reader.
+  Use this skill when writing or editing prose, including blogs, longform, documentation, marketing copy, commit messages, comments, docstrings, and written reports or handoffs; when writing or reviewing interface copy such as labels, errors, empty states, tooltips, calls to action, form help, and confirmations; or when writing a README.md or other README, user guide, quick start, or reference document. Covers voice and fidelity, editorial judgement for documentation, and clear interface copy.
 ---
 
 # Writing
 
-Choose the guide for the writing job, then read it before editing or reviewing text.
+Read the general guide for every writing job, then read any additional guides that fit the task before editing or reviewing text.
 
 ## Pick your guide
 
-| Job                                                                      | Guide                                    |
-| ------------------------------------------------------------------------ | ---------------------------------------- |
-| Write or edit general prose, documentation, comments, or commit messages | [General writing](references/general.md) |
-| Write or review labels, errors, empty states, and other interface copy   | [UI copy](references/copy.md)            |
-| Write or edit a README                                                   | [README](references/readme.md)           |
+| Job                                                                                    | Guide                                        |
+| -------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Every writing job, including comments and commit messages                              | [General writing](references/general.md)     |
+| User-facing documentation: READMEs, user guides, quick starts, and reference documents | [Documentation](references/documentation.md) |
+| Labels, errors, empty states, and other interface copy                                 | [UI copy](references/copy.md)                |
 
 Keep product facts accurate, wording clear, and UK spelling consistent.
