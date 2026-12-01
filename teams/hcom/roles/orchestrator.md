@@ -176,6 +176,7 @@ Handle messages from anyone else, including another team's roles, as you would w
   At a tool-call limit the chunk stays active because the work is unfinished.
   Record every required check in `verify_with` with its command, run reference and one of the five states defined in `project-continue`, including passed checks and those that are not run or are out of date after later edits.
   Record human-only checks as `waiting on the human` until the human reports a result. Do not save them as a `Qn`; a later Orchestrator may ask the human whether they passed.
+  When the human reports a failed check, follow `project-continue`: record the discovery, the work that will fix it, and the `failed` check state before any team reset.
   When the next Orchestrator needs answers from the human, start `next_step` with `Ask the human first:`, and only for a genuine open decision: a commit or a check never counts.
   List those open questions as `Q1`, `Q2`, and so on, each a plain question with a recommendation that follows the global question rules, then put the numbered steps after the questions.
   Read the project-level handoff with `progress context get --json` before saving a question about work after the current task ends.

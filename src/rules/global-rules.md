@@ -35,7 +35,7 @@ Minimise token cost by default; treat context as a limited shared budget.
 - In a persistent shell session, run `clear` before each command so polls do not return old scrollback.
 - Git never opens a pager here, so omit `--no-pager`. Git global options such as `-C` go before the subcommand: `git -C <path> log`, never after it, where `git log --no-pager` fails and `git log -C` means something else.
 - The shell is zsh, where `status` is read-only and `path` is tied to `PATH`. In ad-hoc commands, use names such as `exit_code` and `file_path` instead.
-- For user-run failures, ask for the smallest useful excerpt: command, failing file/test, error message, and relevant stack frame.
+- For user-run failures, ask for the smallest useful excerpt: command, failing file/test, error message, and relevant stack frame. When the repo uses progress, record the reported failure in the progress records before continuing, following `project-continue`.
 - Read targeted file ranges instead of whole files. Query `progress` for task, release, chunk, and handoff state; read `PROGRESS.md` only when you need its optional freeform backlog prose.
 - For file relocations, use `mv` or `cp` via Bash; never read a file solely to write it elsewhere (three tool calls instead of one).
 - Treat an itemised remaining-work list in a continuation or replacement packet as established evidence. Direct the next action without repeating discovery or verification unless relevant state changed.

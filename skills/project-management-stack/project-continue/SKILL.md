@@ -127,12 +127,14 @@ Make one Edit/Write call covering every section below, not a separate call per b
 Record every required check in closing messages and `verify_with` with its exact command, one state, and a run reference (`none` when it has not run). The five states are:
 
 - `passed on the final files`: the check passed after the last relevant edit; include the passing run reference, or `reported by the human` when the human reports that a human-only check passed
-- `failed`: the latest run failed; include its run reference
+- `failed`: the latest run failed; include its run reference, or `reported by the human` when the human reports a human-only check failed
 - `out of date after later edits`: a later relevant edit invalidated the last run; include that run reference
 - `not run`: no run has happened; use `none` as the run reference
 - `waiting on the human`: the check is human-only and its result has not been reported; use `none` as the run reference
 
 Never treat an unrun or waiting check as passed. Keep passed checks in the handoff when a handoff is needed, so the next session can distinguish them from checks that never ran.
+
+When the human reports a failed check, record it before continuing or resetting. Add a discovery on the task with the command, the failing file or test, and the error, plus the relevant stack frame if supplied. Decide where it is fixed: fix it in the active chunk when that chunk is still open, add a fix chunk when the chunk is done but the task is open, or create a follow-up task directly after a completed task, because progress has no reopen command. Set the check to `failed` in the handoff of the task that will fix it, with its run reference or `reported by the human`.
 
 - Keep implementation detail in the progress chunk records.
 - When implementation and verification for a chunk are done, complete it with `progress chunk complete <chunk-id>` as you present the work. Do not wait for the user to reply first, and do not treat this as a commit: the diff and suggested commit message still go to the user for review. An HCOM Orchestrator at a commit point completes the chunk only when every agent-runnable check passed on the final files; human-only checks may remain `waiting on the human`. At a tool-call limit the chunk stays active under the stopping-point rule in `teams/hcom/roles/orchestrator.md`.
