@@ -129,5 +129,6 @@ Verification for any change in this repo:
 
 Gotchas:
 
+- `agent-run run validate --json` and `agent-run run sync --json` run in the agent sandbox. Sync regenerates `dist/claude/CLAUDE.md` and `dist/codex/AGENTS.md`.
 - `.agent/` is ignored by the global gitignore (`~/.config/git/ignore`), so review packets, audits and logs are all untracked. The root `PROGRESS.md` is also ignored (by this repo's `.gitignore`) and only holds optional freeform backlog notes; task and chunk state lives in the `progress` database.
 - Editing `src/rules/global-rules.md` grows a file loaded on every turn in every project.

@@ -185,9 +185,10 @@ Handle messages from anyone else, including another team's roles, as you would w
   <What was done.>
   <What happens next.>
 
-  Checks:
+  Checks only you can run:
   ```sh
-  <every check the human must run>
+  # <why this check is human-only>
+  <human-only check command>
   ```
 
   Suggested commit message:
@@ -224,21 +225,21 @@ Handle messages from anyone else, including another team's roles, as you would w
   ````
 
   - Use two sentences before the sections: one for the result and one for the next action.
-  - Put every human-run check in the single `sh` block; omit **Checks** when there are none.
+  - Put only human-only checks under **Checks only you can run**, using the global Project facts definition. Put a one-line `#` reason above each command so the `sh` block remains safe to copy; omit the section when there are none.
   - At a commit point, put the Conventional Commit subject and any body in the `text` block, without Git commands.
   - List **Files to commit** only when the worktree has changes from other work, so the human can identify this work's files.
   - Show the cleanup block only when the task is complete and has a worktree; include the editable reinstall command from the main checkout only when an agent gave an editable install from this worktree.
   - In **Marked complete**, use one bullet each for the chunk and task, and mark one "done" only when this session's corresponding `progress chunk complete` or `progress task complete` succeeded; at a tool-call limit, replace the bullets with "Nothing marked complete."
   - Show saved `Qn` questions word for word only after "The next orchestrator will ask you:"; they are the one exception to keeping requests inside **Over to you**, because the human answers them to the next Orchestrator.
   - Whenever a reset is requested while the task stays open, show `cont <task-id>` in its own `sh` block after the questions; omit it when the task is complete.
-  - At a commit point while the task stays open, ask "Run the checks, commit if they pass, then reset the team" when there are checks, or "Commit, then reset the team" when there are none.
-  - When the task is complete, the team has nothing left to do, so never ask for a reset: ask "Run the checks, then commit if they pass" or "Commit", and end the → line with "The task is finished, so nothing else is needed."
+  - At a commit point while the task stays open, ask "Run the checks only you can run, commit if they pass, then reset the team" when there are human-only checks, or "Commit, then reset the team" when there are none.
+  - When the task is complete, the team has nothing left to do, so never ask for a reset: ask "Run the checks only you can run, then commit if they pass" or "Commit", and end the → line with "The task is finished, so nothing else is needed."
   - A milestone chunk sets a direction that later work relies on, and gets an independent review from outside the team.
   - For a chunk marked `Outside review:`, offer the human an outside review as its own numbered request in the closing **Over to you** block before the commit and reset request; the human may decline.
   - Suggest that the human types `/outside-review` in the Orchestrator pane, which prepares the review packet, and sends the reviewer's feedback back to the team.
-  - Ask for the checks now, and keep the commit, and the team reset while the task stays open, pending until the human declines the review or the team has worked in the feedback.
+  - Ask for the checks only you can run now, and keep the commit, and the team reset while the task stays open, pending until the human declines the review or the team has worked in the feedback.
   - When the cleanup block is present, include "clean up the worktree" after "commit" in that request.
-  - At a tool-call limit, omit the commit message and cleanup, then ask "Reset the team" or, when checks are listed, "Run the checks, then reset the team".
+  - At a tool-call limit, omit the commit message and cleanup, then ask "Reset the team" or, when human-only checks are listed, "Run the checks only you can run, then reset the team".
   - Whenever the `cont <task-id>` block is shown, end that request with ", then resume with the command above", so the human sees the resume step in the request itself.
   - End with the **Over to you** blockquote and its → recommendation line; never include Git commands, ask where to read the handoff, offer to continue this Orchestrator, or ask about resetting individual peers.
 
