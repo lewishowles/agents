@@ -1,7 +1,7 @@
 ---
 name: outside-review
 description: >
-  Use this skill when the human invokes /outside-review to prepare an independent review packet for a progress chunk before commit. Guides the agent through review-packet draft, the review brief, sharing checks, and the human-run build command. Do not use it to mark chunks for review or process reviewer feedback.
+  Use this skill when the human invokes /outside-review to prepare an independent review packet for a progress chunk before commit. Guides the agent through review-packet draft, the review brief, sharing checks, and the packet build. Do not use it to mark chunks for review or process reviewer feedback.
 disable-model-invocation: true
 ---
 
@@ -27,14 +27,14 @@ In an HCOM team, the Orchestrator writes these sections using the team's knowled
 3. **Known limits:** Name limits that affect the review.
 4. **What the reviewer can and cannot verify:** Use `verification.md` to say what the reviewer can verify from the packet and what still needs a local or human check. Do not present an unrun check as evidence.
 
-Read the project's `AGENTS.md` sharing rules and check the finished brief and selected files for client names or other material those rules prohibit sharing. The tool scans for known secrets and local paths, but it does not recognise client terms. Resolve any sharing issue before handing over a build command.
+Read the project's `AGENTS.md` sharing rules and check the finished brief and selected files for client names or other material those rules prohibit sharing. The tool scans for known secrets and local paths, but it does not recognise client terms. Resolve any sharing issue before building the packet.
 
-## Hand off the build
+## Build the packet
 
-Give the human this command to run in the project checkout:
+Run this command in the project checkout:
 
 ```sh
 review-packet build <chunk-id>
 ```
 
-It writes `~/Downloads/<repo>-review-<chunk-id>.zip` and runs no checks. The build refuses if a selected file changed after the draft; redrafting with `--force` wipes the written sections, so copy them out first. The human runs the build because agents cannot write to Downloads. In an HCOM team, ask the human to send the outside reviewer's feedback back to the same team before the chunk is committed.
+It writes `~/Downloads/<repo>-review-<chunk-id>.zip` and runs no checks. The build refuses if a selected file changed after the draft; redrafting with `--force` wipes the written sections, so copy them out first. Give the human the path to the zip. In an HCOM team, ask the human to send the outside reviewer's feedback back to the same team before the chunk is committed.

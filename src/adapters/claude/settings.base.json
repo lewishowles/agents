@@ -20,6 +20,7 @@
 		"defaultMode": "auto",
 		"additionalDirectories": [
 			"~/.Trash",
+			"~/Downloads",
 			"~/Dev/Repositories/Configuration/Agents",
 			"~/Dev/Repositories/Packages/dev-tools",
 			"~/Dev/Repositories/Packages/agent-tools"

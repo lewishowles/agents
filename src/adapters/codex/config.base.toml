@@ -17,6 +17,8 @@ extends = ":workspace"
 "{{HOME}}/Dev/Repositories/Packages/dev-tools" = true
 "{{HOME}}/Dev/Repositories/Packages/agent-tools" = true
 "{{HOME}}/.Trash" = true
+# Outside-review packets are written here.
+"{{HOME}}/Downloads" = true
 "{{HOME}}/.cache" = true
 "{{HOME}}/.agents" = true
 # HCOM keeps its shared message database here, and every hcom command needs write access to it.
