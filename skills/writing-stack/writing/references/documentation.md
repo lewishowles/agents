@@ -12,7 +12,9 @@ User-facing product docs speak for the product. Address the reader as "you" wher
 
 ## Decide what belongs
 
-For each existing detail, decide whether it stays, moves, or goes according to the document's purpose and the reader's needs. Accuracy, visibility in the code, or an earlier mention in the docs gives a detail no automatic place. Moving information into a new reference section or document solely to preserve it leaves the same burden for another reader. Apply the same judgement to reference docs: include the details needed to answer their questions. Follow the general guide's [fidelity section](general.md#fidelity-before-style) when deciding what must survive. If fuller docs already explain a feature, give readers a useful route to them instead of repeating the explanation. This is a choice about relevance, not a demand for short documents.
+For each detail, including any you add, decide whether it stays, moves, or goes according to the document's purpose, the reader's needs, and whether it will stay true without upkeep. Accuracy, visibility in the code, an earlier mention in the docs, or finding it while checking the implementation gives a detail no automatic place: checking tells you whether a claim is true, not whether this reader needs it. Moving information into a new reference section or document solely to preserve it leaves the same burden for another reader. Apply the same judgement to reference docs: include the details needed to answer their questions. Follow the general guide's [fidelity section](general.md#fidelity-before-style) when deciding what must survive. If fuller docs already explain a feature, give readers a useful route to them instead of repeating the explanation. This is a choice about relevance, not a demand for short documents.
+
+When the implementation contradicts what the docs promise or clearly intend, describe what readers will actually get where it affects them, and report the mismatch as a defect rather than documenting it as the design.
 
 ## READMEs
 
@@ -22,6 +24,6 @@ When the README owns the full installation or setup path, check that a new reade
 
 ## Editorial review
 
-Before publishing, ask: Does the document have a clear purpose and serve the reader's goal? Does each detail belong here, somewhere else, or nowhere? Is the sequence useful, with assumptions stated before they matter? Are optional material and essential warnings placed where readers need them? Does fuller documentation make anything repetitive? Can one connected thought replace fragmented steps or headings? Do the prose and headings sound natural and scan well? Do the claims and instructions remain faithful to the product?
+Before publishing, ask: Does the document have a clear purpose and serve the reader's goal? Does each detail belong here, somewhere else, or nowhere? Is the sequence useful, with assumptions stated before they matter? Are optional material and essential warnings placed where readers need them? Does fuller documentation make anything repetitive? Can one connected thought replace fragmented steps or headings? Do the prose and headings sound natural and scan well? Have you checked every claim you kept, reworded or added against the relevant evidence, including its conditions and how certain it is?
 
-For concrete before-and-after examples of these editorial choices, see [Structural and editorial documentation examples](examples.md#structural-and-editorial-documentation-examples).
+Before an editorial revision of an existing document, read [Structural and editorial documentation examples](examples.md#structural-and-editorial-documentation-examples): they show these choices applied to a real guide.
