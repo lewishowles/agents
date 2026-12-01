@@ -70,4 +70,4 @@ Most entries below are one of five patterns. Recognising the pattern matters mor
 
 ## What stays unchanged
 
-Making prose plainer must not cost accuracy. Keep every fact, name, number, file path, command, and identifier exactly as it was. If a term cannot be simplified without changing what the sentence claims, keep the precise term and explain it once.
+For a wording revision, making prose plainer must not change the source's meaning or claims. Keep every fact, name, number, file path, command, and identifier exactly as it was. If a term cannot be simplified without changing the claim, keep the precise term and explain it once. An editorial revision may also change which details stay; see [Fidelity before style](general.md#fidelity-before-style).

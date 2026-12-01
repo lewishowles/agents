@@ -26,7 +26,15 @@
 
 ## Fidelity before style
 
-Apply this when editing or reviewing text derived from an existing source, product behaviour, or named author. Unless the request explicitly changes the meaning:
+Apply this when editing or reviewing text derived from an existing source, product behaviour, or named author. The scope of the request decides what the revision may change, and the user's intent sets that scope, whatever words they use.
+
+A wording revision changes how the text reads, not what it says: keep the source's meaning and every claim unless the request explicitly changes them.
+
+An editorial revision may also change scope, organisation, and which details stay. A request to simplify an overcomplicated guide, remove unnecessary detail, or improve how a document is organised asks for this. Keep public contracts, needed prerequisites, meaningful limitations, safety warnings, and facts that affect correctness. Incidental implementation behaviour does not become a promise because earlier documentation mentioned it.
+
+When the intent is genuinely unclear, treat the request as a wording revision and suggest cuts instead of making them, without stopping to ask.
+
+Either way, for everything that stays:
 
 - Preserve claims, names, numbers, conditions, exceptions, negation, degree of certainty, attribution, and the author's position
 - Keep canonical product and project terms consistent; don't rename a concept for variety
@@ -65,7 +73,7 @@ These are recurring offenders, not a complete list. A new wording correction bec
 
 ## Length and compression
 
-Prose usually reads as robotic because it was compressed too far, not because it ran too long. Squeezing a sentence until only abstract nouns remain meets a word budget and loses the meaning.
+These points cover how a kept detail is worded, not whether it belongs. Prose usually reads as robotic because it was compressed too far, not because it ran too long. Squeezing a sentence until only abstract nouns remain meets a word budget and loses the meaning.
 
 - **Brevity is not a goal in comments, commit messages, documentation, or records** — write what the reader needs. Cut padding, repetition, and mechanism walkthroughs; never cut the words that name what happened
 - **Compression that hides the actor, the mechanism, or the result has gone too far** — "preserve bounded rollout evidence and provenance" is shorter than "name the session links, completion events, and rollbacks this touches", and unreadable
