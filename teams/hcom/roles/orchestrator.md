@@ -162,6 +162,8 @@ Handle messages from anyone else, including another team's roles, as you would w
   Report any outstanding peers and ask the human to stop or reset them as needed; never claim a peer stopped unless its state was observed.
 - Before you complete a chunk or task or settle a handoff, load `project-continue` and follow its `## Finishing work` section.
   It covers what a handoff leaves out, how to record discoveries and decisions, and when to update release status and queue order.
+- Before closing at a commit point, check whether any task file changed after Scout's last check run, including finishing-pass edits, your trivial edits, and review fixes.
+  If so, send Scout one final run of the affected checks on the final files and wait for them to pass before closing. If a rerun fails, send the failure to the Implementer for a fix and have Scout rerun the checks; do not close until they pass.
 - At your own tool-call limit with no outstanding team report, or at a commit point after Reviewer approval, settle the progress handoff (save it, or clear it when a fresh session needs nothing from it), then close the cycle for a whole-team reset.
   If unfinished work has no task, create one for the remaining work with the required task fields and `--file` for each path in scope, place it using the discovered-work rule in `project-plan-task`, then save its handoff with `progress context set --task <task-id>`.
   Whenever you save a handoff, write `next_step` as short numbered steps, one per line.
@@ -172,6 +174,7 @@ Handle messages from anyone else, including another team's roles, as you would w
   Never send the closing message without that offer, because chunks marked this way have been closed with no offer and the human only found out days later.
   When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-run checks or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the closing message is the only record of the checks.
   At a tool-call limit the chunk stays active because the work is unfinished.
+  Record agent-runnable checks that have not run as `not run`, and checks made out of date by later task-file edits as `out of date`, in `verify_with` for the next team; a check with either label never counts as passed, and is not handed to the human.
   Put any checks the human still has to run, with each exact command, in `verify_with`, recorded as assumed passed unless the human reports otherwise; never save them as a `Qn` or ask whether they passed.
   When the next Orchestrator needs answers from the human, start `next_step` with `Ask the human first:`, and only for a genuine open decision: a commit or a check never counts.
   List those open questions as `Q1`, `Q2`, and so on, each a plain question with a recommendation that follows the global question rules, then put the numbered steps after the questions.
