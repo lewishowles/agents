@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""List the dependency upgrades in the current project that can change behaviour.
+"""Queue meaningful dependency upgrades in the current project.
 
 Run it from a project folder. It asks npm-check-updates (ncu) for newer versions and
 compares each with the version package.json asks for. Patch-only upgrades are left
 out, except under major version 0, where a patch release can still add features.
 """
 
+import argparse
 import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 
 # The package.json sections whose versions are compared, matching the ones ncu checks.
 DEPENDENCY_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies")
+# The slug prefix that marks tasks this command created.
+UPGRADE_TASK_PREFIX = "dependency-upgrades-"
+# The title of a new upgrade task in the progress queue.
+UPGRADE_TASK_TITLE = "Adopt dependency upgrades"
+# The overview of a new upgrade task.
+UPGRADE_TASK_OVERVIEW = "Upgrade each listed dependency and adopt worthwhile changes between its recorded versions."
+# The completion condition of a new upgrade task, which also accepts improvements recorded as follow-up work.
+UPGRADE_TASK_DONE_WHEN = "Each listed dependency is upgraded and worthwhile changes are adopted or recorded as follow-up work."
 # Matches a range that is a single version, such as ^1.2.3, ~1.2 or 1, with an optional
 # pre-release tag. Compound ranges, tags, Git links and file paths do not match.
 VERSION_RANGE = re.compile(
@@ -71,12 +81,60 @@ class DependencyManifest:
 	package_manager: str | None
 
 
-def main() -> int:
-	"""Print each upgrade worth adopting and each one that can't be compared.
+@dataclass(frozen=True)
+class UpgradePlan:
+	"""The task and chunks to show or write for selected upgrades."""
+
+	# An unfinished task to extend, or None when a new task is needed.
+	task: dict | None
+	# The slug for a new task, or None when an existing task is reused.
+	slug: str | None
+	# The packages that still need chunks.
+	upgrades: tuple[KeptUpgrade, ...]
+	# The packages already covered by a chunk, including done chunks.
+	covered_packages: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ProgressState:
+	"""The queue and existing upgrade chunks read from progress."""
+
+	# The next task in the queue, or None when no task is unfinished.
+	next_task: dict | None
+	# All project tasks, including completed tasks.
+	all_tasks: list[dict]
+	# The unfinished upgrade task, when one exists.
+	upgrade_task: dict | None
+	# The upgrade task's chunks, including completed chunks.
+	existing_chunks: list[dict]
+
+
+def main(argv: list[str] | None = None) -> int:
+	"""Create or extend a progress task for meaningful upgrades.
+
+	Args:
+	    argv: The command-line arguments, or None to read sys.argv.
 
 	Returns:
-	    Zero on success, or one when package.json or ncu can't be read.
+	    Zero on success, or one when the project or an external command fails.
 	"""
+	# The options that control the command's output and writes.
+	parser = argparse.ArgumentParser(description=__doc__)
+	parser.add_argument(
+		"--dry-run",
+		action="store_true",
+		help="Show planned tasks and chunks without writing them.",
+	)
+	# The options selected by the caller.
+	args = parser.parse_args(argv)
+
+	try:
+		# Progress must be available before any upgrade work is planned.
+		progress_state = read_progress_state()
+	except (OSError, ValueError) as error:
+		print(error, file=sys.stderr)
+		return 1
+
 	# The package.json of the project in the current folder.
 	manifest_path = Path.cwd() / "package.json"
 	if not manifest_path.is_file():
@@ -88,6 +146,15 @@ def main() -> int:
 		manifest = read_dependencies(manifest_path)
 		# The ranges ncu proposes, keyed by dependency name.
 		proposed = run_ncu()
+	except FileNotFoundError as error:
+		if error.filename == "ncu":
+			print(
+				"ncu was not found. Install it with npm install -g npm-check-updates.",
+				file=sys.stderr,
+			)
+		else:
+			print(error, file=sys.stderr)
+		return 1
 	except (OSError, ValueError) as error:
 		print(error, file=sys.stderr)
 		return 1
@@ -98,10 +165,333 @@ def main() -> int:
 		)
 		return 1
 
-	for result in select_upgrades(manifest.ranges, proposed, manifest.package_manager):
-		print(format_result(result))
+	# The proposed upgrades and ranges that cannot be compared.
+	results = select_upgrades(manifest.ranges, proposed, manifest.package_manager)
+	for result in results:
+		if isinstance(result, SkippedUpgrade):
+			print(format_result(result))
+
+	# The upgrades worth queueing as chunks.
+	upgrades = [result for result in results if isinstance(result, KeptUpgrade)]
+	if not upgrades:
+		print("No dependency upgrades need a task.")
+		return 0
+
+	try:
+		# The task and chunks to report before any write occurs.
+		plan = plan_upgrades(
+			upgrades,
+			progress_state.upgrade_task,
+			progress_state.existing_chunks,
+			progress_state.all_tasks,
+		)
+		print_plan(plan, args.dry_run)
+		if plan.upgrades and not args.dry_run:
+			write_plan(plan, progress_state.next_task)
+	except (OSError, ValueError) as error:
+		print(error, file=sys.stderr)
+		return 1
 
 	return 0
+
+
+def read_progress_state() -> ProgressState:
+	"""Read the queue and any unfinished upgrade task from progress.
+
+	Returns:
+	    The next task, all tasks, the open upgrade task and its chunks.
+
+	Raises:
+	    ValueError: progress is unavailable or returns an invalid response.
+	"""
+	# The next task determines where a new upgrade task belongs.
+	next_task = run_progress("next").get("task")
+	# All tasks reveal an existing upgrade task and any used slug.
+	all_tasks = run_progress("task", "list", "--all")["items"]
+	# An unfinished upgrade task can receive new chunks.
+	upgrade_task = find_open_upgrade_task(all_tasks)
+	# Existing chunks prevent duplicate work, even when a chunk is done.
+	existing_chunks = (
+		run_progress("chunk", "list", upgrade_task["id"], "--all")["items"]
+		if upgrade_task is not None
+		else []
+	)
+	return ProgressState(next_task, all_tasks, upgrade_task, existing_chunks)
+
+
+def run_progress(*arguments: str) -> dict:
+	"""Run one progress command and return its JSON data.
+
+	Args:
+	    arguments: The progress subcommand and its options, without --json.
+
+	Returns:
+	    The data object in the successful progress response.
+
+	Raises:
+	    ValueError: progress is missing, the project is unavailable, or its response is invalid.
+	"""
+	# The response from progress, including its structured error code on failure.
+	try:
+		result = subprocess.run(
+			["progress", *arguments, "--json"],
+			capture_output=True,
+			text=True,
+			check=False,
+		)
+	except FileNotFoundError as error:
+		raise ValueError(
+			"progress was not found. Install it before queueing upgrades."
+		) from error
+
+	try:
+		# The decoded JSON response from progress.
+		response = json.loads(result.stdout)
+	except json.JSONDecodeError as error:
+		raise ValueError(
+			result.stderr.strip() or "progress returned an unexpected response."
+		) from error
+	if not isinstance(response, dict):
+		raise ValueError("progress returned an unexpected response.")
+	if not response.get("ok"):
+		# The structured reason progress refused the command.
+		problem = response.get("error", {})
+		# The error code distinguishes missing Git and progress projects.
+		code = problem.get("code") if isinstance(problem, dict) else None
+		if code == "not-a-project":
+			raise ValueError("The current directory is not inside a Git project.")
+		if code == "uninitialised-project":
+			raise ValueError(
+				"This project has not been initialised in progress. Run progress project init."
+			)
+		# The human-readable fallback for other progress errors.
+		message = problem.get("message") if isinstance(problem, dict) else None
+		raise ValueError(message or "progress failed.")
+	# The successful command's data object.
+	data = response.get("data")
+	if not isinstance(data, dict):
+		raise ValueError("progress returned an unexpected response.")
+	return data
+
+
+def find_open_upgrade_task(all_tasks: list[dict]) -> dict | None:
+	"""Find the first unfinished task created by this command.
+
+	Args:
+	    all_tasks: The project's tasks in queue order.
+
+	Returns:
+	    The unfinished upgrade task, or None when there is no such task.
+	"""
+	return next(
+		(
+			task
+			for task in all_tasks
+			if task["slug"].startswith(UPGRADE_TASK_PREFIX) and task["status"] != "done"
+		),
+		None,
+	)
+
+
+def pick_uncovered(
+	upgrades: list[KeptUpgrade], chunks: list[dict]
+) -> tuple[KeptUpgrade, ...]:
+	"""Keep upgrades that have no chunk in the open task.
+
+	Args:
+	    upgrades: The meaningful upgrades returned by ncu.
+	    chunks: Every chunk in the open task, including done chunks.
+
+	Returns:
+	    The upgrades that still need a chunk.
+	"""
+	return tuple(
+		upgrade
+		for upgrade in upgrades
+		if not any(
+			chunk["title"].startswith(chunk_title_prefix(upgrade.package))
+			for chunk in chunks
+		)
+	)
+
+
+def chunk_title_prefix(package: str) -> str:
+	"""Name a package at the start of an upgrade chunk title.
+
+	Args:
+	    package: The name the project uses in package.json.
+
+	Returns:
+	    The title prefix shared by every version range for that package.
+	"""
+	return f"Upgrade {package} from "
+
+
+def chunk_title(upgrade: KeptUpgrade) -> str:
+	"""Name one package and its version range for a progress chunk.
+
+	Args:
+	    upgrade: The package and versions to name.
+
+	Returns:
+	    The title used when the chunk is printed or written.
+	"""
+	return f"{chunk_title_prefix(upgrade.package)}{upgrade.from_version} to {upgrade.to_version}"
+
+
+def display_name(upgrade: KeptUpgrade) -> str:
+	"""Show the published package name only when the project uses an alias.
+
+	Args:
+	    upgrade: The package and its published package name.
+
+	Returns:
+	    The project name, with the published name in brackets for an alias.
+	"""
+	if upgrade.package != upgrade.real_package:
+		return f"{upgrade.package} ({upgrade.real_package})"
+	return upgrade.package
+
+
+def plan_upgrades(
+	upgrades: list[KeptUpgrade],
+	task: dict | None,
+	chunks: list[dict],
+	all_tasks: list[dict],
+) -> UpgradePlan:
+	"""Describe the task and chunks needed for meaningful upgrades.
+
+	Args:
+	    upgrades: The meaningful upgrades returned by ncu.
+	    task: The unfinished upgrade task, when one exists.
+	    chunks: The existing chunks in that task.
+	    all_tasks: All project tasks, used to choose a unique slug.
+
+	Returns:
+	    The task to create or extend and its new and covered packages.
+	"""
+	# Only uncovered packages need new chunks.
+	uncovered = pick_uncovered(upgrades, chunks)
+	# The remaining packages already have a chunk.
+	covered = tuple(upgrade.package for upgrade in upgrades if upgrade not in uncovered)
+	# A new task needs a slug that has not been used today.
+	slug = new_task_slug(all_tasks) if task is None else None
+	return UpgradePlan(task, slug, uncovered, covered)
+
+
+def print_plan(plan: UpgradePlan, dry_run: bool) -> None:
+	"""Show the task and chunks that the command plans to write.
+
+	Args:
+	    plan: The task and chunks selected for this run.
+	    dry_run: Whether to word each line as Would ..., because nothing will be written.
+	"""
+	for package in plan.covered_packages:
+		print(f"{package}: already covered by the upgrade task.")
+	if not plan.upgrades:
+		print("Every dependency upgrade is already covered.")
+		return
+
+	if plan.task is None:
+		print(
+			f"{'Would create' if dry_run else 'Creating'} task: {UPGRADE_TASK_TITLE} ({plan.slug})"
+		)
+	else:
+		print(
+			f"{'Would extend' if dry_run else 'Extending'} task: {plan.task['title']}"
+		)
+
+	for upgrade in plan.upgrades:
+		# The chunk title identifies its package and version range.
+		title = chunk_title(upgrade)
+		print(f"{'Would add' if dry_run else 'Adding'} chunk: {title}")
+
+
+def write_plan(plan: UpgradePlan, next_task: dict | None) -> None:
+	"""Write the planned task and chunks to progress.
+
+	Args:
+	    plan: The task and chunks to write.
+	    next_task: The task progress next returned, or None when no task is unfinished.
+
+	Raises:
+	    ValueError: A progress command fails or returns an invalid response.
+	"""
+	# Reuse the open task when one was found.
+	task = plan.task
+	if task is None:
+		# The progress command that creates the task with its title, overview, completion condition and file.
+		command = [
+			"task",
+			"add",
+			"--slug",
+			plan.slug,
+			"--title",
+			UPGRADE_TASK_TITLE,
+			"--overview",
+			UPGRADE_TASK_OVERVIEW,
+			"--done-when",
+			UPGRADE_TASK_DONE_WHEN,
+			"--file",
+			"package.json",
+		]
+		if next_task is None:
+			command.extend(("--position", "1"))
+		task = run_progress(*command)
+		if next_task is not None:
+			# The exact move command lets a person place a created task if this call fails.
+			move_command = f"progress task move {task['id']} --after {next_task['id']}"
+			try:
+				run_progress("task", "move", task["id"], "--after", next_task["id"])
+			except ValueError as error:
+				raise ValueError(
+					f"Created upgrade task {task['id']}, but could not place it. Run {move_command}."
+				) from error
+
+	for upgrade in plan.upgrades:
+		# The chunk title identifies the package even after its status changes.
+		title = chunk_title(upgrade)
+		# The package name shows its published name only for an alias.
+		package_name = display_name(upgrade)
+		# The description tells the agent which published package and releases to review.
+		description = f"Load the dependency-upgrade skill. Bump {package_name} from {upgrade.from_version} to {upgrade.to_version} yourself, then investigate every release in that range and adopt each worthwhile change."
+		# The review question checks the full supplied version range.
+		review_question = f"Were all worthwhile changes in {upgrade.real_package} from {upgrade.from_version} to {upgrade.to_version} adopted?"
+		run_progress(
+			"chunk",
+			"add",
+			"--task",
+			task["id"],
+			"--title",
+			title,
+			"--description",
+			description,
+			"--review-question",
+			review_question,
+		)
+
+
+def new_task_slug(all_tasks: list[dict]) -> str:
+	"""Choose today's dated slug, adding -2, -3 and so on when another task already uses it.
+
+	Args:
+	    all_tasks: The project's tasks, including completed tasks.
+
+	Returns:
+	    A dated slug not used by any existing task.
+	"""
+	# The dated slug used for the first upgrade task today.
+	base = f"{UPGRADE_TASK_PREFIX}{date.today().isoformat()}"
+	# The slugs of every task in the project.
+	used = {task["slug"] for task in all_tasks}
+	# The available slug, with a suffix if today's base was used.
+	slug = base
+	# The next suffix to try after the dated base.
+	suffix = 2
+	while slug in used:
+		slug = f"{base}-{suffix}"
+		suffix += 1
+	return slug
 
 
 def select_upgrades(
@@ -175,11 +565,7 @@ def format_result(result: KeptUpgrade | SkippedUpgrade) -> str:
 			f"({result.current_range} to {result.proposed_range})"
 		)
 
-	# An alias shows the published package in brackets, such as "alias-pkg (lodash)".
-	display_name = result.package
-	if result.package != result.real_package:
-		display_name = f"{result.package} ({result.real_package})"
-	return f"{display_name}: {result.from_version} to {result.to_version}"
+	return f"{display_name(result)}: {result.from_version} to {result.to_version}"
 
 
 def read_dependencies(manifest_path: Path) -> DependencyManifest:
