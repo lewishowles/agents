@@ -168,14 +168,14 @@ Handle messages from anyone else, including another team's roles, as you would w
   If unfinished work has no task, create one for the remaining work with the required task fields and `--file` for each path in scope, place it using the discovered-work rule in `project-plan-task`, then save its handoff with `progress context set --task <task-id>`.
   Whenever you save a handoff, write `next_step` as short numbered steps, one per line.
   List only what this work needs beyond the standing role rules, such as IDs, ordering decisions and open questions; don't restate the standard workflow, such as the baseline diff, the finishing pass or the review.
-  At a commit point, mark the chunk done with `progress chunk complete` before closing, whether or not the human still has checks to run, and when a handoff is saved, point `next_step` at the next work, not the commit.
+  At a commit point, mark the chunk done with `progress chunk complete` only when every agent-runnable check passed on the final files; human-only checks may still be waiting on the human. When a handoff is saved, point `next_step` at the next work, not the commit.
   Before running `progress chunk complete`, read the chunk with `progress chunk get <chunk-id> --json` and look for `Outside review:` in its `review_question`.
   When the marker is there, the closing message must offer the outside review as the closing template below describes.
   Never send the closing message without that offer, because chunks marked this way have been closed with no offer and the human only found out days later.
-  When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-run checks or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the closing message is the only record of the checks.
+  When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-only checks recorded as `waiting on the human` with their commands, or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the closing message is the only record of the checks.
   At a tool-call limit the chunk stays active because the work is unfinished.
-  Record agent-runnable checks that have not run as `not run`, and checks made out of date by later task-file edits as `out of date`, in `verify_with` for the next team; a check with either label never counts as passed, and is not handed to the human.
-  Put any checks the human still has to run, with each exact command, in `verify_with`, recorded as assumed passed unless the human reports otherwise; never save them as a `Qn` or ask whether they passed.
+  Record every required check in `verify_with` with its command, run reference and one of the five states defined in `project-continue`, including passed checks and those that are not run or are out of date after later edits.
+  Record human-only checks as `waiting on the human` until the human reports a result. Do not save them as a `Qn`; a later Orchestrator may ask the human whether they passed.
   When the next Orchestrator needs answers from the human, start `next_step` with `Ask the human first:`, and only for a genuine open decision: a commit or a check never counts.
   List those open questions as `Q1`, `Q2`, and so on, each a plain question with a recommendation that follows the global question rules, then put the numbered steps after the questions.
   Read the project-level handoff with `progress context get --json` before saving a question about work after the current task ends.
@@ -187,6 +187,9 @@ Handle messages from anyone else, including another team's roles, as you would w
   ````markdown
   <What was done.>
   <What happens next.>
+
+  Checks:
+  - <state from project-continue> | `<check command>` | run: <run reference or none>
 
   Checks only you can run:
   ```sh
@@ -228,7 +231,8 @@ Handle messages from anyone else, including another team's roles, as you would w
   ````
 
   - Use two sentences before the sections: one for the result and one for the next action.
-  - Put only human-only checks under **Checks only you can run**, using the global Project facts definition. Put a one-line `#` reason above each command so the `sh` block remains safe to copy; omit the section when there are none.
+  - Under **Checks**, list every required check with its state, exact command and run reference, including passed checks and checks waiting on the human. Use the five states in `project-continue`; omit the section only when no checks are required.
+  - Put only human-only commands under **Checks only you can run**, using the global Project facts definition. Put a one-line `#` reason above each command so the `sh` block remains safe to copy; omit the section when there are none.
   - At a commit point, put the Conventional Commit subject and any body in the `text` block, without Git commands.
   - List **Files to commit** only when the worktree has changes from other work, so the human can identify this work's files.
   - Show the cleanup block only when the task is complete and has a worktree; include the editable reinstall command from the main checkout only when an agent gave an editable install from this worktree.

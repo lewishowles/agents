@@ -22,7 +22,7 @@ Delegated implementers write the comments and docstrings the project's lint requ
 
 ## Receipt contract
 
-Delegated agents must return: files touched, tests run, exact blocker encountered, or "no change" if nothing was modified, plus a stopping reason (done, blocked, needs approval, or no further progress possible). Reject any result that omits this.
+Delegated agents must report the files touched (or "no change"), a stopping reason (done, blocked, needs approval, or no further progress possible), and any exact blocker. For each required check, report its command, result and run reference (or `none` when it did not run). Reject any result that omits this.
 
 ## HCOM roles
 
