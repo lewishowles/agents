@@ -23,3 +23,5 @@ When the README owns the full installation or setup path, check that a new reade
 ## Editorial review
 
 Before publishing, ask: Does the document have a clear purpose and serve the reader's goal? Does each detail belong here, somewhere else, or nowhere? Is the sequence useful, with assumptions stated before they matter? Are optional material and essential warnings placed where readers need them? Does fuller documentation make anything repetitive? Can one connected thought replace fragmented steps or headings? Do the prose and headings sound natural and scan well? Do the claims and instructions remain faithful to the product?
+
+For concrete before-and-after examples of these editorial choices, see [Structural and editorial documentation examples](examples.md#structural-and-editorial-documentation-examples).
