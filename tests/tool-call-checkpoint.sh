@@ -126,6 +126,7 @@ done
 run_hook claude PostToolBatch 1
 assert_contains "$TEST_ROOT/output.json" 'limit of 10 reached'
 assert_not_contains "$TEST_ROOT/output.json" 'Tool rounds so far:'
+assert_contains "$TEST_ROOT/output.json" 'record what the human sends after the limit'
 assert_contains "$TEST_ROOT/output.json" 'stop making tool calls'
 assert_contains "$TEST_ROOT/output.json" 'HCOM Scout, Implementer, and Reviewer'
 run_hook claude PostToolBatch 1
@@ -155,6 +156,7 @@ assert_contains "$TEST_ROOT/output.json" 'limit of 15 reached'
 # A waiting count note is saved as the word "count", so a limit note added after it,
 # instead of replacing it, would start with that word.
 assert_equals "$(jq -r '.hookSpecificOutput.additionalContext | startswith("count")' "$TEST_ROOT/output.json")" 'false'
+assert_contains "$TEST_ROOT/output.json" 'record what the human sends after the limit'
 assert_contains "$TEST_ROOT/output.json" 'stop making tool calls'
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
@@ -288,10 +290,20 @@ TEAM_ROLE=reviewer
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
 assert_contains "$TEST_ROOT/output.json" 'round limit of 1 reached'
+assert_contains "$TEST_ROOT/output.json" 'Start no new work'
+assert_not_contains "$TEST_ROOT/output.json" 'Any role may still'
+assert_contains "$TEST_ROOT/output.json" 'After the limit, an Orchestrator may still use the rounds needed'
 assert_contains "$TEST_ROOT/output.json" 'through your assigned reporting channel'
 assert_contains "$TEST_ROOT/output.json" 'Safe to reset: yes'
 assert_not_contains "$TEST_ROOT/output.json" 'HCOM'
 assert_not_contains "$TEST_ROOT/output.json" 'team-send'
+
+# The agent-team Orchestrator sees the post-limit recording exception.
+start_case agent-team-orchestrator-note '' 1
+TEAM_ROLE=orchestrator
+TEAM_ROLE_SET=true
+run_hook claude PostToolBatch 1
+assert_contains "$TEST_ROOT/output.json" 'After the limit, an Orchestrator may still use the rounds needed'
 
 # agent-team counts the role variable as set even when it is empty, so the
 # hook does too.
