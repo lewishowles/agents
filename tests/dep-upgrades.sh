@@ -70,23 +70,33 @@ def option(name):
 	return arguments[arguments.index(name) + 1]
 
 if arguments[:1] == ["next"]:
-	data = {"task": state.get("next")}
+	data = {} if os.environ.get("PROGRESS_BAD_NEXT") else {"task": state.get("next")}
 elif arguments[:3] == ["task", "list", "--all"]:
-	data = {"items": state["tasks"]}
+	data = {"items": state["tasks"] if not os.environ.get("PROGRESS_BAD_ITEMS") else None}
 elif arguments[:2] == ["task", "add"]:
-	task = {"id": f"task-{len(state['tasks']) + 1}", "slug": option("--slug"), "title": option("--title"), "status": "ready"}
+	if os.environ.get("PROGRESS_FAIL_ADD"):
+		print(json.dumps({"ok": False, "error": {"code": "add-failed", "message": "test placement failure"}}))
+		sys.exit(1)
+	release_id = option("--release") if "--release" in arguments else None
+	position = int(option("--position"))
+	for current in state["tasks"]:
+		if current["release_id"] == release_id and current["position"] >= position:
+			current["position"] += 1
+	task = {"id": f"task-{len(state['tasks']) + 1}", "slug": option("--slug"), "title": option("--title"), "status": "ready", "position": position, "release_id": release_id}
 	state["tasks"].append(task)
 	data = task
-elif arguments[:2] == ["task", "move"]:
-	if os.environ.get("PROGRESS_FAIL_MOVE"):
-		print(json.dumps({"ok": False, "error": {"code": "move-failed", "message": "test move failure"}}))
-		sys.exit(1)
-	state["moves"].append(arguments[2:-1])
-	data = {"id": arguments[2]}
 elif arguments[:2] == ["chunk", "list"]:
-	data = {"items": state["chunks"]}
+	data = {"items": [chunk for chunk in state["chunks"] if chunk["task_id"] == arguments[2]]}
 elif arguments[:2] == ["chunk", "add"]:
-	chunk = {"title": option("--title"), "description": option("--description"), "status": "ready"}
+	task_id = option("--task")
+	if not any(task["id"] == task_id for task in state["tasks"]):
+		print(json.dumps({"ok": False, "error": {"code": "wrong-task", "message": "chunk target does not exist"}}))
+		sys.exit(1)
+	if os.environ.get("PROGRESS_FAIL_CHUNK_TITLE") == option("--title") and not Path(os.environ["PROGRESS_FAIL_CHUNK_MARKER"]).exists():
+		Path(os.environ["PROGRESS_FAIL_CHUNK_MARKER"]).touch()
+		print(json.dumps({"ok": False, "error": {"code": "chunk-failed", "message": "test chunk failure"}}))
+		sys.exit(1)
+	chunk = {"task_id": task_id, "title": option("--title"), "description": option("--description"), "status": "ready"}
 	state["chunks"].append(chunk)
 	data = {"id": f"chunk-{len(state['chunks'])}"}
 else:
@@ -94,13 +104,15 @@ else:
 
 state_path.write_text(json.dumps(state), encoding="utf-8")
 print(json.dumps({"ok": True, "data": data}))
+if os.environ.get("PROGRESS_NONZERO_OK"):
+	sys.exit(9)
 PY
 chmod +x "$TEST_ROOT/bin/progress"
 
 PROGRESS_STATE="$TEST_ROOT/progress.json"
 PROGRESS_LOG="$TEST_ROOT/progress.log"
 export PROGRESS_STATE PROGRESS_LOG
-printf '{"tasks": [], "chunks": [], "moves": [], "next": null}\n' > "$PROGRESS_STATE"
+printf '{"tasks": [], "chunks": [], "next": null}\n' > "$PROGRESS_STATE"
 
 # A project covering each kind of range: kept, patch-only, alias and can't-compare.
 cat > "$TEST_ROOT/project/package.json" <<'JSON'
@@ -160,6 +172,7 @@ NCU_FAILURE="$TEST_ROOT/ncu-failure"
 NCU_LOG="$TEST_ROOT/ncu.log"
 export NCU_OUTPUT NCU_FAILURE NCU_LOG
 cp "$NCU_OUTPUT" "$TEST_ROOT/ncu-full.json"
+cp "$TEST_ROOT/project/package.json" "$TEST_ROOT/package-original.json"
 
 # The command output from the scratch project.
 output=$(run_dep_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
@@ -197,6 +210,9 @@ output=$(run_dep_upgrades "$TEST_ROOT/project" 2> "$TEST_ROOT/stderr")
 if [[ "$output" != 'No dependency upgrades need a task.' || -s "$TEST_ROOT/stderr" ]]; then
 	fail 'An empty upgrade list did not explain that there is nothing to do.'
 fi
+if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
+	fail 'An empty upgrade list wrote progress records.'
+fi
 
 # Successful ncu output must still be a JSON upgrade list.
 printf 'not JSON\n' > "$TEST_ROOT/ncu-text"
@@ -210,9 +226,9 @@ fi
 NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
 
 # A new task goes after the current next task, then a re-run skips covered chunks.
-printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task", "status": "ready"}], "chunks": [], "moves": [], "next": {"id": "next-task"}}\n' > "$PROGRESS_STATE"
+printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task", "status": "ready", "position": 1, "release_id": null}], "chunks": [], "next": {"id": "next-task"}}\n' > "$PROGRESS_STATE"
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
-if ! grep -F -q 'task move task-2 --after next-task --json' "$PROGRESS_LOG"; then
+if ! grep -F -q -- '--position 2 --json' "$PROGRESS_LOG" || grep -F -q 'task move' "$PROGRESS_LOG"; then
 	fail 'The upgrade task was not placed after the next task.'
 fi
 if ! grep -F -q -- '--file package.json' "$PROGRESS_LOG"; then
@@ -234,32 +250,41 @@ run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stder
 if ! grep -F -q 'Every dependency upgrade is already covered.' "$TEST_ROOT/stdout"; then
 	fail 'A re-run did not skip covered packages.'
 fi
+if ! cmp -s "$TEST_ROOT/project/package.json" "$TEST_ROOT/package-original.json"; then
+	fail 'The command changed package.json.'
+fi
 
-# A failed move names the created task and the command needed to place it.
-printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task", "status": "ready"}], "chunks": [], "moves": [], "next": {"id": "next-task"}}\n' > "$PROGRESS_STATE"
-PROGRESS_FAIL_MOVE=1
-export PROGRESS_FAIL_MOVE
+# A failed placement keeps the original error and a rerun can create the task.
+printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task", "status": "ready", "position": 1, "release_id": null}], "chunks": [], "next": {"id": "next-task"}}\n' > "$PROGRESS_STATE"
+PROGRESS_FAIL_ADD=1
+export PROGRESS_FAIL_ADD
 : > "$PROGRESS_LOG"
 if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
-	fail 'A failed task move succeeded.'
+	fail 'A failed task placement succeeded.'
+else
+	exit_code=$?
 fi
-unset PROGRESS_FAIL_MOVE
-if ! grep -F -q 'Created upgrade task task-2, but could not place it. Run progress task move task-2 --after next-task.' "$TEST_ROOT/stderr"; then
-	fail 'A failed task move did not give the repair command.'
+unset PROGRESS_FAIL_ADD
+if [[ "$exit_code" != 1 ]] || ! grep -F -q 'test placement failure' "$TEST_ROOT/stderr" || ! grep -F -q 'Rerun this command to try again.' "$TEST_ROOT/stderr"; then
+	fail 'A failed task placement did not give the original error and recovery command.'
 fi
 if grep -F -q 'chunk add' "$PROGRESS_LOG"; then
-	fail 'A failed task move added chunks before the task was placed.'
+	fail 'A failed task placement added chunks.'
+fi
+run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+if ! grep -F -q -- '--position 2 --json' "$PROGRESS_LOG"; then
+	fail 'A rerun did not place the task after the next task.'
 fi
 
 # An open task keeps done chunks and adds only newly uncovered packages.
 cat > "$PROGRESS_STATE" <<'JSON'
-{"tasks": [{"id": "upgrade-task", "slug": "dependency-upgrades-2026-12-01", "title": "Adopt dependency upgrades", "status": "ready"}], "chunks": [{"title": "Upgrade @lewishowles/cli-style from 0.19.0 to 0.20.0", "description": "Already reviewed", "status": "done"}], "moves": [], "next": null}
+{"tasks": [{"id": "upgrade-task", "slug": "dependency-upgrades-2026-12-01", "title": "Adopt dependency upgrades", "status": "ready", "position": 1, "release_id": null}], "chunks": [{"task_id": "upgrade-task", "title": "Upgrade @lewishowles/cli-style from 0.19.0 to 0.20.0", "description": "Already reviewed", "status": "done"}], "next": null}
 JSON
 printf '{"@lewishowles/cli-style": "^0.20.0", "typescript": "~7.0.2"}\n' > "$TEST_ROOT/ncu-partial.json"
 NCU_OUTPUT="$TEST_ROOT/ncu-partial.json"
 : > "$PROGRESS_LOG"
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
-if ! grep -F -q '@lewishowles/cli-style: already covered by the upgrade task.' "$TEST_ROOT/stdout" || ! grep -F -q 'Adding chunk: Upgrade typescript from 6.0.0 to 7.0.2' "$TEST_ROOT/stdout"; then
+if ! grep -F -q '@lewishowles/cli-style: already covered by the upgrade task.' "$TEST_ROOT/stdout" || ! grep -F -q 'Added chunk: Upgrade typescript from 6.0.0 to 7.0.2' "$TEST_ROOT/stdout"; then
 	fail 'An open task did not distinguish covered and new packages.'
 fi
 if grep -E -q 'task add|task move|chunk add.*Upgrade @lewishowles/cli-style' "$PROGRESS_LOG" || [[ $(grep -c 'chunk add' "$PROGRESS_LOG") != 1 ]]; then
@@ -268,18 +293,100 @@ fi
 NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
 
 # An empty queue gives the new task position one without a move.
-printf '{"tasks": [], "chunks": [], "moves": [], "next": null}\n' > "$PROGRESS_STATE"
+printf '{"tasks": [], "chunks": [], "next": null}\n' > "$PROGRESS_STATE"
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 1 --json' "$PROGRESS_LOG"; then
 	fail 'An empty queue did not put the new task first.'
 fi
 
 # A completed upgrade task does not prevent a fresh task at position one.
-printf '{"tasks": [{"id": "done-task", "slug": "dependency-upgrades-2026-12-01", "title": "Adopt dependency upgrades", "status": "done"}], "chunks": [], "moves": [], "next": null}\n' > "$PROGRESS_STATE"
+printf '{"tasks": [{"id": "done-task", "slug": "dependency-upgrades-2026-12-01", "title": "Adopt dependency upgrades", "status": "done", "position": 1, "release_id": null}], "chunks": [], "next": null}\n' > "$PROGRESS_STATE"
 : > "$PROGRESS_LOG"
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 1 --json' "$PROGRESS_LOG" || grep -F -q 'task move' "$PROGRESS_LOG"; then
 	fail 'A completed upgrade task prevented a new task at the top of the queue.'
+fi
+if ! grep -F -q -- "--slug dependency-upgrades-$today-2" "$PROGRESS_LOG"; then
+	fail 'A completed upgrade task did not get a unique slug.'
+fi
+
+# A chunk failure reports only successful writes, and a rerun fills the gap.
+printf '{"tasks": [], "chunks": [], "next": null}\n' > "$PROGRESS_STATE"
+printf '{"@lewishowles/cli-style": "^0.20.0", "typescript": "~7.0.2"}\n' > "$TEST_ROOT/ncu-partial.json"
+NCU_OUTPUT="$TEST_ROOT/ncu-partial.json"
+PROGRESS_FAIL_CHUNK_TITLE='Upgrade typescript from 6.0.0 to 7.0.2'
+PROGRESS_FAIL_CHUNK_MARKER="$TEST_ROOT/chunk-failed-once"
+export PROGRESS_FAIL_CHUNK_TITLE PROGRESS_FAIL_CHUNK_MARKER
+: > "$PROGRESS_LOG"
+if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+	fail 'A failed chunk write succeeded.'
+else
+	exit_code=$?
+fi
+if [[ "$exit_code" != 1 ]] || ! grep -F -q 'Added chunk: Upgrade @lewishowles/cli-style' "$TEST_ROOT/stdout" || grep -F -q 'Added chunk: Upgrade typescript' "$TEST_ROOT/stdout"; then
+	fail 'A failed chunk write reported the wrong completed chunks.'
+fi
+if ! grep -F -q 'Could not add chunk for typescript: test chunk failure. Rerun this command to add the remaining uncovered packages.' "$TEST_ROOT/stderr"; then
+	fail 'A failed chunk write did not name the package and recovery action.'
+fi
+run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+if ! grep -F -q 'Added chunk: Upgrade typescript' "$TEST_ROOT/stdout" || grep -F -q 'Added chunk: Upgrade @lewishowles/cli-style' "$TEST_ROOT/stdout"; then
+	fail 'A rerun did not add only the missing package.'
+fi
+if [[ $(grep -c 'chunk add.*Upgrade @lewishowles/cli-style' "$PROGRESS_LOG") != 1 ]]; then
+	fail 'A rerun duplicated a chunk already written before the failure.'
+fi
+unset PROGRESS_FAIL_CHUNK_TITLE PROGRESS_FAIL_CHUNK_MARKER
+NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
+
+# A task following a release task is inserted into that same release.
+printf '{"tasks": [{"id": "release-task", "slug": "release-task", "title": "Release task", "status": "ready", "position": 2, "release_id": "release-one"}], "chunks": [], "next": {"id": "release-task"}}\n' > "$PROGRESS_STATE"
+: > "$PROGRESS_LOG"
+run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+if ! grep -F -q -- '--release release-one --position 3 --json' "$PROGRESS_LOG"; then
+	fail 'The upgrade task did not follow the next task in its release.'
+fi
+
+# Inconsistent progress replies fail plainly before any write.
+PROGRESS_BAD_ITEMS=1
+export PROGRESS_BAD_ITEMS
+: > "$PROGRESS_LOG"
+if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+	fail 'A malformed task list succeeded.'
+else
+	exit_code=$?
+fi
+unset PROGRESS_BAD_ITEMS
+if [[ "$exit_code" != 1 ]] || ! grep -F -q 'progress returned an unexpected response.' "$TEST_ROOT/stderr" || grep -F -q 'Traceback' "$TEST_ROOT/stderr"; then
+	fail 'A malformed task list did not fail plainly with exit code one.'
+fi
+if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
+	fail 'A malformed task list wrote progress records.'
+fi
+PROGRESS_BAD_NEXT=1
+export PROGRESS_BAD_NEXT
+if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+	fail 'A missing next-task field succeeded.'
+else
+	exit_code=$?
+fi
+unset PROGRESS_BAD_NEXT
+if [[ "$exit_code" != 1 ]] || ! grep -F -q 'progress returned an unexpected response.' "$TEST_ROOT/stderr"; then
+	fail 'A missing next-task field did not fail plainly with exit code one.'
+fi
+PROGRESS_NONZERO_OK=1
+export PROGRESS_NONZERO_OK
+if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+	fail 'A non-zero progress exit succeeded despite ok: true.'
+else
+	exit_code=$?
+fi
+unset PROGRESS_NONZERO_OK
+if [[ "$exit_code" != 1 ]] || ! grep -F -q 'progress returned an unexpected response.' "$TEST_ROOT/stderr"; then
+	fail 'A non-zero progress exit did not fail plainly with exit code one.'
+fi
+if ! cmp -s "$TEST_ROOT/project/package.json" "$TEST_ROOT/package-original.json"; then
+	fail 'The command changed package.json.'
 fi
 
 # A missing progress project is reported before ncu runs.

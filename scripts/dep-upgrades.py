@@ -20,6 +20,8 @@ from pathlib import Path
 DEPENDENCY_SECTIONS = ("dependencies", "devDependencies", "optionalDependencies")
 # The slug prefix that marks tasks this command created.
 UPGRADE_TASK_PREFIX = "dependency-upgrades-"
+# The error shown when a progress reply lacks a field this command reads.
+UNEXPECTED_RESPONSE = "progress returned an unexpected response."
 # The title of a new upgrade task in the progress queue.
 UPGRADE_TASK_TITLE = "Adopt dependency upgrades"
 # The overview of a new upgrade task.
@@ -187,7 +189,7 @@ def main(argv: list[str] | None = None) -> int:
 		)
 		print_plan(plan, args.dry_run)
 		if plan.upgrades and not args.dry_run:
-			write_plan(plan, progress_state.next_task)
+			write_plan(plan, progress_state.next_task, progress_state.all_tasks)
 	except (OSError, ValueError) as error:
 		print(error, file=sys.stderr)
 		return 1
@@ -205,18 +207,83 @@ def read_progress_state() -> ProgressState:
 	    ValueError: progress is unavailable or returns an invalid response.
 	"""
 	# The next task determines where a new upgrade task belongs.
-	next_task = run_progress("next").get("task")
+	next_data = run_progress("next")
+	if "task" not in next_data:
+		raise ValueError(UNEXPECTED_RESPONSE)
+	next_task = next_data["task"]
+	if next_task is not None:
+		validate_task(next_task, ("id",))
 	# All tasks reveal an existing upgrade task and any used slug.
-	all_tasks = run_progress("task", "list", "--all")["items"]
+	all_tasks = progress_items(run_progress("task", "list", "--all"))
+	for task in all_tasks:
+		validate_listed_task(task)
 	# An unfinished upgrade task can receive new chunks.
 	upgrade_task = find_open_upgrade_task(all_tasks)
 	# Existing chunks prevent duplicate work, even when a chunk is done.
 	existing_chunks = (
-		run_progress("chunk", "list", upgrade_task["id"], "--all")["items"]
+		progress_items(run_progress("chunk", "list", upgrade_task["id"], "--all"))
 		if upgrade_task is not None
 		else []
 	)
+	for chunk in existing_chunks:
+		if not isinstance(chunk, dict) or not isinstance(chunk.get("title"), str):
+			raise ValueError(UNEXPECTED_RESPONSE)
 	return ProgressState(next_task, all_tasks, upgrade_task, existing_chunks)
+
+
+def progress_items(data: dict) -> list[dict]:
+	"""Read the items array returned by a progress list command.
+
+	Args:
+	    data: The successful progress response data.
+
+	Returns:
+	    The items from progress.
+
+	Raises:
+	    ValueError: The response has no items array.
+	"""
+	# The listed records, checked to be a list before use.
+	items = data.get("items")
+	if not isinstance(items, list):
+		raise ValueError(UNEXPECTED_RESPONSE)
+	return items
+
+
+def validate_listed_task(task: object) -> None:
+	"""Check a task from the task list has the fields used to find and place upgrade tasks.
+
+	Args:
+	    task: A task from progress task list.
+
+	Raises:
+	    ValueError: A field is missing, or the position or release has the wrong type.
+	"""
+	validate_task(task, ("id", "slug", "status", "title"))
+
+	if type(task.get("position")) is not int or task["position"] < 1:
+		raise ValueError(UNEXPECTED_RESPONSE)
+
+	# A task outside any release has a null release ID.
+	release_id = task.get("release_id", False)
+	if release_id is not None and not isinstance(release_id, str):
+		raise ValueError(UNEXPECTED_RESPONSE)
+
+
+def validate_task(task: object, fields: tuple[str, ...]) -> None:
+	"""Check the task fields read when planning and writing upgrades.
+
+	Args:
+	    task: A task returned by progress.
+	    fields: The required string fields for this use of the task.
+
+	Raises:
+	    ValueError: A required task field is missing or invalid.
+	"""
+	if not isinstance(task, dict) or any(
+		not isinstance(task.get(field), str) or not task[field] for field in fields
+	):
+		raise ValueError(UNEXPECTED_RESPONSE)
 
 
 def run_progress(*arguments: str) -> dict:
@@ -248,11 +315,9 @@ def run_progress(*arguments: str) -> dict:
 		# The decoded JSON response from progress.
 		response = json.loads(result.stdout)
 	except json.JSONDecodeError as error:
-		raise ValueError(
-			result.stderr.strip() or "progress returned an unexpected response."
-		) from error
+		raise ValueError(result.stderr.strip() or UNEXPECTED_RESPONSE) from error
 	if not isinstance(response, dict):
-		raise ValueError("progress returned an unexpected response.")
+		raise ValueError(UNEXPECTED_RESPONSE)
 	if not response.get("ok"):
 		# The structured reason progress refused the command.
 		problem = response.get("error", {})
@@ -266,11 +331,15 @@ def run_progress(*arguments: str) -> dict:
 			)
 		# The human-readable fallback for other progress errors.
 		message = problem.get("message") if isinstance(problem, dict) else None
-		raise ValueError(message or "progress failed.")
+		raise ValueError(
+			message if isinstance(message, str) and message else "progress failed."
+		)
+	if result.returncode != 0:
+		raise ValueError(result.stderr.strip() or UNEXPECTED_RESPONSE)
 	# The successful command's data object.
 	data = response.get("data")
 	if not isinstance(data, dict):
-		raise ValueError("progress returned an unexpected response.")
+		raise ValueError(UNEXPECTED_RESPONSE)
 	return data
 
 
@@ -380,11 +449,14 @@ def plan_upgrades(
 
 
 def print_plan(plan: UpgradePlan, dry_run: bool) -> None:
-	"""Show the task and chunks that the command plans to write.
+	"""Show the skipped packages and the task the command will create or extend.
+
+	A dry run also lists every chunk it would add. A real run leaves chunks to
+	write_plan, which reports each one only after progress has saved it.
 
 	Args:
 	    plan: The task and chunks selected for this run.
-	    dry_run: Whether to word each line as Would ..., because nothing will be written.
+	    dry_run: Whether to word each line as Would ... and list the planned chunks.
 	"""
 	for package in plan.covered_packages:
 		print(f"{package}: already covered by the upgrade task.")
@@ -401,18 +473,22 @@ def print_plan(plan: UpgradePlan, dry_run: bool) -> None:
 			f"{'Would extend' if dry_run else 'Extending'} task: {plan.task['title']}"
 		)
 
-	for upgrade in plan.upgrades:
-		# The chunk title identifies its package and version range.
-		title = chunk_title(upgrade)
-		print(f"{'Would add' if dry_run else 'Adding'} chunk: {title}")
+	if dry_run:
+		for upgrade in plan.upgrades:
+			# The chunk title identifies its package and version range.
+			title = chunk_title(upgrade)
+			print(f"Would add chunk: {title}")
 
 
-def write_plan(plan: UpgradePlan, next_task: dict | None) -> None:
-	"""Write the planned task and chunks to progress.
+def write_plan(
+	plan: UpgradePlan, next_task: dict | None, all_tasks: list[dict]
+) -> None:
+	"""Write the planned task and chunks to progress, reporting each chunk once it is saved.
 
 	Args:
 	    plan: The task and chunks to write.
 	    next_task: The task progress next returned, or None when no task is unfinished.
+	    all_tasks: The tasks with their positions and releases.
 
 	Raises:
 	    ValueError: A progress command fails or returns an invalid response.
@@ -420,33 +496,7 @@ def write_plan(plan: UpgradePlan, next_task: dict | None) -> None:
 	# Reuse the open task when one was found.
 	task = plan.task
 	if task is None:
-		# The progress command that creates the task with its title, overview, completion condition and file.
-		command = [
-			"task",
-			"add",
-			"--slug",
-			plan.slug,
-			"--title",
-			UPGRADE_TASK_TITLE,
-			"--overview",
-			UPGRADE_TASK_OVERVIEW,
-			"--done-when",
-			UPGRADE_TASK_DONE_WHEN,
-			"--file",
-			"package.json",
-		]
-		if next_task is None:
-			command.extend(("--position", "1"))
-		task = run_progress(*command)
-		if next_task is not None:
-			# The exact move command lets a person place a created task if this call fails.
-			move_command = f"progress task move {task['id']} --after {next_task['id']}"
-			try:
-				run_progress("task", "move", task["id"], "--after", next_task["id"])
-			except ValueError as error:
-				raise ValueError(
-					f"Created upgrade task {task['id']}, but could not place it. Run {move_command}."
-				) from error
+		task = create_upgrade_task(plan, next_task, all_tasks)
 
 	for upgrade in plan.upgrades:
 		# The chunk title identifies the package even after its status changes.
@@ -457,18 +507,83 @@ def write_plan(plan: UpgradePlan, next_task: dict | None) -> None:
 		description = f"Load the dependency-upgrade skill. Bump {package_name} from {upgrade.from_version} to {upgrade.to_version} yourself, then investigate every release in that range and adopt each worthwhile change."
 		# The review question checks the full supplied version range.
 		review_question = f"Were all worthwhile changes in {upgrade.real_package} from {upgrade.from_version} to {upgrade.to_version} adopted?"
-		run_progress(
-			"chunk",
-			"add",
-			"--task",
-			task["id"],
-			"--title",
-			title,
-			"--description",
-			description,
-			"--review-question",
-			review_question,
+		try:
+			run_progress(
+				"chunk",
+				"add",
+				"--task",
+				task["id"],
+				"--title",
+				title,
+				"--description",
+				description,
+				"--review-question",
+				review_question,
+			)
+		except ValueError as error:
+			# The original progress error, without a duplicate sentence ending.
+			message = str(error).rstrip(".")
+			raise ValueError(
+				f"Could not add chunk for {upgrade.package}: {message}. Rerun this command to add the remaining uncovered packages."
+			) from error
+		print(f"Added chunk: {title}")
+
+
+def create_upgrade_task(
+	plan: UpgradePlan, next_task: dict | None, all_tasks: list[dict]
+) -> dict:
+	"""Create an upgrade task after the next task in its release.
+
+	Args:
+	    plan: The upgrade plan whose task needs creating.
+	    next_task: The next unfinished task, or None when the queue is empty.
+	    all_tasks: The tasks with their positions and releases.
+
+	Returns:
+	    The task created by progress.
+
+	Raises:
+	    ValueError: The next task is missing or task creation fails.
+	"""
+	# The progress command that creates the task with its title, overview, completion condition and file.
+	command = [
+		"task",
+		"add",
+		"--slug",
+		plan.slug,
+		"--title",
+		UPGRADE_TASK_TITLE,
+		"--overview",
+		UPGRADE_TASK_OVERVIEW,
+		"--done-when",
+		UPGRADE_TASK_DONE_WHEN,
+		"--file",
+		"package.json",
+	]
+	# The new task's queue position, first when no task is waiting.
+	position = 1
+	if next_task is not None:
+		# The task list contains the position and release missing from progress next.
+		matching_task = next(
+			(item for item in all_tasks if item["id"] == next_task["id"]), None
 		)
+		if matching_task is None:
+			raise ValueError(UNEXPECTED_RESPONSE)
+		position = matching_task["position"] + 1
+		# Positions count within a release, so the new task joins the next task's release.
+		if matching_task.get("release_id") is not None:
+			command.extend(("--release", matching_task["release_id"]))
+	command.extend(("--position", str(position)))
+	try:
+		task = run_progress(*command)
+	except ValueError as error:
+		# The original progress error, without a duplicate sentence ending.
+		message = str(error).rstrip(".")
+		raise ValueError(
+			f"Could not create the upgrade task: {message}. Rerun this command to try again."
+		) from error
+	validate_task(task, ("id",))
+	return task
 
 
 def new_task_slug(all_tasks: list[dict]) -> str:
