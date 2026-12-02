@@ -50,10 +50,32 @@ build_setup_plan() {
 		plan_change "Directories" "Create $(display_path "$HOME/.local/bin")"
 	fi
 	managed_links shared trash plan_link_path
+	plan_dep_upgrades_link
 	hooks_path=$(git -C "$REPO_DIR" config --get core.hooksPath 2>/dev/null || true)
 	if [ "$hooks_path" != src/hooks/git ]; then
 		plan_change "Git hooks" "Set core.hooksPath to src/hooks/git in this checkout"
 	fi
+}
+
+# Plans the link that puts dep-upgrades on PATH, in the folder uv installs
+# commands into. When uv is missing or cannot name that folder, lists
+# dep-upgrades as a skipped helper instead.
+plan_dep_upgrades_link() {
+	# The folder uv installs commands into. setup.sh reads it to make the link,
+	# and it stays empty when uv is unavailable.
+	dep_upgrades_bin_dir=""
+	if ! command -v uv >/dev/null 2>&1 ||
+		! dep_upgrades_bin_dir=$(uv tool dir --bin 2>/dev/null) ||
+		[ -z "$dep_upgrades_bin_dir" ]; then
+		skipped_helper_commands+=(dep-upgrades)
+		return
+	fi
+
+	# build_setup_plan already plans the default ~/.local/bin folder.
+	if [ "$dep_upgrades_bin_dir" != "$HOME/.local/bin" ] && [ ! -e "$dep_upgrades_bin_dir" ] && [ ! -L "$dep_upgrades_bin_dir" ]; then
+		plan_change "Directories" "Create $(display_path "$dep_upgrades_bin_dir")"
+	fi
+	plan_link_path "$REPO_DIR/scripts/dep-upgrades.py" "$dep_upgrades_bin_dir/dep-upgrades"
 }
 
 # Records one planned change under its kind.

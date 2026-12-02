@@ -151,6 +151,8 @@ Setup writes `~/.codex/config.toml` in a fixed layout. If your copy uses differe
 
 The helper commands are optional. Claude uses `friction` to log agent mistakes; Codex does not use it. Both agents use `team-send` for team messages and `doc-paths` to check Markdown links for missing files. Setup installs missing helpers from `~/Dev/Repositories/Packages/agent-tools` with `uv` when both are available. If either is missing, setup finishes the other work and lists the helpers it skipped. Install `uv` and the agent-tools repository, then run setup again to add them. Doctor lists unavailable helpers as optional and skipped.
 
+Setup also links `dep-upgrades` into the command folder reported by `uv tool dir --bin`. From a project folder, run `dep-upgrades` to queue a task for dependency upgrades that can change behaviour, or `dep-upgrades --dry-run` to see the task and chunks without writing them. The command needs `ncu` (npm-check-updates) on `PATH`. If `uv` is unavailable, setup skips the link and reports how to add it on a later run.
+
 ## What setup can't restore
 
 Setup links this repository's configuration and skills. Keep separate backups of the local state you want on another machine:
