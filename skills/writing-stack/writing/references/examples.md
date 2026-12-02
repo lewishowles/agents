@@ -70,6 +70,8 @@ Most entries below are one of five patterns. Recognising the pattern matters mor
 
 ## Structural and editorial documentation examples
 
+For a complete before-and-after guide rewrite with the reason for each change, see [the Domain mapper Vue admin guide example](domain-mapper-guide-example.md).
+
 These examples follow one fictional guide: using Pageforge, a command-line tool, to generate Vue admin pages from a Tidebase export. **Before** passages marked "Original guide" come from the guide's first version; the others are rough drafts of common mistakes. **After** passages show editorial choices, not a template to copy.
 
 **Context and one connected instruction**
