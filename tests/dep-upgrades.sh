@@ -184,6 +184,7 @@ compound: skipped, can't compare (>=1.2 <2 to ^2.0.0)
 tagged: skipped, can't compare (latest to ^1.0.0)
 unknown-pkg: skipped, can't compare (not in package.json)
 Would create task: Adopt dependency upgrades (dependency-upgrades-$today)
+Would place task first in the queue
 Would add chunk: Upgrade @lewishowles/cli-style from 0.19.0 to 0.20.0
 Would add chunk: Upgrade alias-pkg from 4.17.0 to 4.18.1
 Would add chunk: Upgrade scoped-alias from 1.2.0 to 2.0.0
@@ -227,6 +228,14 @@ NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
 
 # A new task goes after the current next task, then a re-run skips covered chunks.
 printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task", "status": "ready", "position": 1, "release_id": null}], "chunks": [], "next": {"id": "next-task"}}\n' > "$PROGRESS_STATE"
+: > "$PROGRESS_LOG"
+output=$(run_dep_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
+if ! grep -F -q 'Would place task after: Next task' <<< "$output"; then
+	fail 'A dry run did not show the next task it would follow.'
+fi
+if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
+	fail 'A dry run with a next task wrote progress records.'
+fi
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 2 --json' "$PROGRESS_LOG" || grep -F -q 'task move' "$PROGRESS_LOG"; then
 	fail 'The upgrade task was not placed after the next task.'
@@ -283,8 +292,15 @@ JSON
 printf '{"@lewishowles/cli-style": "^0.20.0", "typescript": "~7.0.2"}\n' > "$TEST_ROOT/ncu-partial.json"
 NCU_OUTPUT="$TEST_ROOT/ncu-partial.json"
 : > "$PROGRESS_LOG"
+output=$(run_dep_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
+if ! grep -F -q '@lewishowles/cli-style: skipped because the open upgrade task already has a chunk for this package.' <<< "$output" || ! grep -F -q 'Would extend task: Adopt dependency upgrades' <<< "$output" || ! grep -F -q 'Would add chunk: Upgrade typescript from 6.0.0 to 7.0.2' <<< "$output"; then
+	fail 'A dry run against an open upgrade task did not show skipped and new packages.'
+fi
+if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
+	fail 'A dry run against an open upgrade task wrote progress records.'
+fi
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
-if ! grep -F -q '@lewishowles/cli-style: already covered by the upgrade task.' "$TEST_ROOT/stdout" || ! grep -F -q 'Added chunk: Upgrade typescript from 6.0.0 to 7.0.2' "$TEST_ROOT/stdout"; then
+if ! grep -F -q '@lewishowles/cli-style: skipped because the open upgrade task already has a chunk for this package.' "$TEST_ROOT/stdout" || ! grep -F -q 'Added chunk: Upgrade typescript from 6.0.0 to 7.0.2' "$TEST_ROOT/stdout"; then
 	fail 'An open task did not distinguish covered and new packages.'
 fi
 if grep -E -q 'task add|task move|chunk add.*Upgrade @lewishowles/cli-style' "$PROGRESS_LOG" || [[ $(grep -c 'chunk add' "$PROGRESS_LOG") != 1 ]]; then
@@ -300,7 +316,9 @@ if ! grep -F -q -- '--position 1 --json' "$PROGRESS_LOG"; then
 fi
 
 # A completed upgrade task does not prevent a fresh task at position one.
-printf '{"tasks": [{"id": "done-task", "slug": "dependency-upgrades-2026-12-01", "title": "Adopt dependency upgrades", "status": "done", "position": 1, "release_id": null}], "chunks": [], "next": null}\n' > "$PROGRESS_STATE"
+cat > "$PROGRESS_STATE" <<JSON
+{"tasks": [{"id": "done-task", "slug": "dependency-upgrades-$today", "title": "Adopt dependency upgrades", "status": "done", "position": 1, "release_id": null}], "chunks": [], "next": null}
+JSON
 : > "$PROGRESS_LOG"
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 1 --json' "$PROGRESS_LOG" || grep -F -q 'task move' "$PROGRESS_LOG"; then

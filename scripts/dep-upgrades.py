@@ -187,7 +187,9 @@ def main(argv: list[str] | None = None) -> int:
 			progress_state.existing_chunks,
 			progress_state.all_tasks,
 		)
-		print_plan(plan, args.dry_run)
+		print_plan(
+			plan, args.dry_run, progress_state.next_task, progress_state.all_tasks
+		)
 		if plan.upgrades and not args.dry_run:
 			write_plan(plan, progress_state.next_task, progress_state.all_tasks)
 	except (OSError, ValueError) as error:
@@ -448,18 +450,28 @@ def plan_upgrades(
 	return UpgradePlan(task, slug, uncovered, covered)
 
 
-def print_plan(plan: UpgradePlan, dry_run: bool) -> None:
+def print_plan(
+	plan: UpgradePlan, dry_run: bool, next_task: dict | None, all_tasks: list[dict]
+) -> None:
 	"""Show the skipped packages and the task the command will create or extend.
 
-	A dry run also lists every chunk it would add. A real run leaves chunks to
-	write_plan, which reports each one only after progress has saved it.
+	A dry run also says where a new task would go in the queue and lists every
+	chunk it would add. A real run leaves chunks to write_plan, which reports
+	each one only after progress has saved it.
 
 	Args:
 	    plan: The task and chunks selected for this run.
 	    dry_run: Whether to word each line as Would ... and list the planned chunks.
+	    next_task: The task progress next returned, or None when the queue is empty.
+	    all_tasks: Every task in the project, used to look up the next task's title.
+
+	Raises:
+	    ValueError: The task list does not include the task progress next returned.
 	"""
 	for package in plan.covered_packages:
-		print(f"{package}: already covered by the upgrade task.")
+		print(
+			f"{package}: skipped because the open upgrade task already has a chunk for this package."
+		)
 	if not plan.upgrades:
 		print("Every dependency upgrade is already covered.")
 		return
@@ -468,6 +480,13 @@ def print_plan(plan: UpgradePlan, dry_run: bool) -> None:
 		print(
 			f"{'Would create' if dry_run else 'Creating'} task: {UPGRADE_TASK_TITLE} ({plan.slug})"
 		)
+		if dry_run:
+			if next_task is None:
+				print("Would place task first in the queue")
+			else:
+				# The next task's entry in the task list, which holds its title.
+				matching_task = find_listed_task(next_task, all_tasks)
+				print(f"Would place task after: {matching_task['title']}")
 	else:
 		print(
 			f"{'Would extend' if dry_run else 'Extending'} task: {plan.task['title']}"
@@ -564,11 +583,7 @@ def create_upgrade_task(
 	position = 1
 	if next_task is not None:
 		# The task list contains the position and release missing from progress next.
-		matching_task = next(
-			(item for item in all_tasks if item["id"] == next_task["id"]), None
-		)
-		if matching_task is None:
-			raise ValueError(UNEXPECTED_RESPONSE)
+		matching_task = find_listed_task(next_task, all_tasks)
 		position = matching_task["position"] + 1
 		# Positions count within a release, so the new task joins the next task's release.
 		if matching_task.get("release_id") is not None:
@@ -584,6 +599,31 @@ def create_upgrade_task(
 		) from error
 	validate_task(task, ("id",))
 	return task
+
+
+def find_listed_task(next_task: dict, all_tasks: list[dict]) -> dict:
+	"""Find the task list entry for the task progress next returned.
+
+	progress next gives only the task ID, so the dry run and the real run both
+	read the title, position and release from this entry.
+
+	Args:
+	    next_task: The task progress next returned.
+	    all_tasks: Every task in the project.
+
+	Returns:
+	    The matching task from the task list.
+
+	Raises:
+	    ValueError: The task list does not include the next task.
+	"""
+	# The task list entry with the same ID, or None when progress disagrees with itself.
+	matching_task = next(
+		(item for item in all_tasks if item["id"] == next_task["id"]), None
+	)
+	if matching_task is None:
+		raise ValueError(UNEXPECTED_RESPONSE)
+	return matching_task
 
 
 def new_task_slug(all_tasks: list[dict]) -> str:
