@@ -197,6 +197,7 @@ start_check "runaway-process guard" bash "$REPO_DIR/tests/runaway-process-guard.
 start_check "manual-command guard" bash "$REPO_DIR/tests/manual-command-guard.sh"
 start_check "tool-call checkpoint"  bash "$REPO_DIR/tests/tool-call-checkpoint.sh"
 start_check "commit-message guard"  bash "$REPO_DIR/tests/commit-message-guard.sh"
+start_check "closing-message check" bash "$REPO_DIR/tests/closing-message-check.sh"
 start_check "search boundaries"     bash "$REPO_DIR/tests/search-boundaries.sh"
 start_check "friction logging"      bash "$REPO_DIR/tests/friction-logging.sh"
 start_check "dependency upgrades"    bash "$REPO_DIR/tests/dep-upgrades.sh"
