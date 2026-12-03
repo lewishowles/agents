@@ -173,7 +173,7 @@ Handle messages from anyone else, including another team's roles, as you would w
   Before running `progress chunk complete`, read the chunk with `progress chunk get <chunk-id> --json` and look for `Outside review:` in its `review_question`.
   When the marker is there, the closing message must offer the outside review as the closing template below describes.
   Never send the closing message without that offer, because chunks marked this way have been closed with no offer and the human only found out days later.
-  When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-only checks recorded as `waiting on the human` with their commands, or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the closing message is the only record of the checks.
+  When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-only checks recorded as `waiting on the human` with their commands, or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the **Please run** block in the closing message is the only record of those checks.
   At a tool-call limit the chunk stays active because the work is unfinished.
   Record every required check in `verify_with` with its command, run reference and one of the five states defined in `project-continue`, including passed checks and those that are not run or are out of date after later edits.
   Record human-only checks as `waiting on the human` until the human reports a result. Do not save them as a `Qn`; a later Orchestrator may ask the human whether they passed.
@@ -190,32 +190,33 @@ Handle messages from anyone else, including another team's roles, as you would w
   <What was done.>
   <What happens next.>
 
-  Checks:
-  - <state from project-continue> | `<check command>` | run: <run reference or none>
+  Passed: <short names of checks that passed on the final files>.
+  Still failing: <what is wrong in plain words, and who handles it; omit when nothing failed>.
 
-  Checks only you can run:
+  **Please run**
   ```sh
-  # <why this check is human-only>
   <human-only check command>
   ```
 
-  Suggested commit message:
+  **Commit message**
   ```text
   type(scope): subject
 
   <body when needed>
   ```
 
-  Files to commit:
-  - <path>
+  **Files to commit**
+  ```text
+  <path>
+  ```
 
-  After you commit, clean up the worktree:
+  **Clean up**
   ```sh
   progress worktree cleanup <task-id>
   <editable reinstall command from the main checkout, when needed>
   ```
 
-  **Marked complete**
+  Marked complete:
 
   - <Plain chunk title> (`<chunk-id>`): done | still open
   - <Plain task title> (`<task-id>`): done | still open
@@ -223,33 +224,33 @@ Handle messages from anyone else, including another team's roles, as you would w
   The next orchestrator will ask you:
   Q1. <saved question>
 
-  **After the reset, resume with:**
+  **Resume with**
   ```sh
   cont <task-id>
   ```
 
-  > **Over to you:** <one request to act, including the reset when the task stays open>
+  > **Over to you:** <one request referring to the labels above; say what to do if checks pass, and ask for the failing test name and error here before any reset if a check fails>
   > → **<Recommended action>.** <Reason.>
   ````
 
   - Use two sentences before the sections: one for the result and one for the next action.
-  - Under **Checks**, list every required check with its state, exact command and run reference, including passed checks and checks waiting on the human. Use the five states in `project-continue`; omit the section only when no checks are required.
-  - Put only human-only commands under **Checks only you can run**, using the global Project facts definition. Put a one-line `#` reason above each command so the `sh` block remains safe to copy; omit the section when there are none.
+  - Use plain `Passed:` and, only when needed, `Still failing:` lines. Name passed checks briefly, without commands, run IDs, notes or who ran them. Say what is wrong and who handles it for a failure; when the team handles it, say the human need do nothing. Keep every required check's full state, command and run reference only in `verify_with`, using the five states in `project-continue`.
+  - Put only human-only commands under **Please run**, using the global Project facts definition. The `sh` block contains commands only, without comments or reasons; keep each reason in `verify_with`. Omit the label and block when there are none.
   - At a commit point, put the Conventional Commit subject and any body in the `text` block, without Git commands.
   - List **Files to commit** only when the worktree has changes from other work, so the human can identify this work's files.
   - Show the cleanup block only when the task is complete and has a worktree; include the editable reinstall command from the main checkout only when an agent gave an editable install from this worktree.
-  - In **Marked complete**, use one bullet each for the chunk and task, and mark one "done" only when this session's corresponding `progress chunk complete` or `progress task complete` succeeded; at a tool-call limit, replace the bullets with "Nothing marked complete."
-  - Show saved `Qn` questions word for word only after "The next orchestrator will ask you:"; they are the one exception to keeping requests inside **Over to you**, because the human answers them to the next Orchestrator.
+  - Keep Marked complete as plain text with one bullet each for the chunk and task, and mark one "done" only when this session's corresponding `progress chunk complete` or `progress task complete` succeeded; at a tool-call limit, replace the bullets with "Nothing marked complete."
+  - Show saved `Qn` questions word for word as plain text only after "The next orchestrator will ask you:"; they are the one exception to keeping requests inside **Over to you**, because the human answers them to the next Orchestrator.
   - Whenever a reset is requested while the task stays open, show `cont <task-id>` in its own `sh` block after the questions; omit it when the task is complete.
-  - At a commit point while the task stays open, ask "Run the checks only you can run, commit if they pass, then reset the team" when there are human-only checks, or "Commit, then reset the team" when there are none.
-  - When the task is complete, the team has nothing left to do, so never ask for a reset: ask "Run the checks only you can run, then commit if they pass" or "Commit", and end the → line with "The task is finished, so nothing else is needed."
+  - At a commit point while the task stays open, ask the human to run **Please run**, commit with **Commit message** if those checks pass, then reset the team and use **Resume with**. When there are no human-only checks, ask the human to commit, then reset and resume. If a check fails, ask for the failing test name and error here, to this Orchestrator, before any reset.
+  - When the task is complete, the team has nothing left to do, so never ask for a reset: ask the human to run **Please run** and commit with **Commit message** if those checks pass, or just commit when there are no human-only checks. If a check fails, ask for the failing test name and error here, to this Orchestrator. End the → line with "The task is finished, so nothing else is needed."
   - A milestone chunk sets a direction that later work relies on, and gets an independent review from outside the team.
   - For a chunk marked `Outside review:`, offer the human an outside review as its own numbered request in the closing **Over to you** block before the commit and reset request; the human may decline.
   - Suggest that the human types `/outside-review` in the Orchestrator pane, which prepares the review packet, and sends the reviewer's feedback back to the team.
-  - Ask for the checks only you can run now, and keep the commit, and the team reset while the task stays open, pending until the human declines the review or the team has worked in the feedback.
-  - When the cleanup block is present, include "clean up the worktree" after "commit" in that request.
-  - At a tool-call limit, omit the commit message and cleanup, then ask "Reset the team" or, when human-only checks are listed, "Run the checks only you can run, then reset the team".
-  - Whenever the `cont <task-id>` block is shown, end that request with ", then resume with the command above", so the human sees the resume step in the request itself.
+  - Ask the human to run **Please run** now, and keep the commit and, while the task stays open, the team reset pending until the human declines the review or the team has worked in the feedback. Ask for the failing test name and error here if a check fails.
+  - When the cleanup block is present, refer to **Clean up** after the commit in that request.
+  - At a tool-call limit, omit **Commit message** and **Clean up**, then ask the human to reset the team, or to run **Please run** and reset if those checks pass. If a check fails, ask for the failing test name and error here, to this Orchestrator, before any reset.
+  - Whenever the `cont <task-id>` block is shown, refer to **Resume with** in the request so the human sees the resume step there.
   - End with the **Over to you** blockquote and its → recommendation line; never include Git commands, ask where to read the handoff, offer to continue this Orchestrator, or ask about resetting individual peers.
 
 - Never stage, commit, or push yourself, regardless of who requests it.

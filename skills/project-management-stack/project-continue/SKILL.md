@@ -124,7 +124,7 @@ Finishing work includes completing the progress CLI records and settling the han
 
 Make one Edit/Write call covering every section below, not a separate call per bullet.
 
-Record every required check in closing messages and `verify_with` with its exact command, one state, and a run reference (`none` when it has not run). The five states are:
+Record every required check in `verify_with` with its exact command, one state, and a run reference (`none` when it has not run). The five states are:
 
 - `passed on the final files`: the check passed after the last relevant edit; include the passing run reference, or `reported by the human` when the human reports that a human-only check passed
 - `failed`: the latest run failed; include its run reference, or `reported by the human` when the human reports a human-only check failed
@@ -153,22 +153,20 @@ The progress decision and discovery records are not a permanent log. Remove an e
 
 When an HCOM Orchestrator closes mid-task, use `progress context set --task <task-id>` only if a fresh session needs facts that the selected task and chunk records, the recorded discoveries and decisions, and the worktree cannot supply. Otherwise clear that task's handoff with `progress context set --task <task-id>` and no fields. Supply all six fields when setting it: `--current-goal`, `--previous-step`, `--next-step`, `--standing-context`, `--verify-with`, and `--stop-marker`; omitted fields are cleared. Keep each field to restart-critical facts, including the required check records in `verify_with`. Omit implementation and changed-path inventories; repeated task contracts; recoverability or reset advice; and all current-team details, including agent names, roles, models, assignments, status, and availability. Do not imply that `progress context set` retrieves the fields. If unfinished work has no task at a tool-call limit or commit point, create a task for the remaining work, place it using the discovered-work rule in `project-plan-task`, and save the handoff there. Before writing a handoff, read the existing handoff with `progress context get --json` for project-level context or `progress context get --task <task-id> --json` for task context; never replace one that belongs to other work. At the Orchestrator's own tool-call limit or a commit point, use the stopping-point rule in `teams/hcom/roles/orchestrator.md` for the handoff, chunk status, and human response.
 
-After settling the handoff, do not print or paraphrase its fields, except for the saved questions required by the HCOM Orchestrator stopping-point rule. Outside an HCOM Orchestrator stopping point, present:
+After settling the handoff, do not print or paraphrase its fields, except for the saved questions required by the HCOM Orchestrator stopping-point rule. Outside an HCOM Orchestrator stopping point, present in this order, omitting what does not apply:
 
-1. **What changed** — 1–3 sentences: what was done and what was verified, or skipped and why
-2. **Checks** — one line per required check: <state> | `<exact command>` | run: <run reference or none>, using the five states above
-3. **Suggested commit message** — the scoped Conventional Commit message in its own fenced `text` block, per global-rules
-4. **Worktree cleanup** — only when the task is complete and has a worktree: the line "After you commit, clean up the worktree:" and an `sh` block with `progress worktree cleanup <task-id>`. Add the editable reinstall command from the main checkout only when this session gave an editable install from the worktree.
-5. **Marked complete** — one bullet each for the chunk and the task, in the layout below. Mark one "done" only when this session's `progress chunk complete` or `progress task complete` for it succeeded. When the task was finished in one pass with no chunks, list only the task.
+1. Two plain sentences: the result, then the next action.
+2. Plain status lines: `Passed: <short check names>.` without commands, run references, notes or who ran them; and, only when a check failed, `Still failing: <what is wrong in plain words, and who handles it>.` If the team handles the failure, say the human need do nothing. When a handoff is saved, keep the full check records in `verify_with`, never in the message.
+3. Fixed bold labels, each alone and followed directly by its code block: **Please run** with an `sh` block of human-only commands, without comments or reasons; **Commit message** with the scoped Conventional Commit message in a `text` block; **Files to commit** with a `text` block when other work is also in the worktree; **Clean up** with an `sh` block only when the task is complete and has a worktree; and **Resume with** with an `sh` block containing `cont <task-id>` only when a reset is needed while the task stays open. When a handoff is saved, keep human-only check reasons in `verify_with`, never in the message. The cleanup block contains `progress worktree cleanup <task-id>` and includes the editable reinstall command from the main checkout only when this session gave an editable install from the worktree.
+4. Marked complete as plain text with one bullet each for the chunk and task, in the layout below. Mark one "done" only when this session's `progress chunk complete` or `progress task complete` for it succeeded. When the task was finished in one pass with no chunks, list only the task. Keep any saved `Qn` questions as plain text.
+5. An **Over to you** request referring to the labels by name. Say what to do if human-only checks pass, including the commit and cleanup when applicable. If one fails, ask the human to paste the failing test name and its error here before any reset.
 
 ```markdown
-**Marked complete**
+Marked complete:
 
 - <Plain chunk title> (`<chunk-id>`): done | still open
 - <Plain task title> (`<task-id>`): done | still open
 ```
-
-When the cleanup block is present, end with an **Over to you** request to commit, then clean up the worktree.
 
 Then stop. Do not add a next-step section, restate the next chunk or task contract, or ask the user to confirm before continuing. The chunk record is already complete (or stays active for an HCOM Orchestrator at its own tool-call limit), and a fresh session resumes from the selected task's records.
 
