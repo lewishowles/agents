@@ -10,15 +10,13 @@ Add new work to an existing project plan managed by the `progress` CLI. Decide w
 
 ## Progress CLI
 
-The CLI has these top-level nouns:
+The main top-level nouns are:
 
 - `next`
-- `current`
 - `project`
 - `release`
 - `task`
 - `chunk`
-- `ready`
 - `discovery`
 - `decision`
 - `context`
@@ -174,4 +172,4 @@ When discovered work needs a separate task, place it relative to the current tas
 
 Do not keep known chunks only in chat or handoff text. Later chunks may stay concise until work starts, but each record must name its reviewable outcome and order. Add a chunk later only when its boundary was genuinely unknown earlier.
 
-Start a task when implementation begins. Block it when an external blocker or unresolved decision makes it unsafe to continue, and unblock it only when that condition is resolved. When an unresolved decision affects only some chunks, record the open question and its recommended default in those chunks' descriptions and leave the rest workable; block the whole task only when the answer could change work across all of it. Complete each chunk as you present its finished, verified work. Complete the task after the final chunk, when no pending or active chunks remain. Never infer status from Git state.
+Start a task when implementation begins. Block it when an external blocker or unresolved decision makes it unsafe to continue, and unblock it only when that condition is resolved. When an unresolved decision affects only some chunks, record the open question and its recommended default in those chunks' descriptions and leave the rest workable; block the whole task only when the answer could change work across all of it. For agreed work that is not due yet, offer to park the task with `progress task park <id> --json`. Parking means nothing is wrong with the work; blocking means it is unsafe to continue until something is resolved. Do not record a reason or due date for parking, or raise parked tasks unprompted. The human decides when to bring the work back with `progress task unpark <id>`. Complete each chunk as you present its finished, verified work. Complete the task after the final chunk, when no pending or active chunks remain. Never infer status from Git state.
