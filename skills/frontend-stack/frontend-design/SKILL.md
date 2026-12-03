@@ -115,6 +115,7 @@ Motion should reinforce meaning, not demonstrate capability.
 - Give frequent interactions, such as hovers and typing, instant or very small feedback rather than a custom animation
 - Keep a visible static cue for every state that uses motion, such as a checkmark, a changed label, or a visible border, so the state remains understandable without animation
 - Always provide `prefers-reduced-motion` fallbacks: remove or replace animations, don't just slow them
+- Keep the browser's own scrolling. Don't add a smooth-scrolling or scroll-hijacking library, such as Lenis: its custom easing and inertia feel wrong to many people and often break scrolling by keyboard and assistive technology
 
 ## Layout and composition
 
