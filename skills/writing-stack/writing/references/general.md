@@ -89,6 +89,10 @@ Use this as a final pass when prose sounds generated or over-shaped:
 - **Vague significance** — replace "important", "significant", "crucial", or "meaningful" with the specific effect or risk
 - **False agency** — avoid abstract nouns doing human work unless the product voice needs it. Name the actor when responsibility matters
 - **Punch-line endings** — vary paragraph endings. Don't make every section finish with a quotable final sentence
+- **Reflexive threes** — look for lists of adjectives, examples, or benefits that come in threes by habit. Keep only the items the point needs, however many that is
+- **Stacked hedging** — cut "might", "could potentially", "arguably", and "in some cases" when nothing is actually uncertain. Hedge once, at the claim where the doubt is real
+- **Upbeat sign-offs** — cut closing lines such as "Hope this helps!" or "Happy coding!" that add no information. End on the last useful point
+- **Mechanical bold** — avoid bolding a phrase in every sentence or breaking connected reasoning into bold-label bullets. Bold only the few terms a skimming reader must not miss, and keep an argument in paragraphs
 
 Treat each item above as a search aid, not a ban. Before changing a flagged construction, test whether it earns its place:
 
@@ -147,7 +151,7 @@ For real before-and-after corrections from this repository, grouped by the shape
 
 ## Attribution
 
-The "AI prose tells" checklist adapts ideas from Hardik Pandya's `stop-slop` skill, MIT licensed.
+The "AI prose tells" checklist adapts ideas from Hardik Pandya's `stop-slop` skill, MIT licensed. The reflexive threes, stacked hedging, upbeat sign-off, and mechanical bold entries adapt ideas from samber's `humanizer-en-asd-ste100` skill in `cc-skills`, MIT licensed.
 
 The source-fidelity guidance adapts ideas from Benjamin Stelzer's `scoville-scribe-anti-ai-slop` skill, MIT licensed.
 
