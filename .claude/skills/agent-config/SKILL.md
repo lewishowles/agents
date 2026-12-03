@@ -87,6 +87,16 @@ Each skill folder is copied and installed directly; no repository build step is 
 - No wholesale copying from external sources — reword and remove irrelevant content
 - Attribution: if adapted from an external skill, note source and licence at bottom
 
+### Reference files
+
+Use these rules when deciding whether to split a skill into reference files and how to point to them:
+
+- Keep one `SKILL.md` until the guidance has a real branch, such as a separate path per framework or per job
+- Point to each file with one sentence that names a condition the agent can see, such as a file type, a command, or the user's request; the pointer says when to read the file, not what it contains
+- Keep rare guidance that is costly to miss in `SKILL.md`, because an optional file may never be opened
+- Avoid files split only by topic, and `Examples` or `Tips` files, when nothing tells the agent when to read them
+- Put checks and transforms that always work the same way in a script rather than in prose
+
 ## Hook conventions
 
 - Source: `src/hooks/claude/<name>/hook.json` + `src/hooks/claude/<name>/<name>.sh`
@@ -144,7 +154,7 @@ Then design it:
 1. Write the contract as one sentence: what an agent reliably does differently after loading it. Define a trigger specific enough to avoid misfires and add at least one do-not-use-when exclusion.
 2. Use ordered checklists for workflows and bullets for independent constraints. Reserve broad trigger phrases for router skills so technique skills do not compete with them.
 3. Add a path-scoped Claude rule under `src/adapters/claude/rules/` (with `paths:` front matter pointing to the skill, copied in `scripts/sync.sh` and checked in `scripts/validate/check-hook-sync.sh`, as for `code-style.md`) only when the skill must apply to every file of a type.
-4. Keep the procedure in `SKILL.md`. Add `references/`, `examples/` or `scripts/` only when they earn their cost; a script tests a concrete mechanical contract and has `--selftest` when it has meaningful internal behaviour. Move repeated mechanical work (dispatching agents, adjudicating results) into a helper, hook, or validation, and keep model calls for judgement.
+4. Keep the procedure in `SKILL.md`. Add `references/`, `examples/` or `scripts/` only when they earn their cost (see [Reference files](#reference-files)); a script tests a concrete mechanical contract and has `--selftest` when it has meaningful internal behaviour. Move repeated mechanical work (dispatching agents, adjudicating results) into a helper, hook, or validation, and keep model calls for judgement.
 5. For conduct-style skills, consider stating the failure prevented, the evidence that triggers it, the decision, the action, and the recovery when evidence is missing.
 
 After writing or materially changing a skill, check without re-reading it:
@@ -183,4 +193,4 @@ Before manual inspection, use `agent-run list --json` to find registered checks,
 
 ## Attribution
 
-The trigger-competition and honesty-check guidance adapts ideas from `danium/lateral-thinking`, MIT licensed. The failure, evidence, decision, action, and recovery lens adapts the behaviour-spec structure from `braintrustdata/agentbehavior` (agentbehavior.dev), Apache 2.0 licensed.
+The trigger-competition and honesty-check guidance adapts ideas from `danium/lateral-thinking`, MIT licensed. The failure, evidence, decision, action, and recovery lens adapts the behaviour-spec structure from `braintrustdata/agentbehavior` (agentbehavior.dev), Apache 2.0 licensed. The reference-file rules adapt ideas from the `skill-progressive-disclosure-design` skill in `samber/cc-skills`, MIT licensed.
