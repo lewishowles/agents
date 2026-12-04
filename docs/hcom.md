@@ -11,7 +11,7 @@ HCOM lets agents on this machine send messages to each other. A team divides the
 
 ## Start a team
 
-If you use the `cont` launcher from the Configuration/zsh repository, run `cont` from the project directory to resume the in-progress task from its saved handoff or start the next ready task. Run `cont <task-id>` to choose a task. The launcher starts the four roles in labelled Rex panes, with the orchestrator and implementer above the reviewer and scout. The team works in a separate task checkout under `~/.agents/worktrees/`, where its changes appear.
+If you use the `cont` launcher from the Configuration/zsh repository, run `cont` from the project directory to resume the in-progress task from its saved handoff or start the next ready task. Run `cont <task-id>` to choose a task, including a parked task. If you name a parked task, the launcher unparks it first. If the task is then waiting or needs a decision, the team doesn't start and the task stays unparked. The launcher starts the four roles in labelled Rex panes, with the orchestrator and implementer above the reviewer and scout. The team works in a separate task checkout under `~/.agents/worktrees/`, where its changes appear.
 
 The launcher and its pane layout live outside this repository. If you don't use it, start each role in its own terminal, read the [role cards](../teams/hcom/roles/), and use `hcom --help` for the available commands.
 
