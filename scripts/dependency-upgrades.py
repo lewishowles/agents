@@ -524,7 +524,7 @@ def write_plan(
 		# The package name shows its published name only for an alias.
 		package_name = display_name(upgrade)
 		# The description tells the agent which published package and releases to review.
-		description = f"Load the dependency-upgrade skill. Bump {package_name} from {upgrade.from_version} to {upgrade.to_version} yourself, then investigate every release in that range and adopt each worthwhile change."
+		description = f"Load the dependency-upgrades skill. Bump {package_name} from {upgrade.from_version} to {upgrade.to_version} yourself, then investigate every release in that range and adopt each worthwhile change."
 		# The review question checks the full supplied version range.
 		review_question = f"Were all worthwhile changes in {upgrade.real_package} from {upgrade.from_version} to {upgrade.to_version} adopted?"
 		try:

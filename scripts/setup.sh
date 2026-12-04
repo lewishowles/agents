@@ -86,10 +86,10 @@ main() {
 	mkdir -p "$HOME/.local/bin"
 	managed_links shared trash link_path
 	cli_group_end
-	if [ -n "$dep_upgrades_bin_dir" ]; then
+	if [ -n "$dependency_upgrades_bin_dir" ]; then
 		cli_group_begin "Dependency upgrades"
-		mkdir -p "$dep_upgrades_bin_dir"
-		link_path "$REPO_DIR/scripts/dep-upgrades.py" "$dep_upgrades_bin_dir/dep-upgrades" "dep-upgrades"
+		mkdir -p "$dependency_upgrades_bin_dir"
+		link_path "$REPO_DIR/scripts/dependency-upgrades.py" "$dependency_upgrades_bin_dir/dependency-upgrades" "dependency-upgrades"
 		cli_group_end
 	fi
 
@@ -108,7 +108,7 @@ report_skipped_helper_commands() {
 	local command_name
 	cli_section "Optional helper tools"
 	for command_name in "${skipped_helper_commands[@]}"; do
-		if [ "$command_name" = dep-upgrades ]; then
+		if [ "$command_name" = dependency-upgrades ]; then
 			cli_status skipped "$command_name" "not linked; install uv or check that uv tool dir --bin works, then run setup again"
 		else
 			cli_status skipped "$command_name" "not installed; install uv and the agent-tools repo, then run setup again"

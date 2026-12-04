@@ -1,10 +1,10 @@
 ---
-name: dependency-upgrade
+name: dependency-upgrades
 description: >
   Use this skill when a project task names a package, its current version and its target version, and asks you to upgrade it and adopt worthwhile changes across those releases. For supported @lewishowles packages, use library-releases to research releases and project usage, then return here to adopt and verify changes. Do not use for a version survey without an approved upgrade or for patch-only maintenance without adoption work.
 ---
 
-# Dependency upgrade
+# Dependency upgrades
 
 Upgrade one package from a named version to a named version, then adopt the changes that improve this project. For a supported `@lewishowles` package, use the library-releases skill's **Survey and adopt updates** guide only to gather releases and search project usage. Stop its audit at this chunk's to-version, then return here to adopt, verify and report the upgrade.
 

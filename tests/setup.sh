@@ -782,8 +782,8 @@ test_nothing_to_change_exits_cleanly() {
 	# The home state after the first setup run.
 	local before
 	run_setup_target "$home_dir" "" --both > /dev/null
-	assert_link "$home_dir/.local/bin/dep-upgrades"
-	assert_equals "$(readlink "$home_dir/.local/bin/dep-upgrades")" "$REPO_DIR/scripts/dep-upgrades.py"
+	assert_link "$home_dir/.local/bin/dependency-upgrades"
+	assert_equals "$(readlink "$home_dir/.local/bin/dependency-upgrades")" "$REPO_DIR/scripts/dependency-upgrades.py"
 	before=$(snapshot_test_directory "$home_dir")
 	if ! run_setup_target "$home_dir" "" --both > "$output"; then
 		cat "$output"
@@ -794,27 +794,27 @@ test_nothing_to_change_exits_cleanly() {
 }
 
 # A missing or wrong dependency upgrade link is planned, reported and repaired.
-test_dep_upgrades_link_is_repaired() {
+test_dependency_upgrades_link_is_repaired() {
 	# The isolated home and command link used by this case.
-	local home_dir="$TEST_ROOT/dep-upgrades-link" link="$TEST_ROOT/dep-upgrades-link/.local/bin/dep-upgrades"
+	local home_dir="$TEST_ROOT/dependency-upgrades-link" link="$TEST_ROOT/dependency-upgrades-link/.local/bin/dependency-upgrades"
 	# Captured setup and doctor output.
-	local setup_output="$TEST_ROOT/dep-upgrades-setup.txt" doctor_output="$TEST_ROOT/dep-upgrades-doctor.txt"
+	local setup_output="$TEST_ROOT/dependency-upgrades-setup.txt" doctor_output="$TEST_ROOT/dependency-upgrades-doctor.txt"
 	# The test-only command path used by doctor.
 	local command_path="$TEST_ROOT/bin:$SETUP_TEST_SYSTEM_PATH"
 
 	run_setup "$home_dir" > "$setup_output"
 	assert_link "$link"
-	assert_equals "$(readlink "$link")" "$REPO_DIR/scripts/dep-upgrades.py"
+	assert_equals "$(readlink "$link")" "$REPO_DIR/scripts/dependency-upgrades.py"
 
 	trash "$link"
 	if HOME="$home_dir" PATH="$command_path" CLI_STYLE_BIN="$TEST_ROOT/bin/cli-style" \
 		SETUP_TEST_ADAPTER="$TEST_ROOT/bin/cli-style-adapter.sh" \
 		/bin/bash "$REPO_DIR/scripts/doctor.sh" > "$doctor_output" 2>&1; then
-		fail 'Doctor accepted a missing dep-upgrades link'
+		fail 'Doctor accepted a missing dependency-upgrades link'
 	fi
-	if ! grep -Fq 'Link ~/.local/bin/dep-upgrades to' "$doctor_output"; then
+	if ! grep -Fq 'Link ~/.local/bin/dependency-upgrades to' "$doctor_output"; then
 		cat "$doctor_output"
-		fail 'Doctor did not report the missing dep-upgrades link'
+		fail 'Doctor did not report the missing dependency-upgrades link'
 	fi
 
 	run_setup "$home_dir" > "$setup_output"
@@ -823,15 +823,15 @@ test_dep_upgrades_link_is_repaired() {
 	if HOME="$home_dir" PATH="$command_path" CLI_STYLE_BIN="$TEST_ROOT/bin/cli-style" \
 		SETUP_TEST_ADAPTER="$TEST_ROOT/bin/cli-style-adapter.sh" \
 		/bin/bash "$REPO_DIR/scripts/doctor.sh" > "$doctor_output" 2>&1; then
-		fail 'Doctor accepted a wrong dep-upgrades link'
+		fail 'Doctor accepted a wrong dependency-upgrades link'
 	fi
-	if ! grep -Fq 'Link ~/.local/bin/dep-upgrades to' "$doctor_output"; then
+	if ! grep -Fq 'Link ~/.local/bin/dependency-upgrades to' "$doctor_output"; then
 		cat "$doctor_output"
-		fail 'Doctor did not report the wrong dep-upgrades link'
+		fail 'Doctor did not report the wrong dependency-upgrades link'
 	fi
 
 	run_setup "$home_dir" > "$setup_output"
-	assert_equals "$(readlink "$link")" "$REPO_DIR/scripts/dep-upgrades.py"
+	assert_equals "$(readlink "$link")" "$REPO_DIR/scripts/dependency-upgrades.py"
 }
 
 # Setup succeeds without cli-style and never calls a package manager for it.
@@ -1672,7 +1672,7 @@ run_setup_cases() {
 	local -a cases=(
 		test_trash_wrapper_links_once_for_each_mode
 		test_nothing_to_change_exits_cleanly
-		test_dep_upgrades_link_is_repaired
+		test_dependency_upgrades_link_is_repaired
 		test_personal_skill_exclusions
 		test_skill_choice_options_apply
 		test_skill_choices_keep_symlink

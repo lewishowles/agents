@@ -200,7 +200,7 @@ start_check "commit-message guard"  bash "$REPO_DIR/tests/commit-message-guard.s
 start_check "closing-message check" bash "$REPO_DIR/tests/closing-message-check.sh"
 start_check "search boundaries"     bash "$REPO_DIR/tests/search-boundaries.sh"
 start_check "friction logging"      bash "$REPO_DIR/tests/friction-logging.sh"
-start_check "dependency upgrades"    bash "$REPO_DIR/tests/dep-upgrades.sh"
+start_check "dependency upgrades"    bash "$REPO_DIR/tests/dependency-upgrades.sh"
 start_check "dead path refs"        doc-paths --project-dir "$REPO_DIR"
 start_check "staleness"             python3 "$REPO_DIR/scripts/validate/check-staleness.py"
 start_check "staleness regression"  python3 "$REPO_DIR/tests/check-staleness.py"

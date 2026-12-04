@@ -20,11 +20,11 @@ trap cleanup EXIT
 #
 # @param  {string}  project_dir
 #     The project directory to inspect.
-run_dep_upgrades() {
+run_dependency_upgrades() {
 	# The project directory to inspect.
 	local project_dir="$1"
 	shift
-	(cd "$project_dir" && PATH="$TEST_PATH" python3 "$REPO_DIR/scripts/dep-upgrades.py" "$@")
+	(cd "$project_dir" && PATH="$TEST_PATH" python3 "$REPO_DIR/scripts/dependency-upgrades.py" "$@")
 }
 
 mkdir -p "$TEST_ROOT/bin" "$TEST_ROOT/project"
@@ -176,7 +176,7 @@ cp "$NCU_OUTPUT" "$TEST_ROOT/ncu-full.json"
 cp "$TEST_ROOT/project/package.json" "$TEST_ROOT/package-original.json"
 
 # The command output from the scratch project.
-output=$(run_dep_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
+output=$(run_dependency_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
 today=$(date +%F)
 cat > "$TEST_ROOT/expected" <<TEXT
 changed-alias: skipped, can't compare (npm:lodash@^4.17.0 to npm:lodash-es@^4.18.0)
@@ -208,7 +208,7 @@ fi
 
 # Empty upgrade output explains that there is nothing to queue.
 printf '{}\n' > "$NCU_OUTPUT"
-output=$(run_dep_upgrades "$TEST_ROOT/project" 2> "$TEST_ROOT/stderr")
+output=$(run_dependency_upgrades "$TEST_ROOT/project" 2> "$TEST_ROOT/stderr")
 if [[ "$output" != 'No dependency upgrades need a task.' || -s "$TEST_ROOT/stderr" ]]; then
 	fail 'An empty upgrade list did not explain that there is nothing to do.'
 fi
@@ -219,7 +219,7 @@ fi
 # Successful ncu output must still be a JSON upgrade list.
 printf 'not JSON\n' > "$TEST_ROOT/ncu-text"
 NCU_OUTPUT="$TEST_ROOT/ncu-text"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'Non-JSON ncu output succeeded.'
 fi
 if ! grep -F -q 'ncu returned an unexpected upgrade list.' "$TEST_ROOT/stderr"; then
@@ -230,14 +230,14 @@ NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
 # A new task goes after the current next task, then a re-run skips covered chunks.
 printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task", "status": "ready", "position": 1, "release_id": null}], "chunks": [], "next": {"id": "next-task"}}\n' > "$PROGRESS_STATE"
 : > "$PROGRESS_LOG"
-output=$(run_dep_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
+output=$(run_dependency_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
 if ! grep -F -q 'Would place task after: Next task' <<< "$output"; then
 	fail 'A dry run did not show the next task it would follow.'
 fi
 if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
 	fail 'A dry run with a next task wrote progress records.'
 fi
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 # A new task's ID is printed after its title and before its chunks.
 cat > "$TEST_ROOT/expected" <<TEXT
 changed-alias: skipped, can't compare (npm:lodash@^4.17.0 to npm:lodash-es@^4.18.0)
@@ -266,7 +266,7 @@ fi
 if ! grep -F -q -- '--file package.json' "$PROGRESS_LOG"; then
 	fail 'The upgrade task did not name package.json.'
 fi
-if ! grep -F -q 'Load the dependency-upgrade skill.' "$PROGRESS_LOG"; then
+if ! grep -F -q 'Load the dependency-upgrades skill.' "$PROGRESS_LOG"; then
 	fail 'The chunk did not name the upgrade skill.'
 fi
 if ! grep -F -q 'Bump typescript from 6.0.0 to 7.0.2' "$PROGRESS_LOG"; then
@@ -278,7 +278,7 @@ fi
 if ! grep -F -q 'Upgrade scoped-alias from 1.2.0 to 2.0.0' "$PROGRESS_LOG" || ! grep -F -q 'Bump scoped-alias (@scope/real) from 1.2.0 to 2.0.0' "$PROGRESS_LOG"; then
 	fail 'A scoped npm alias lost its versions or real package name.'
 fi
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q 'Every dependency upgrade is already covered.' "$TEST_ROOT/stdout"; then
 	fail 'A re-run did not skip covered packages.'
 fi
@@ -291,7 +291,7 @@ printf '{"tasks": [{"id": "next-task", "slug": "next-task", "title": "Next task"
 PROGRESS_FAIL_ADD=1
 export PROGRESS_FAIL_ADD
 : > "$PROGRESS_LOG"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A failed task placement succeeded.'
 else
 	exit_code=$?
@@ -303,7 +303,7 @@ fi
 if grep -F -q 'chunk add' "$PROGRESS_LOG"; then
 	fail 'A failed task placement added chunks.'
 fi
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 2 --json' "$PROGRESS_LOG"; then
 	fail 'A rerun did not place the task after the next task.'
 fi
@@ -315,14 +315,14 @@ JSON
 printf '{"@lewishowles/cli-style": "^0.20.0", "typescript": "~7.0.2"}\n' > "$TEST_ROOT/ncu-partial.json"
 NCU_OUTPUT="$TEST_ROOT/ncu-partial.json"
 : > "$PROGRESS_LOG"
-output=$(run_dep_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
+output=$(run_dependency_upgrades "$TEST_ROOT/project" --dry-run 2> "$TEST_ROOT/stderr")
 if ! grep -F -q '@lewishowles/cli-style: skipped because the open upgrade task already has a chunk for this package.' <<< "$output" || ! grep -F -q 'Would extend task: Adopt dependency upgrades' <<< "$output" || ! grep -F -q 'Would add chunk: Upgrade typescript from 6.0.0 to 7.0.2' <<< "$output"; then
 	fail 'A dry run against an open upgrade task did not show skipped and new packages.'
 fi
 if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
 	fail 'A dry run against an open upgrade task wrote progress records.'
 fi
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q '@lewishowles/cli-style: skipped because the open upgrade task already has a chunk for this package.' "$TEST_ROOT/stdout" || ! grep -F -q 'Added chunk: Upgrade typescript from 6.0.0 to 7.0.2' "$TEST_ROOT/stdout"; then
 	fail 'An open task did not distinguish covered and new packages.'
 fi
@@ -333,7 +333,7 @@ NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
 
 # An empty queue gives the new task position one without a move.
 printf '{"tasks": [], "chunks": [], "next": null}\n' > "$PROGRESS_STATE"
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 1 --json' "$PROGRESS_LOG"; then
 	fail 'An empty queue did not put the new task first.'
 fi
@@ -343,7 +343,7 @@ cat > "$PROGRESS_STATE" <<JSON
 {"tasks": [{"id": "done-task", "slug": "dependency-upgrades-$today", "title": "Adopt dependency upgrades", "status": "done", "position": 1, "release_id": null}], "chunks": [], "next": null}
 JSON
 : > "$PROGRESS_LOG"
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--position 1 --json' "$PROGRESS_LOG" || grep -F -q 'task move' "$PROGRESS_LOG"; then
 	fail 'A completed upgrade task prevented a new task at the top of the queue.'
 fi
@@ -359,7 +359,7 @@ PROGRESS_FAIL_CHUNK_TITLE='Upgrade typescript from 6.0.0 to 7.0.2'
 PROGRESS_FAIL_CHUNK_MARKER="$TEST_ROOT/chunk-failed-once"
 export PROGRESS_FAIL_CHUNK_TITLE PROGRESS_FAIL_CHUNK_MARKER
 : > "$PROGRESS_LOG"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A failed chunk write succeeded.'
 else
 	exit_code=$?
@@ -370,7 +370,7 @@ fi
 if ! grep -F -q 'Could not add chunk for typescript: test chunk failure. Rerun this command to add the remaining uncovered packages.' "$TEST_ROOT/stderr"; then
 	fail 'A failed chunk write did not name the package and recovery action.'
 fi
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q 'Added chunk: Upgrade typescript' "$TEST_ROOT/stdout" || grep -F -q 'Added chunk: Upgrade @lewishowles/cli-style' "$TEST_ROOT/stdout"; then
 	fail 'A rerun did not add only the missing package.'
 fi
@@ -383,7 +383,7 @@ NCU_OUTPUT="$TEST_ROOT/ncu-full.json"
 # A task following a release task is inserted into that same release.
 printf '{"tasks": [{"id": "release-task", "slug": "release-task", "title": "Release task", "status": "ready", "position": 2, "release_id": "release-one"}], "chunks": [], "next": {"id": "release-task"}}\n' > "$PROGRESS_STATE"
 : > "$PROGRESS_LOG"
-run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
 if ! grep -F -q -- '--release release-one --position 3 --json' "$PROGRESS_LOG"; then
 	fail 'The upgrade task did not follow the next task in its release.'
 fi
@@ -392,7 +392,7 @@ fi
 PROGRESS_BAD_ITEMS=1
 export PROGRESS_BAD_ITEMS
 : > "$PROGRESS_LOG"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A malformed task list succeeded.'
 else
 	exit_code=$?
@@ -406,7 +406,7 @@ if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
 fi
 PROGRESS_BAD_NEXT=1
 export PROGRESS_BAD_NEXT
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A missing next-task field succeeded.'
 else
 	exit_code=$?
@@ -417,7 +417,7 @@ if [[ "$exit_code" != 1 ]] || ! grep -F -q 'progress returned an unexpected resp
 fi
 PROGRESS_NONZERO_OK=1
 export PROGRESS_NONZERO_OK
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A non-zero progress exit succeeded despite ok: true.'
 else
 	exit_code=$?
@@ -435,7 +435,7 @@ PROGRESS_ERROR=not-a-project
 export PROGRESS_ERROR
 : > "$PROGRESS_LOG"
 : > "$NCU_LOG"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A directory outside Git succeeded.'
 fi
 if ! grep -F -q 'not inside a Git project' "$TEST_ROOT/stderr"; then
@@ -451,7 +451,7 @@ PROGRESS_ERROR=uninitialised-project
 export PROGRESS_ERROR
 : > "$PROGRESS_LOG"
 : > "$NCU_LOG"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'An uninitialised progress project succeeded.'
 fi
 if ! grep -F -q 'not been initialised in progress. Run progress project init.' "$TEST_ROOT/stderr"; then
@@ -469,7 +469,7 @@ ln -s "$TEST_ROOT/bin/progress" "$TEST_ROOT/no-ncu/progress"
 saved_test_path="$TEST_PATH"
 TEST_PATH="$TEST_ROOT/no-ncu"
 : > "$PROGRESS_LOG"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A missing ncu command succeeded.'
 fi
 TEST_PATH="$saved_test_path"
@@ -482,7 +482,7 @@ fi
 
 # A failing ncu command should expose its warning and fail.
 touch "$NCU_FAILURE"
-if run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A failing ncu command succeeded.'
 fi
 if ! grep -F -q 'npm-check-updates update check failed' "$TEST_ROOT/stderr"; then
@@ -491,7 +491,7 @@ fi
 
 # A project without a manifest should fail before running ncu.
 mkdir -p "$TEST_ROOT/empty"
-if run_dep_upgrades "$TEST_ROOT/empty" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
+if run_dependency_upgrades "$TEST_ROOT/empty" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"; then
 	fail 'A project without package.json succeeded.'
 fi
 if ! grep -F -q 'package.json was not found in the current directory.' "$TEST_ROOT/stderr"; then
