@@ -82,7 +82,8 @@ elif arguments[:2] == ["task", "add"]:
 	for current in state["tasks"]:
 		if current["release_id"] == release_id and current["position"] >= position:
 			current["position"] += 1
-	task = {"id": f"task-{len(state['tasks']) + 1}", "slug": option("--slug"), "title": option("--title"), "status": "ready", "position": position, "release_id": release_id}
+	# The new task, with an ID in the same form progress uses.
+	task = {"id": f"tsk_created_{len(state['tasks']) + 1}", "slug": option("--slug"), "title": option("--title"), "status": "ready", "position": position, "release_id": release_id}
 	state["tasks"].append(task)
 	data = task
 elif arguments[:2] == ["chunk", "list"]:
@@ -237,6 +238,28 @@ if grep -E -q 'task add|task move|chunk add' "$PROGRESS_LOG"; then
 	fail 'A dry run with a next task wrote progress records.'
 fi
 run_dep_upgrades "$TEST_ROOT/project" > "$TEST_ROOT/stdout" 2> "$TEST_ROOT/stderr"
+# A new task's ID is printed after its title and before its chunks.
+cat > "$TEST_ROOT/expected" <<TEXT
+changed-alias: skipped, can't compare (npm:lodash@^4.17.0 to npm:lodash-es@^4.18.0)
+file-pkg: skipped, can't compare (file:../local to ^1.0.0)
+compound: skipped, can't compare (>=1.2 <2 to ^2.0.0)
+tagged: skipped, can't compare (latest to ^1.0.0)
+unknown-pkg: skipped, can't compare (not in package.json)
+Creating task: Adopt dependency upgrades (dependency-upgrades-$today)
+Created task ID: tsk_created_2
+Added chunk: Upgrade @lewishowles/cli-style from 0.19.0 to 0.20.0
+Added chunk: Upgrade alias-pkg from 4.17.0 to 4.18.1
+Added chunk: Upgrade scoped-alias from 1.2.0 to 2.0.0
+Added chunk: Upgrade prerelease-major from 1.2.3-beta.1 to 2.0.0-beta.3
+Added chunk: Upgrade zero-patch from 0.1.0 to 0.1.1
+Added chunk: Upgrade typescript from 6.0.0 to 7.0.2
+Added chunk: Upgrade minor-only from 1.2 to 1.3
+Added chunk: Upgrade major-only from 1 to 2
+Added chunk: Upgrade optional from 2.1.0 to 2.2.0
+TEXT
+if ! cmp -s "$TEST_ROOT/stdout" "$TEST_ROOT/expected"; then
+	fail 'Creating a task did not print its title, ID and chunks in order.'
+fi
 if ! grep -F -q -- '--position 2 --json' "$PROGRESS_LOG" || grep -F -q 'task move' "$PROGRESS_LOG"; then
 	fail 'The upgrade task was not placed after the next task.'
 fi

@@ -502,7 +502,7 @@ def print_plan(
 def write_plan(
 	plan: UpgradePlan, next_task: dict | None, all_tasks: list[dict]
 ) -> None:
-	"""Write the planned task and chunks to progress, reporting each chunk once it is saved.
+	"""Write the planned task and chunks to progress, reporting a new task's ID and each chunk once it is saved.
 
 	Args:
 	    plan: The task and chunks to write.
@@ -516,6 +516,7 @@ def write_plan(
 	task = plan.task
 	if task is None:
 		task = create_upgrade_task(plan, next_task, all_tasks)
+		print(f"Created task ID: {task['id']}")
 
 	for upgrade in plan.upgrades:
 		# The chunk title identifies the package even after its status changes.
