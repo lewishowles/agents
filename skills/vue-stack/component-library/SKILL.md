@@ -49,6 +49,7 @@ If CLI doesn't answer, use live docs next, then source inspection.
 ## Using the result
 
 - Prefer existing components and documented patterns before building bespoke UI.
+- Before adding markup, copy or ARIA around a library component (a live region, an "optional" label suffix, error alert markup), check its props and docs for an option that already does it, and use that option.
 - Keep accessibility notes from the component docs or CLI output in the implementation.
 - Use component names, prop names, slot names, and examples exactly as documented.
 - If close but incomplete, propose library improvement rather than forking locally.
