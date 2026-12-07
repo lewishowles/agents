@@ -164,16 +164,6 @@
 					}
 				]
 			}
-		],
-		"Stop": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/check-closing-message.sh\"'"
-					}
-				]
-			}
 		]
 	},
 	"disabledMcpjsonServers": [

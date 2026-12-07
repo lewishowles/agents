@@ -11,7 +11,6 @@ Hooks are shell scripts that Claude Code runs automatically at specific points i
 | Hook | Purpose | Event | Behaviour on failure |
 | ---- | ------- | ----- | -------------------- |
 | `auto-format` | Runs oxfmt after supported file writes when available. | PostToolUse (`Edit\|Write`) | `silent` |
-| `check-closing-message` | Checks Orchestrator closing-message labels and commit requests before Claude ends a reply. | Stop | `silent`; requires jq |
 | `guard-commit-message` | Blocks an `hcom send` whose body proposes a commit message; subordinate roles leave that to the Orchestrator. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-destructive` | Blocks sudo, filesystem wipes, git config mutation, and rm — the unconditional-never commands in this repo's Git Safety Protocol and Communication rules. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-hcom-ack` | Suppresses acknowledgement-only messages sent with `hcom send` or `team-send` so team roles wait silently for actionable work or terminal receipts. Rewrites the send to a no-op on Claude and Codex. | PreToolUse (`Bash`) | `silent`; requires jq |
