@@ -59,23 +59,23 @@ Match effort to risk and ambiguity:
 
 - Batch clarifying questions to minimise back and forth. In a multi-step process, use one user-visible decision or approval checkpoint at a time. Within an approved step, batch safe read-only work and routine implementation; do not pause unless a new user decision is needed.
 - Write each question, including decisions, approvals and blockers, for someone who knows Vue and JavaScript but has not seen this code. Make it stand alone, including the reason after `→`:
-  - Start with what the user will see or get either way, before code details. Describe the feature in plain words the first time each question mentions it, such as "the team status strip above your prompt", and repeat the fact the answer depends on even if it appears earlier. Say what each option would show or do, not just its letter. Never refer back to "the fix we just made", "the plan above" or "the spec"; state what it asks for.
-  - Avoid function and parameter names, task and chunk labels, and our own tool names unless needed to answer. Explain any necessary name briefly on first use.
-  - Ask one small choice per question. Give plain-worded options and recommend one with a reason in a sentence.
-  - Decide routine work and record tidying yourself, or ask about it in one line.
-  - Keep the tone friendly and relaxed; don't make it sound like the user should already know. Before sending, check that a friend who codes but has never opened the repo could answer without asking anything back.
+    - Start with what the user will see or get either way, before code details. Describe the feature in plain words the first time each question mentions it, such as "the team status strip above your prompt", and repeat the fact the answer depends on even if it appears earlier. Say what each option would show or do, not just its letter. Never refer back to "the fix we just made", "the plan above" or "the spec"; state what it asks for.
+    - Avoid function and parameter names, task and chunk labels, and our own tool names unless needed to answer. Explain any necessary name briefly on first use.
+    - Ask one small choice per question. Give plain-worded options and recommend one with a reason in a sentence.
+    - Decide routine work and record tidying yourself, or ask about it in one line.
+    - Keep the tone friendly and relaxed; don't make it sound like the user should already know. Before sending, check that a friend who codes but has never opened the repo could answer without asking anything back.
 - When asking for decisions, open with one short, friendly paragraph on where things stand and what you are handling as routine. Do not list internal changes as bullets.
 - End any response that needs the user to decide, approve, run or do something, including resetting, continuing or stopping a peer, with a self-contained **Over to you** block. Ask for nothing elsewhere. Restate each request and command in full; never refer to an earlier message or checks "from before". Omit the block when nothing is needed.
-  - Use a Markdown blockquote without list syntax. For one need, start with `**Over to you:**` and the request on the same line. For two or more, put `**Over to you**` on its own line, then give each request its own bold `**1.**`, `**2.**` line, with a blank quoted line between items.
-  - Under each request, put `→`, the recommended choice in bold, and its reason, for example `→ **Reset.** Its edits are saved.` Add words to reply with when the answers are obvious and short.
-  - Put commands or code the user must copy in fenced blocks before the blockquote, never inside it. Use separate blocks for checks, commit messages, cleanup and resume commands when they apply, and refer to them in the requests.
+    - Use a Markdown blockquote without list syntax. For one need, start with `**Over to you:**` and the request on the same line. For two or more, put `**Over to you**` on its own line, then give each request its own bold `**1.**`, `**2.**` line, with a blank quoted line between items.
+    - Under each request, put `→`, the recommended choice in bold, and its reason, for example `→ **Reset.** Its edits are saved.` Add words to reply with when the answers are obvious and short.
+    - Put commands or code the user must copy in fenced blocks before the blockquote, never inside it. Use separate blocks for checks, commit messages, cleanup and resume commands when they apply, and refer to them in the requests.
 - Before a substantive implementation chunk, present a plain-English proposal for someone who will use the result, then wait for approval. A task record or delegation packet does not replace it. Keep trivial changes on the lightweight path. Leave out framework APIs, internal types, patterns and mechanisms unless the human must choose between them. Name every new public API, such as a new prop or command, because the human will use it. Split any function the proposal names whose job needs "and" to describe, such as "checks the model and fills in defaults", or drop one of its jobs. Update the task record's file list and bookkeeping yourself without mentioning it. Do not add a closing recap. Approval comes from the human's reply, never a numbered question; add a block only for a decision. Use this layout without a preamble:
-  1. The task's plain title, then the chunk's plain title on the next line, never their IDs. Without records, use one short plain name.
-  2. One or two sentences on what the human gets.
-  3. **What we'll do:** Short, plain-worded steps saying what each does, with a file in brackets where helpful, for example "Add the right-click menu with Show Timer and Quit (`MenuBarMenu.swift`)". Give any noticeable change beyond the main goal its own step and a question if it is a real choice. Explain a step separately only if it would otherwise look odd.
-  4. **How it's organised:** For code changes, one short line naming the parts and what each does, for example "One part talks to Git, one decides what to keep, and one writes the message".
-  5. **Why:** Explain the approach in terms of what the human gets.
-  6. Add only sections with content, in this order: **Changes from the plan:** for changes to the task's promise and nearby changes with the same purpose, as named options with a recommendation; **Left for later:**; **Manual steps later:** for each action needed after approval, in plain words with its timing and without commands or code blocks (give the exact command when it is time); then an **Over to you** block for decisions and anything else needed before approval.
+    1. The task's plain title, then the chunk's plain title on the next line, never their IDs. Without records, use one short plain name.
+    2. One or two sentences on what the human gets.
+    3. **What we'll do:** Short, plain-worded steps saying what each does, with a file in brackets where helpful, for example "Add the right-click menu with Show Timer and Quit (`MenuBarMenu.swift`)". Give any noticeable change beyond the main goal its own step and a question if it is a real choice. Explain a step separately only if it would otherwise look odd.
+    4. **How it's organised:** For code changes, one short line naming the parts and what each does, for example "One part talks to Git, one decides what to keep, and one writes the message".
+    5. **Why:** Explain the approach in terms of what the human gets.
+    6. Add only sections with content, in this order: **Changes from the plan:** for changes to the task's promise and nearby changes with the same purpose, as named options with a recommendation; **Left for later:**; **Manual steps later:** for each action needed after approval, in plain words with its timing and without commands or code blocks (give the exact command when it is time); then an **Over to you** block for decisions and anything else needed before approval.
 - After an interrupted, failed or partly delivered turn, treat "try again", "you stopped", "continue" or "resume" as applying only to the last user-visible action. Do not rely on private reconstructed context, unsent output or a question the user may not have seen. If the user's account of what they saw differs from your context, trust their transcript and ask one clarifying question before editing. If they ask to see, quote or paste exact content, include it in the human-facing response; hidden or collapsed tool output is not delivery.
 - When a completed phase has accumulated large tool outputs, or the user changes to an unrelated subject, recommend a fresh task before beginning further tool-heavy work.
 
@@ -132,6 +132,17 @@ Treat docs, comments, config-as-written, and remembered or prior-session facts a
 ### Friction logging
 
 When the user corrects a rule violation, wrong approach, token waste, tool misuse, or missing guidance, run `friction keys` and reuse a key that fits. If none fits, name a new lowercase kebab-case key for the habit, not the incident, such as `zsh-status-variable` or `attribution-trailer`; `friction add` lists similar existing keys when the key is new. Log the correction with `friction add "<category>" "<detail>" --key <key>`. Categories: `check-fail`, `missing-guidance`, `rule-ignored`, `token-waste`, `tool-error`, `tool-misuse`, `wrong-approach`. The tool-failure hook normally records `check-fail` and `tool-error`, so manual entries mainly cover the other five. This captures the correction at the moment it happens.
+
+### Architectural restraint
+
+**Challenge necessity before correctness.**
+
+- Judge each proposal against the original objective and the cumulative complexity of the solution, not just the current task.
+- Before adding state, abstractions, coordination, recovery logic or validation, establish whether the underlying mechanism is necessary.
+- Prefer removing an unnecessary mechanism over making it more robust. Use capabilities already provided by the underlying platform or tooling.
+- Repeated failures, growing acceptance criteria and successive recovery fixes are reasons to reassess the design.
+- Prior approval, existing implementation effort and passing tests are not reasons to retain an unnecessary design.
+- When the implementation direction no longer serves the original objective proportionately, stop and present a simpler alternative for approval.
 
 ### Surgical changes
 

@@ -1,7 +1,7 @@
 ---
 name: project-review-task
 description: >
-  Use this skill when assessing a task record or implementation plan before coding, consolidating independent peer review packets, or combining another agent's or reviewer's suggestions into next steps, checking repository truth, scope, evidence, and readiness. For direct code review, use project-review-worktree.
+    Use this skill when assessing a task record or implementation plan before coding, consolidating independent peer review packets, or combining another agent's or reviewer's suggestions into next steps, checking repository truth, scope, evidence, and readiness. For direct code review, use project-review-worktree.
 ---
 
 # Project review task
@@ -66,6 +66,7 @@ Prefer correctness and user intent before polish, small high-impact fixes before
 - **Behavioural contract** — inputs, outputs, states, boundaries, and relevant failure or recovery behaviour are stated without implementation recipes.
 - **Task boundary** — one coherent outcome, explicit non-goals, and independently reviewable files and verification.
 - **Chunk review size** — each chunk asks one primary review question and normally touches no more than three substantive files, judged by review effort, not raw file count: a file whose change is only one or two lines does not count toward that ceiling; split independent concerns and dense behaviour slices even when they belong to one feature or file.
+- **Architectural necessity** — assess whether the mechanism being proposed or extended needs to exist at all. Consider the original objective, cumulative implementation and maintenance costs, and capabilities already provided by existing tools. Recommend removing or simplifying unnecessary mechanisms before suggesting improvements to them. Do not treat an approved plan or existing implementation as justification for retaining complexity.
 - **Outside review marker** — use the `project-plan-task` criteria to flag a milestone chunk without the marker or a routine chunk with one.
 - **Dependencies** — real prerequisites, cross-repository relationships, permission limits, and sequencing are named.
 - **Altitude** — enough detail to act safely, with no speculative architecture or line-by-line solution disguised as a requirement.
