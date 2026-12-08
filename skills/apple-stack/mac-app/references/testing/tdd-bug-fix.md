@@ -6,7 +6,7 @@
 
 # TDD Bug Fix
 
-Fix bugs the right way: reproduce first, fix second, verify always. Especially critical when using AI to generate fixes — the test ensures the AI actually solved the problem.
+Reproduce the bug, fix it, then verify the fix. When the fix needs a regression test, that test proves the fix solved the problem.
 
 ## When This Skill Activates
 
@@ -54,7 +54,7 @@ Identify:
 
 ### Phase 2: RED — Write the Failing Test
 
-Write a test that **fails because of the bug**. This proves the bug exists.
+Follow [When to write tests after the fact](../../../../testing-stack/test/references/planning.md#when-to-write-tests-after-the-fact) to decide whether the fix needs a regression test. When it does, write a test that **fails because of the bug** before making the fix. Otherwise, skip the test-specific steps below.
 
 #### Template: Logic Bug
 
@@ -179,22 +179,22 @@ If the fix introduced duplication or the code could be cleaner:
 
 1. **Refactor only with all tests passing**
 2. **Run tests after each change**
-3. **Keep the bug fix test** — it's now a permanent regression test
+3. **Keep the bug fix test when the fix needed one** under the test skill's [planning guide](../../../../testing-stack/test/references/planning.md#when-to-write-tests-after-the-fact)
 
 ### Phase 5: Verify Completeness
 
 Checklist before marking the bug as fixed:
 
-- [ ] Failing test written that reproduces the bug
-- [ ] Fix implemented — test now passes
+- [ ] If the fix needs a regression test under the test skill's [planning guide](../../../../testing-stack/test/references/planning.md#when-to-write-tests-after-the-fact), the test failed because of the bug before the fix
+- [ ] Fix implemented; the regression test passes if one was needed
 - [ ] All existing tests still pass (no regressions)
 - [ ] Edge cases covered (empty, nil, boundary values)
-- [ ] Test is clearly named and documents the bug
+- [ ] Any new regression test is clearly named and documents the bug
 - [ ] Fix is minimal — no unrelated changes
 
 ## Multiple Related Bugs
 
-If a bug has multiple symptoms, write multiple tests:
+If a bug has multiple symptoms, test each symptom whose fix needs a regression test under the test skill's [planning guide](../../../../testing-stack/test/references/planning.md#when-to-write-tests-after-the-fact):
 
 ```swift
 @Suite("Bug Fix: Discount calculation errors")

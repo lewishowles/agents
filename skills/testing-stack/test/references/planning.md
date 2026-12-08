@@ -43,6 +43,7 @@ Use this when deciding where coverage belongs:
 - Implementation details: internal refs, private methods, hidden structure.
 - Framework behaviour: Vue reactivity, Vitest machinery.
 - Rendered DOM structure for its own sake — test what it communicates, not tag choice.
+- Fixes that only change file contents, such as adding a font to a build or a rule to a stylesheet. Do not add a test, even if a browser could show the rendered result.
 
 ## TDD workflow
 
@@ -62,11 +63,11 @@ Use for new behaviour, especially composables and helpers.
 
 ## When to write tests after the fact
 
-TDD isn't always feasible for existing bugs, spikes, or exploration. Instead:
+After fixing a bug, add a regression test only when the fix changes behaviour a user or caller relies on, such as output, a return value, a rendered or interactive result, or an error. Write the test before the fix and confirm it fails because of the bug.
 
-- Write a failing test that reproduces the bug _before_ fixing it.
-- Add tests for touched paths when refactoring.
-- Prioritise tests for code that has broken before or changes frequently.
+A fix that only changes file contents gets no test, even if a browser test of the rendered result is possible (see [What to skip](#what-to-skip)).
+
+When refactoring, add tests for touched paths where they cover behaviour. Prioritise code that has broken before or changes frequently.
 
 ## Coverage
 
