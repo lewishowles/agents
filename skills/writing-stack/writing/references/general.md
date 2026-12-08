@@ -88,6 +88,7 @@ Use this as a final pass when prose sounds generated or over-shaped:
 - **Formulaic contrast** — avoid mechanical "not X, but Y" pivots. State the useful claim directly
 - **Vague significance** — replace "important", "significant", "crucial", or "meaningful" with the specific effect or risk
 - **False agency** — avoid abstract nouns doing human work unless the product voice needs it. Name the actor when responsibility matters
+- **Code comment history** — code comments and docstrings describe current behaviour, including limits a caller relies on. Cut fix history and references to removed or former behaviour; commit messages and changelogs describe changes by design
 - **Punch-line endings** — vary paragraph endings. Don't make every section finish with a quotable final sentence
 - **Reflexive threes** — look for lists of adjectives, examples, or benefits that come in threes by habit. Keep only the items the point needs, however many that is
 - **Stacked hedging** — cut "might", "could potentially", "arguably", and "in some cases" when nothing is actually uncertain. Hedge once, at the claim where the doubt is real

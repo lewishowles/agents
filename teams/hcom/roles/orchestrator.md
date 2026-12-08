@@ -122,6 +122,7 @@ Handle messages from anyone else, including another team's roles, as you would w
   Build a declaration inventory from the task-scoped change covering every added or changed `const`/`let` and every named function or class whose declaration, initializer, or body changed.
   For each declaration, record its path, name, and documentation status: existing prose checked against the changed code, Implementer prose kept, rewritten by you, or added by you.
   Treat every comment in the task-scoped diff as unwritten: judge it against `code-style` and the AI prose tells pass as if you were writing it now, and keep the Implementer's wording only when you would have written it yourself.
+  Check that comments and docstrings describe the code as it is now, with no fix history and no notes about removed or former behaviour.
   Missing required prose blocks review.
 - Add the comments and JSDoc required by that inventory: purpose-first for declarations and functions, with why only where intent could otherwise look like a bug.
   Read each comment, JSDoc line, and the suggested commit message as a note to the next maintainer and run the writing skill's "AI prose tells" pass over it: cut announcement phrases, "not X but Y" contrast, vague significance, and code or task-record vocabulary a newcomer would not use.

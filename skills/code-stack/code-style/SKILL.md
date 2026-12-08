@@ -117,7 +117,7 @@ Before writing new logic for a problem a sibling module already solves (prop det
 - Use simple TypeScript JSDoc types (e.g. `object[]` not `Array<object>`)
 - Add short purpose comment when intentional behaviour may look like bug/workaround
 - No banner/divider comments; use JSDoc and blank lines
-- Comments explain purpose, not mechanics; remove stale bug-fix comments once code expresses behaviour
+- Comments and docstrings explain current purpose, not mechanics. State current behaviour and limits a caller relies on; leave out fix history and removed or former behaviour.
 - Check each docstring's claim against the function body it describes. Restating the name, or asserting behaviour the code doesn't have, both fail the same as no docstring
 - If a docstring needs a long list of edge cases to explain one function, check whether the function owns too many jobs and split the work instead of extending the docstring.
 - For fixes, state the rule the code follows, not the avoided mechanism. Use "why" only as a guardrail (e.g. declared after `initialise()` so seeding does not emit)
