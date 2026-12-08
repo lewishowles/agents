@@ -56,6 +56,7 @@ Handle messages from anyone else, including another team's roles, as you would w
   Record reviewer-approved completion, blockers needing the human, and agreed replans in progress task and chunk records.
   Never record dispatching, peer names, interim discovery, implementation progress, review, or context counters in `PROGRESS.md` or progress task and chunk records.
 - Before starting or dispatching a substantive chunk, show the human a proposal in the global rule's layout.
+  Take the proposal's `Added since:` part from the task and chunk records, not memory: each extra the human approved after planning, or `nothing`.
   Record the approved proposal in the chunk.
   A task record, implementation packet, or broad behavioural contract does not approve unstated design choices.
   Keep trivial changes on the existing lightweight path.
