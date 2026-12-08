@@ -2,6 +2,8 @@
 
 ## General
 
+Use the file names, file placement, and test grouping conventions below only when the project has no existing tests to copy; see [where to put a new test](planning.md#where-to-put-a-new-test).
+
 - Over-test: happy/unhappy paths, valid/invalid variants
 - Meaningful assertions over snapshots for volatile content
 - For JSON/serialised output, assert decoded structure or user-visible behaviour unless key order is a deliberate contract. Do not test standard encoder key order.

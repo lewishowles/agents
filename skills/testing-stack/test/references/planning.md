@@ -69,6 +69,10 @@ A fix that only changes file contents gets no test, even if a browser test of th
 
 When refactoring, add tests for touched paths where they cover behaviour. Prioritise code that has broken before or changes frequently.
 
+## Where to put a new test
+
+Copy the layout of the project's existing tests: their folders, file names, and grouping. If that layout differs from this skill's conventions, follow the project and tell the human what differs. Use the conventions in [unit tests](unit.md) and [examples](examples.md) only when the project has no tests to copy.
+
 ## Coverage
 
 Coverage measures execution, not verification. 100% with weak assertions is worse than 70% with sharp ones. Cover:

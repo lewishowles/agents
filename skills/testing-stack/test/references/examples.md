@@ -1,5 +1,7 @@
 # Unit testing — code examples
 
+Use the test layout in these examples only when the project has no existing tests to copy; see [where to put a new test](planning.md#where-to-put-a-new-test).
+
 ## Component logic test
 
 ```javascript
