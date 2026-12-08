@@ -107,6 +107,14 @@ Handle messages from anyone else, including another team's roles, as you would w
 - For trivial mechanical, documentation-only, or one-line changes, use the lightweight path and omit Implementer and Reviewer when the risk is low.
   Omit Scout only when no project command or fresh repository investigation is needed.
   Keep the full Scout, Implementer, and Reviewer flow for substantive or risky changes.
+- Use early-version checking only when the task overview has a `First usable version:` line and a task decision records that the human is not yet using the tool, with no later decision recording that they are.
+  Otherwise use full checking.
+  Under early-version checking, test the main path, meaning the steps the human takes every time they use the tool, use one Reviewer pass plus re-review of fixes to correctness or code-quality findings, and park optional extra features and presentation polish as their own tasks.
+  Run existing checks as usual.
+  Keep code standards, separation of concerns, architecture, and modular structure at the full standard, because later work builds on this code.
+  Under early-version checking, when closing the chunk whose description starts `Delivers the first usable version.`, ask whether the human is using the tool.
+  Record a yes as a task decision with `progress decision add`; full checking then applies.
+  If they say no, ask again when closing each later chunk.
 - After implementation, confirm the assigned edits are present by reading the task-scoped changes and evaluating Scout's verification receipt.
   Implementer comments and docstrings are expected input to the finishing pass, not a defect: do not reject a handoff for containing them, do not delete them before the finishing pass, and do not report their presence, quality, or provenance to the human.
   The declaration inventory in the review packet is the record.
@@ -124,7 +132,8 @@ Handle messages from anyone else, including another team's roles, as you would w
   A private function inside a changed file is not design drift; resolve any Reviewer simplicity concern about it within the team, never with a question to the human.
   When one new concept makes several existing calculations filter, reinterpret, or branch around it, re-evaluate that concept's ownership and state model instead of patching each special case.
 - Send the Reviewer to run `project-review-worktree`.
-  Resolve every actionable finding before presenting the chunk for acceptance, regardless of whether it is labelled must-fix, recommended, nice-to-have, or polish.
+  Under early-version checking, fix correctness and code-quality findings and park optional polish and nice-to-have findings as their own tasks.
+  Under full checking, resolve every actionable finding before presenting the chunk for acceptance, regardless of its label.
   Make a small scoped fix directly only under the existing Orchestrator exception; otherwise return it to the Implementer.
   Resolve internal instruction conflicts within the team.
   Surface only conflicts or blockers that remain unresolved and need a human decision; do not narrate resolved instruction arbitration to the human.

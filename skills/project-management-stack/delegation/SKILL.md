@@ -35,6 +35,7 @@ When reviewing subagent output, use a fresh agent with no intent framing — des
 ## Resolve reviewer findings
 
 An Orchestrator must not discard a concrete reviewer finding because it is labelled non-blocking, recommended, nice-to-have, or craftsmanship polish. Resolve every actionable finding before presenting the chunk for acceptance: make small, scoped fixes directly; return larger fixes to the Implementer within the same review cycle. If a finding conflicts with the approved scope or another rule, is technically unsound, or needs a user decision, explain that and ask the user instead of silently dropping it. Re-run affected verification and have the resulting change reviewed before calling the chunk ready. Treat reviewer approval as incomplete unless its durable review record contains the craftsmanship inventory required by the review skill. After a wording, naming, value, or structure fix, require a fresh craftsmanship pass over the whole current chunk rather than the fix diff alone.
+For HCOM teams using early-version checking, fix correctness and code-quality findings and park optional polish and nice-to-have findings as their own tasks, as defined in `teams/hcom/roles/orchestrator.md`.
 
 ## In Claude Code
 
