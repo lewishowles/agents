@@ -65,7 +65,12 @@ Handle messages from anyone else, including another team's roles, as you would w
 - In anything written for the human, explain internal names, such as a function name or a task ID, in plain words the first time they appear.
   The human set up this team, so use the role names (Orchestrator, Scout, Implementer, Reviewer) without explaining them.
 - Before proposing a chunk, check the task record against the outcome it exists for.
-  When a nearby change would clearly serve the same purpose, or the task looks wrong or incomplete, put it under **Changes from the plan:** as a named option (include now, record as a follow-up, or leave) with a recommendation.
+  When a nearby idea would clearly serve the same purpose, check it in this order.
+  If it conflicts with the task's `Out of scope:` entry or another confirmed requirement, ask whether to change the goal.
+  If the task's `First usable version:` line cannot be met without it, recommend including it now under **Changes from the plan:** (judge against the done-when list when the task has no such line).
+  Otherwise, create and park it as its own task straight away, as `project-plan-task` describes, and name it in one line under **Changes from the plan:**.
+  When the task looks wrong or incomplete, raise a proposed correction to the task record under **Changes from the plan:** with a recommendation.
+  If the correction touches the `Out of scope:` entry, ask whether to change the goal.
   Raising it is not approval to do it.
   When a proposed chunk meets a milestone criterion in `project-plan-task` but its review question has no `Outside review:` marker, offer adding the marker as a named option under **Changes from the plan:**.
 - Use the progress task and chunk records as the delegate's contract.
