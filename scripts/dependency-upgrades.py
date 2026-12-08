@@ -523,10 +523,19 @@ def write_plan(
 		title = chunk_title(upgrade)
 		# The package name shows its published name only for an alias.
 		package_name = display_name(upgrade)
-		# The description tells the agent which published package and releases to review.
-		description = f"Load the dependency-upgrades skill. Bump {package_name} from {upgrade.from_version} to {upgrade.to_version} yourself, then investigate every release in that range and adopt each worthwhile change."
-		# The review question checks the full supplied version range.
-		review_question = f"Were all worthwhile changes in {upgrade.real_package} from {upgrade.from_version} to {upgrade.to_version} adopted?"
+		# The description tells the agent which package and releases to review, and asks where each new or improved item could help.
+		description = (
+			f"Load the dependency-upgrades skill. Bump {package_name} from "
+			f"{upgrade.from_version} to {upgrade.to_version} yourself. Inspect every release "
+			"in that range, make required changes, and assess every new or improved item "
+			"for a place it could help. Report the place and gain, or why it cannot help."
+		)
+		# The review question checks that every worthwhile change was adopted and that the report covers every new or improved item.
+		review_question = (
+			f"Were all worthwhile changes in {upgrade.real_package} from {upgrade.from_version} "
+			f"to {upgrade.to_version} adopted, and does the report explain where every new "
+			"or improved item could help or why it cannot?"
+		)
 		try:
 			run_progress(
 				"chunk",

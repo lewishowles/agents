@@ -269,6 +269,12 @@ fi
 if ! grep -F -q 'Load the dependency-upgrades skill.' "$PROGRESS_LOG"; then
 	fail 'The chunk did not name the upgrade skill.'
 fi
+if ! grep -F -q 'assess every new or improved item for a place it could help' "$PROGRESS_LOG"; then
+	fail 'The chunk did not ask about new opportunities.'
+fi
+if ! grep -F -q 'where every new or improved item could help or why it cannot' "$PROGRESS_LOG"; then
+	fail 'The review question did not check the opportunity report.'
+fi
 if ! grep -F -q 'Bump typescript from 6.0.0 to 7.0.2' "$PROGRESS_LOG"; then
 	fail 'A regular package description included an alias name.'
 fi
