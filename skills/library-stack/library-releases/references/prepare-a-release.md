@@ -1,6 +1,6 @@
 # Prepare a release
 
-Conservative release guardrails for `@lewishowles/components`, `@lewishowles/helpers`, `@lewishowles/testing`, `@lewishowles/cli-style`, `@lewishowles/lint-config`, and `@lewishowles/pkg-checks`. Inspect the current repo process first; require explicit approval for irreversible steps.
+Conservative release guardrails for `@lewishowles/components`, `@lewishowles/helpers`, `@lewishowles/testing`, `@lewishowles/cli-style`, `@lewishowles/lint-config`, and `@lewishowles/library-release-checks`. Inspect the current repo process first; require explicit approval for irreversible steps.
 
 ## Release stance
 
@@ -19,7 +19,7 @@ Confirm which package is being released:
 - `@lewishowles/testing`
 - `@lewishowles/cli-style`
 - `@lewishowles/lint-config`
-- `@lewishowles/pkg-checks`
+- `@lewishowles/library-release-checks`
 
 Read package root instructions, workspace file if present, `package.json`, changelog, and release notes before recommending commands.
 
@@ -56,7 +56,7 @@ Minimum verification to look for:
 
 - Typecheck or build command
 - Unit test command if present
-- Package or export validation if present: when the package has `@lewishowles/pkg-checks` as a devDependency, run the package scripts that call it (for example `check:exports`)
+- Package or export validation if present: when the package has `@lewishowles/library-release-checks` as a devDependency, run the package scripts that call the `library-release-checks` command (for example `check:exports`). Its checks are `exports-are-complete`, `runtime-dependencies-are-approved`, `every-export-has-types`, and `every-helper-has-a-test-file`
 - Generated docs or build output freshness if the package publishes generated assets
 
 If useful check is missing, mention gap rather than inventing release blocker.

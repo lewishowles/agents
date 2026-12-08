@@ -11,7 +11,7 @@ Find the improvements a shared-library release offers and where the project can 
 /library-releases Audit @lewishowles/testing for updates and adoption opportunities
 /library-releases Audit @lewishowles/cli-style for updates and adoption opportunities
 /library-releases Audit @lewishowles/lint-config for updates and adoption opportunities
-/library-releases Audit @lewishowles/pkg-checks for updates and adoption opportunities
+/library-releases Audit @lewishowles/library-release-checks for updates and adoption opportunities
 ```
 
 ## Step 1: choose the scope
@@ -25,7 +25,9 @@ Supported libraries:
 - `@lewishowles/testing`
 - `@lewishowles/cli-style`
 - `@lewishowles/lint-config`
-- `@lewishowles/pkg-checks`
+- `@lewishowles/library-release-checks`
+
+If a project still depends on `@lewishowles/pkg-checks`, report that it uses the deprecated former name and should move to `@lewishowles/library-release-checks`.
 
 If a survey finds no known libraries, say so. A survey also names, in one line each, absent libraries whose features the project appears to duplicate.
 
@@ -48,7 +50,7 @@ npm view @lewishowles/helpers version versions time --json
 npm view @lewishowles/testing version versions time --json
 npm view @lewishowles/cli-style version versions time --json
 npm view @lewishowles/lint-config version versions time --json
-npm view @lewishowles/pkg-checks version versions time --json
+npm view @lewishowles/library-release-checks version versions time --json
 ```
 
 Asking for this skill is permission to run the read-only npm commands it lists for `@lewishowles` packages (`npm view`, `npm pack --dry-run`, and the components CLI's `list` and `info` through `npx`), so run them without asking first. If the sandbox blocks network access, stop and give the user the exact command to run instead. Identify the latest stable published version from `version` or the `latest` dist-tag. Versions follow the format `X.Y.Z`.
@@ -79,7 +81,7 @@ For `@lewishowles/components`, use `npx @lewishowles/components@<latest> list` a
 
 ## Step 4: hunt through actual usage
 
-Scan project source and project-owned Boilersuit generators when present. Also scan the locations where the named library is actually used: test files and test setup for testing, ESLint and other config files for lint-config, `package.json` scripts for pkg-checks, and scripts or CLI entry points for cli-style. Generators are starting points for future files, so include their stale usage and boilerplate.
+Scan project source and project-owned Boilersuit generators when present. Also scan the locations where the named library is actually used: test files and test setup for testing, ESLint and other config files for lint-config, `package.json` scripts that call `library-release-checks` (or `pkg-checks` in projects not yet moved), and scripts or CLI entry points for cli-style. Generators are starting points for future files, so include their stale usage and boilerplate.
 
 For each relevant new feature, look for places it would improve accessibility, simplify markup, remove boilerplate, or remove a workaround, even if there is no local equivalent. For each relevant bug fix, search for local workarounds it makes removable. Check imports, component names, props, slots, and changed patterns in the locations where they occur. Keep searches scoped to existing directories and files.
 
