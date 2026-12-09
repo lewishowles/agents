@@ -8,7 +8,7 @@ When teaching a workflow, lead with the simplest useful example that represents 
 
 Use headings that help readers find their next action or answer. Conventional headings such as Installation, Usage, and Configuration are fine when they do that job. Put optional features and exceptional cases beside the main path or later in the document when they would interrupt it, but place a warning or limitation where it affects a decision or correct use.
 
-User-facing product docs speak for the product. Address the reader as "you" where useful; describe the library or component without "I" or "we". Explain what to do before describing internals, and state a benefit once rather than repeating it. A concrete contrast can make an abstract choice clear: ask for "the primary fill" rather than "purple 800". Use the project's established documentation components and conventions for links and technical names.
+User-facing product docs speak for the product. Address the reader as "you" where useful; describe the library or component without "I" or "we". Explain what to do rather than how the product works inside; internals belong in contributor docs. State a benefit once rather than repeating it. A concrete contrast can make an abstract choice clear: ask for "the primary fill" rather than "purple 800". Use the project's established documentation components and conventions for links and technical names.
 
 ## Decide what belongs
 
@@ -20,7 +20,7 @@ When the implementation contradicts what the docs promise or clearly intend, des
 
 When adding one change to an existing page, read the section where readers would look and any earlier explanation of the feature. Put the new entry in that section, and recheck the placement of earlier text you extend. Never put a description of the feature inside step-by-step instructions; change the steps only when the change alters what readers do.
 
-Say what the feature or option does and what readers need to know or do before using it. Leave out how it works, internal details, design decisions, and generated formats or output that readers do not need to use. Some changes need no new docs. Let the amount follow the change: an option may need a table row; a feature may need a sentence or, when the reader needs it, a paragraph. There is no fixed length limit.
+Say what the feature or option does and what readers need to know or do before using it. Leave out how it works, internal details, design decisions, and generated formats or output that readers do not need to use. Some changes need no new docs. Let the amount follow the change: an option may need a table row; a feature may need a sentence or, when the reader needs it, a paragraph.
 
 When readers must create or write something whose contents are not obvious, show a short example they can adapt. For example, when readers write their own YAML file to set labels, show a few lines of it.
 
