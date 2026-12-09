@@ -23,6 +23,8 @@ A per-line regex (SwiftLint `custom_rules`) can flag a _line_. A fitness functio
 
 ## The Three Patterns
 
+Put fitness function tests where the project keeps similar tests, following [Where to put a new test](../../../../testing-stack/test/references/planning.md#where-to-put-a-new-test). Use the example paths below only when the project has no tests to copy.
+
 ### Pattern 1: Import-Boundary Allowlist Scan
 
 Enforces "only these files may import X." The test walks the shipped source tree and compares the _actual_ importer set against an allowlist — so a fifth importer fails a test, not a code review.

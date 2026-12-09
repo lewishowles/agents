@@ -121,6 +121,8 @@ enum SnapshotConfig {
 
 ### Step 3: Generate Snapshot Tests
 
+Put snapshot tests where the project keeps similar tests, following [Where to put a new test](../../../../testing-stack/test/references/planning.md#where-to-put-a-new-test). Use the example paths in this workflow only when the project has no tests to copy.
+
 #### iOS View Snapshot
 
 ```swift

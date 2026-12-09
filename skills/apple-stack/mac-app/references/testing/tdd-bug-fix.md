@@ -56,6 +56,8 @@ Identify:
 
 Follow [When to write tests after the fact](../../../../testing-stack/test/references/planning.md#when-to-write-tests-after-the-fact) to decide whether the fix needs a regression test. When it does, write a test that **fails because of the bug** before making the fix. Otherwise, skip the test-specific steps below.
 
+Put the test where the project keeps similar tests, following [Where to put a new test](../../../../testing-stack/test/references/planning.md#where-to-put-a-new-test). Use the example test name and path below only when the project has no tests to copy.
+
 #### Template: Logic Bug
 
 ```swift

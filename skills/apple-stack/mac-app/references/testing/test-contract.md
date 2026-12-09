@@ -80,6 +80,8 @@ For each protocol method, define required behaviors:
 
 ### Phase 3: Generate Contract Test Suite
 
+Put contract tests where the project keeps similar tests, following [Where to put a new test](../../../../testing-stack/test/references/planning.md#where-to-put-a-new-test). Use the example paths in this workflow only when the project has no tests to copy.
+
 #### Pattern: Generic Test Suite
 
 ```swift

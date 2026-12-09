@@ -60,6 +60,8 @@ For each public method, classify:
 
 ### Phase 3: Generate Tests
 
+Put characterisation tests where the project keeps similar tests, following [Where to put a new test](../../../../testing-stack/test/references/planning.md#where-to-put-a-new-test). Use the example paths in this workflow only when the project has no tests to copy.
+
 #### Test Naming Convention
 
 Characterization tests should be clearly labeled:

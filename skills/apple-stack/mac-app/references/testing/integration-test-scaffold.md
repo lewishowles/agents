@@ -64,6 +64,8 @@ Ask via AskUserQuestion:
 
 ### Phase 3: Generate Mock Server
 
+Put integration test helpers where the project keeps similar test helpers, following [Where to put a new test](../../../../testing-stack/test/references/planning.md#where-to-put-a-new-test). Use the example paths below only when the project has no tests to copy.
+
 #### URLProtocol Mock Server
 
 ```swift
