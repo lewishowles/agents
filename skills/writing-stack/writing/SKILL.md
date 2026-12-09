@@ -10,10 +10,10 @@ Read the general guide for every writing job, then read any additional guides th
 
 ## Pick your guide
 
-| Job                                                                                    | Guide                                        |
-| -------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Every writing job, including comments and commit messages                              | [General writing](references/general.md)     |
-| User-facing documentation: READMEs, user guides, quick starts, and reference documents | [Documentation](references/documentation.md) |
-| Labels, errors, empty states, and other interface copy                                 | [UI copy](references/copy.md)                |
+| Job                                                                                               | Guide                                        |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Every writing job, including comments and commit messages                                         | [General writing](references/general.md)     |
+| User-facing docs: READMEs, user guides, quick starts, references, and changes to an existing page | [Documentation](references/documentation.md) |
+| Labels, errors, empty states, and other interface copy                                            | [UI copy](references/copy.md)                |
 
 Keep product facts accurate, wording clear, and UK spelling consistent.

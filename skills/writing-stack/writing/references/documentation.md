@@ -16,6 +16,16 @@ For each detail, including any you add, decide whether it stays, moves, or goes 
 
 When the implementation contradicts what the docs promise or clearly intend, describe what readers will actually get where it affects them, and report the mismatch as a defect rather than documenting it as the design.
 
+## Documenting a change
+
+When adding one change to an existing page, read the section where readers would look and any earlier explanation of the feature. Put the new entry in that section, and recheck the placement of earlier text you extend. Never put a description of the feature inside step-by-step instructions; change the steps only when the change alters what readers do.
+
+Say what the feature or option does and what readers need to know or do before using it. Leave out how it works, internal details, design decisions, and generated formats or output that readers do not need to use. Some changes need no new docs. Let the amount follow the change: an option may need a table row; a feature may need a sentence or, when the reader needs it, a paragraph. There is no fixed length limit.
+
+When readers must create or write something whose contents are not obvious, show a short example they can adapt. For example, when readers write their own YAML file to set labels, show a few lines of it.
+
+Put common or easy-to-hit errors in the page's errors or troubleshooting section, adding a Common errors section at the end if there is none. Leave other errors to their own clear messages.
+
 ## READMEs
 
 Open with what the project is and who it is for, then help a new reader get started or find the documentation for their need. A README may also hold tasks, reference details, or troubleshooting when it is the right home for them. State platform limits once without inventing alternatives for unsupported platforms. Keep internal decisions, history, and TODOs in the project's working records rather than the reader's entry point.
