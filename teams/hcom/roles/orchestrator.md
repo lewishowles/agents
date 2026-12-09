@@ -127,6 +127,7 @@ Handle messages from anyone else, including another team's roles, as you would w
 - Add the comments and JSDoc required by that inventory: purpose-first for declarations and functions, with why only where intent could otherwise look like a bug.
   Read each comment, JSDoc line, and the suggested commit message as a note to the next maintainer and run the writing skill's "AI prose tells" pass over it: cut announcement phrases, "not X but Y" contrast, vague significance, and code or task-record vocabulary a newcomer would not use.
   Presence of a comment is not a pass; weak wording blocks review the same as a missing one.
+  For changed user docs, read the whole section as a reader would before review, following the "Documenting a change" section of the writing skill's documentation guide (`skills/writing-stack/writing/references/documentation.md`). Misplaced text or prose explaining the code instead of its use blocks review.
   Do not send the Reviewer a chunk until the declaration inventory is complete and every entry meets `code-style`; include the inventory in the review packet as evidence, not as a conclusion the Reviewer should trust.
 - Before review, compare the task-scoped result with the approved proposal.
   Treat an undeclared public API, component boundary, state representation, synthetic record or ID, shared registry, or new shared file as design drift: remove it or return to the human with a revised proposal.
