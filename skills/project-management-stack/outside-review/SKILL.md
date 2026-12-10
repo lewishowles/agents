@@ -37,4 +37,4 @@ Run this command in the project checkout:
 review-packet build <chunk-id>
 ```
 
-It writes `~/Downloads/<repo>-review-<chunk-id>.zip` and runs no checks. The build refuses if a selected file changed after the draft; redrafting with `--force` wipes the written sections, so copy them out first. Give the human the path to the zip. In an HCOM team, ask the human to send the outside reviewer's feedback back to the same team before the chunk is committed.
+It writes `~/Downloads/<repo>-review-<chunk-id>.zip` and runs no checks. The build refuses if a selected file changed after the draft; redrafting with `--force` wipes the written sections, so copy them out first. Give the human the path to the zip. In an HCOM team, ask the human to paste the outside reviewer's feedback into the Orchestrator pane. The chunk stays open and nothing is committed until the team has worked in the feedback or the human skips the review.

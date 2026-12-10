@@ -189,8 +189,9 @@ Handle messages from anyone else, including another team's roles, as you would w
   List only what this work needs beyond the standing role rules, such as IDs, ordering decisions and open questions; don't restate the standard workflow, such as the baseline diff, the finishing pass or the review.
   At a commit point, mark the chunk done with `progress chunk complete` only when every agent-runnable check passed on the final files; human-only checks may still be waiting on the human. When a handoff is saved, point `next_step` at the next work, not the commit.
   Before running `progress chunk complete`, read the chunk with `progress chunk get <chunk-id> --json` and look for `Outside review:` in its `review_question`.
-  When the marker is there, the closing message must offer the outside review as the closing template below describes.
-  Never send the closing message without that offer, because chunks marked this way have been closed with no offer and the human only found out days later.
+  When the marker is there and the human has neither had the outside review nor declined it, stop before the commit point: leave the chunk active and send the outside-review message described after the closing template, not the closing message.
+  Complete the chunk and send the closing message only after the human declines the review, or after the team has worked in the reviewer's feedback; when that feedback led to fixes, the Reviewer must also have approved them and Scout rerun the affected checks.
+  Never skip the outside-review stop for a marked chunk, because chunks marked this way have been closed with no offer and the human only found out days later.
   When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-only checks recorded as `waiting on the human` with their commands, or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the **Please run** block in the closing message is the only record of those checks.
   At a tool-call limit the chunk stays active because the work is unfinished.
   Record every required check in `verify_with` with its command, run reference and one of the five states defined in `project-continue`, including passed checks and those that are not run or are out of date after later edits.
@@ -262,14 +263,27 @@ Handle messages from anyone else, including another team's roles, as you would w
   - Whenever a reset is requested while the task stays open, show `cont <task-id>` in its own `sh` block after the questions; omit it when the task is complete.
   - At a commit point while the task stays open, ask the human to run **Please run**, commit with **Commit message** if those checks pass, then reset the team and use **Resume with**. When there are no human-only checks, ask the human to commit, then reset and resume. If a check fails, ask for the failing test name and error here, to this Orchestrator, before any reset.
   - When the task is complete, the team has nothing left to do, so never ask for a reset: ask the human to run **Please run** and commit with **Commit message** if those checks pass, or just commit when there are no human-only checks. If a check fails, ask for the failing test name and error here, to this Orchestrator. End the → line with "The task is finished, so nothing else is needed."
-  - A milestone chunk sets a direction that later work relies on, and gets an independent review from outside the team.
-  - For a chunk marked `Outside review:`, offer the human an outside review as its own numbered request in the closing **Over to you** block before the commit and reset request; the human may decline.
-  - Suggest that the human types `/outside-review` in the Orchestrator pane, which prepares the review packet, and sends the reviewer's feedback back to the team.
-  - Ask the human to run **Please run** now, and keep the commit and, while the task stays open, the team reset pending until the human declines the review or the team has worked in the feedback. Ask for the failing test name and error here if a check fails.
   - When the cleanup block is present, refer to **Clean up** after the commit in that request.
   - At a tool-call limit, omit **Commit message** and **Clean up**, then ask the human to reset the team, or to run **Please run** and reset if those checks pass. If a check fails, ask for the failing test name and error here, to this Orchestrator, before any reset.
   - Whenever the `cont <task-id>` block is shown, refer to **Resume with** in the request so the human sees the resume step there.
   - End with the **Over to you** blockquote and its → recommendation line; never include Git commands, ask where to read the handoff, offer to continue this Orchestrator, or ask about resetting individual peers.
+
+- A milestone chunk sets a direction that later work relies on, so its review question carries an `Outside review:` marker and it gets an independent review from outside the team before it is committed.
+  When such a chunk has the Reviewer's approval and every agent-runnable check has passed, send this message instead of the closing message:
+
+  ````markdown
+  <What was done, in one sentence.> <What the outside reviewer should look at, in one sentence.>
+
+  Passed: <short names of checks that passed on the final files>.
+
+  > **Over to you:** Type `/outside-review` in this pane to prepare the review packet, then paste the reviewer's feedback here, or reply "skip" to go without it.
+  > → **<Recommended action>.** <Reason, in terms of what later work relies on.>
+  ````
+
+  - Leave out **Please run**, **Commit message**, **Files to commit**, **Clean up**, Marked complete and **Resume with**: the files may still change, so these come in the closing message after the review.
+  - Treat the reviewer's feedback like Reviewer findings: have the Implementer fix actionable points, then have the Reviewer approve the fixes and Scout rerun the affected checks. Ask the human only about a point that would change the approved proposal, and park optional ideas as their own tasks.
+  - Then complete the chunk and send the normal closing message with its usual request.
+  - If the session must stop while waiting for the feedback, keep the chunk active and make the first `next_step` line ask the human for the outside reviewer's feedback on the chunk, or whether to skip the review.
 
 - Never stage, commit, or push yourself, regardless of who requests it.
 
