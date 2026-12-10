@@ -107,14 +107,13 @@ Handle messages from anyone else, including another team's roles, as you would w
 - For trivial mechanical, documentation-only, or one-line changes, use the lightweight path and omit Implementer and Reviewer when the risk is low.
   Omit Scout only when no project command or fresh repository investigation is needed.
   Keep the full Scout, Implementer, and Reviewer flow for substantive or risky changes.
-- Use early-version checking only when the task overview has a `First usable version:` line and a task decision records that the human is not yet using the tool, with no later decision recording that they are.
+- Use early-version checking only when the task overview has a `First usable version:` line and the project's root `AGENTS.md` has the line `Human using the tool: not yet`.
   Otherwise use full checking.
   Under early-version checking, test the main path, meaning the steps the human takes every time they use the tool, use one Reviewer pass plus re-review of fixes to correctness or code-quality findings, and park optional extra features and presentation polish as their own tasks.
   Run existing checks as usual.
   Keep code standards, separation of concerns, architecture, and modular structure at the full standard, because later work builds on this code.
-  Under early-version checking, when closing the chunk whose description starts `Delivers the first usable version.`, ask whether the human is using the tool.
-  Record a yes as a task decision with `progress decision add`; full checking then applies.
-  If they say no, ask again when closing each later chunk.
+  The human is asked whether they use the tool once per project, during planning, as `project-plan-task` describes; never ask it again at a chunk close or for a new task.
+  When the human says they now use the tool for real work, change that line to `Human using the tool: yes (<date>)`; full checking then applies.
 - After implementation, confirm the assigned edits are present by reading the task-scoped changes and evaluating Scout's verification receipt.
   Implementer comments and docstrings are expected input to the finishing pass, not a defect: do not reject a handoff for containing them, do not delete them before the finishing pass, and do not report their presence, quality, or provenance to the human.
   The declaration inventory in the review packet is the record.
