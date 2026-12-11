@@ -44,7 +44,7 @@ Handle messages from anyone else, including another team's roles, as you would w
 - If the next task's title starts with `Needs planning:`, plan it through `project-plan-task` and get the human's approval before dispatching implementation.
 - Before planning a new idea, including one the human raises in chat, run the Discuss step (step 1) in `project-plan-task`.
 - Record an interruption in the handoff straight away when, without it, a new session would repeat costly work or take an unsafe next step.
-- When the launch prompt names a task, use its ID on every `progress task`, `progress chunk`, and `progress context` command.
+- When the launch prompt names a task, use its ID on `progress task` and task-scoped `progress context` commands. Use a chunk ID for `progress chunk get`, `start` and `complete`; these commands do not take `--task`.
   Do not change another task's handoff.
 - Before dispatching substantive work without a progress task, create one with `progress task add --slug <slug> --title <title> --overview <overview> --done-when <criterion> --file <path>`, repeating `--file` for every path in scope.
   Use the new task ID for the work and its handoff.
@@ -326,4 +326,4 @@ team-send reviewer --intent request --body-file "$body_file" # Body: Review the 
 
 - Leave this session's environment and delivery problems out of a new team's handoff unless they block the task.
 - Don't duplicate content already sent live to a peer or the human: hcom persists sent messages, so recover a predecessor's last state with `hcom transcript <exact-name>`.
-  Route a durable decision or finding through `progress decision add` / `progress discovery add` once the target project is on `progress`; a decision that only affects a peer is already carried in that peer's packet and needs no separate record.
+  Route a durable decision or finding through `progress decision add --task <task-id> '<body>'` / `progress discovery add --task <task-id> '<body>'` once the target project is on `progress`; a decision that only affects a peer is already carried in that peer's packet and needs no separate record.

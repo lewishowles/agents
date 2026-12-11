@@ -22,12 +22,12 @@ Run `progress commands` once per session to confirm the full command list; run `
 
 ```sh
 progress next --json                              # session start when the launch prompt names no task
-progress task start <task_id>                     # id is positional
+progress task start <task_id>                     # also starts the first pending chunk when one exists
 progress task complete <task_id>                  # when no pending or active chunks remain
 progress chunk list <task-id-or-slug>
 progress chunk get <chunk-id>
 progress chunk get <task-id-or-slug> position-N   # N is the 1-based listed position
-progress chunk start <chunk_id>
+progress chunk start <chunk_id>                   # when no chunk is active and a pending chunk should start
 progress chunk complete <chunk_id>
 progress discovery add (--release <release_id> | --task <task_id>) '<body>'  # body is positional, not --body
 progress decision add (--release <release_id> | --task <task_id>) '<body>'   # body is positional; --supersedes <note_id> optional
@@ -62,8 +62,15 @@ On continuation, and before the active chunk is delegated for the first time, ob
 4. **Reorient** — confirm active work still fits; move to upcoming if priorities changed
 5. **Present** — digest the active task record into the confirmed contract, current repository state, intended files, verification, and unknowns; the user should not need to look up another source. Apply the `project-plan-task` review-size gate to the active chunk. If the active chunk exceeds one primary review question or the soft ceiling of three substantive files, propose smaller chunks and wait for confirmation before implementation. When the `project-plan-task` three-chunk limit is reached, propose the smaller plan it describes instead of the next chunk. Wait for confirmation before editing when the task has material API, behaviour, or interpretation decisions
 6. **Complete the chunk plan** — compare the task contract and current discussion with its chunk records. If they reveal additional known chunk boundaries, add or update every known chunk in the same pass before implementation or delegation. Check the split rationale on every pass, not only when the boundaries change: write one if the task has none, and update its reasons when they do. Give every added or narrowed chunk a review question, and split any chunk whose question joins two separate concerns. If the task has no chunks yet, plan them with `project-plan-task`. Apply the `project-plan-task` criteria for marking milestone chunks for outside review. Before the task's first chunk starts, review every chunk with `project-review-task` and fix any that fail. Do not defer a known chunk until dispatch
-7. **Switch tasks** — before starting other work while a task is unfinished, save any restart-critical handoff with `progress context set --task <its-id>`. Start the other task with `progress task start <task-id> --secondary`; `progress next` still returns the default task, so use the secondary task's ID explicitly while working on it
-8. **Continue** — work through the confirmed task; record verified discoveries and decisions with `progress discovery add` and `progress decision add` at handoff. Start with the selected task's active chunk, then use the first incomplete chunk when more remain. Change the chunk to `in-progress` before its first implementation step. When implementation and verification are done, complete the chunk record and present the work for review (changed files, verification, suggested commit message), then stop. Do not wait for the user to accept before completing the record, and do not implement the next chunk in the same pass unless the user asked for all of them
+7. **Switch tasks** — before starting other work while a task is unfinished, save any restart-critical handoff with `progress context set --task <its-id>`. Start the other task with `progress task start <task-id>`; add `--secondary` only when another task is already the default in-progress task. `progress next` still returns the default task, so use the secondary task's ID explicitly while working on it
+8. **Continue** — work through the confirmed task; record verified discoveries and decisions at handoff with `progress discovery add` and `progress decision add`, giving `--task` or `--release` and the note text as a quoted argument, as Command syntax shows. Start chunks this way:
+   - If the task has no planned chunks, plan them first. For a task not yet started, `progress task start <task-id>` then starts the first one; for a task already in progress, start it with `progress chunk start <chunk-id>`.
+   - `progress task start <task-id>` also starts the task's first pending chunk when one exists. Read the resulting state from the start output or `progress chunk list <task-id>` before running any chunk command.
+   - For a resumed task, use its active chunk without starting it again.
+   - When no chunk is active and the next pending chunk should start, use `progress chunk start <chunk-id>`.
+
+   When implementation and verification are done, complete the chunk record and present the work for review (changed files, verification, suggested commit message), then stop. Do not wait for the user to accept before completing the record, and do not implement the next chunk in the same pass unless the user asked for all of them
+
 9. **Wrap up** — complete the chunk record as you present it; if it was the last chunk, complete the task, which clears its handoff automatically; otherwise refresh the handoff only if a fresh session needs facts the records cannot supply
 
 ## Session startup
@@ -111,7 +118,7 @@ If the previous session used subagent delegation:
 
 ## During the session
 
-- Keep discoveries and decisions in mind as the session runs; add them with `progress discovery add` / `progress decision add` once at the handoff update, not as separate edits while work is ongoing
+- Keep discoveries and decisions in mind as the session runs; add them once at the handoff update with `progress discovery add` / `progress decision add`, giving `--task` or `--release` and the note text as a quoted argument, as Command syntax shows, not as separate edits while work is ongoing
 - Exception: a durable interruption — material scope change, blocker, or user decision that changes the next session's safe action — is worth recording immediately, since it prevents a future session from repeating costly investigation
 - Treat the active task record as a prospective execution contract, not a session log. Change it through the progress CLI only when a material decision changes its outcome, affected files, verification, status, or risk.
 - Keep investigation notes, failed attempts, command output, reviewer receipts, and completion recaps out of the task record. Put only the latest result needed to resume in the compact progress handoff; keep durable discoveries and decisions in their CLI records.
