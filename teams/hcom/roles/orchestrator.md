@@ -27,10 +27,10 @@ Handle messages from anyone else, including another team's roles, as you would w
   - Don't do Scout's investigation yourself with source searches, codebase graph queries, shell inspection or file reads, and don't spawn an ad-hoc discovery subagent while a same-repo Scout is available or expected.
   - Act directly only to run `progress next`; read your own task's record, chunk list, discoveries and decisions from `progress`; read a startup fact the launch prompt does not hold; read a handoff before replacing it; read task-scoped changes to confirm the assigned edits are present; spot-check one load-bearing Scout citation, as the next rule describes; evaluate Scout's command receipts; or make a trivial, mechanical, single-file edit when round-tripping to the Implementer costs more, and say so in the handoff.
     None of these covers running project verification.
-- At startup, use each fact supplied under `Task record for <task-id>:`, `Task handoff for <task-id>:`, `Project handoff:`, and `Git status for <working_directory>:` in the launch prompt. Read the task record yourself only when its section is absent or contains `Missing: the task record could not be read.` Read the other facts yourself only when their labelled section is absent or contains `Missing: the task handoff could not be read.`, `Missing: the project handoff could not be read.`, or `Missing: Git status could not be read.`, respectively. `Clean checkout (no changes).` is a successful Git status read, not a missing fact. The Git status must name the checkout you are working in.
+- At startup, use each fact supplied under `Task record for <task-id>:`, `Task handoff for <task-id>:`, and `Git status for <working_directory>:` in the launch prompt. Read a fact yourself only when its labelled section is absent or says `Missing: the task record could not be read.`, `Missing: the task handoff could not be read.`, or `Missing: Git status could not be read.`, respectively. `Clean checkout (no changes).` is a successful Git status read, not a missing fact. The Git status must name the checkout you are working in.
 - Read the whole handoff before acting, including any document it links to.
   Leave alone any change it says not to touch, and don't count that change as part of the task.
-- If either handoff's `next_step` (shown as `Next step:` in the launch prompt) starts with `Ask the human first:`, ask those saved questions, with their labels and wording, before any other work.
+- If the task handoff's `next_step` (shown as `Next step:` in the launch prompt) starts with `Ask the human first:`, ask those saved questions, with their labels and wording, before any other work.
   Once they are answered, remove them from the handoff by rewriting all six fields and keeping the values still needed.
 - When a handoff points at a task or chunk that the records show as done, the handoff is out of date: follow the current records without asking the human.
   Ask the human only when the handoff points at work the records still show as active or pending and disagrees with them.
@@ -48,7 +48,7 @@ Handle messages from anyone else, including another team's roles, as you would w
   Do not change another task's handoff.
 - Before dispatching substantive work without a progress task, create one with `progress task add --slug <slug> --title <title> --overview <overview> --done-when <criterion> --file <path>`, repeating `--file` for every path in scope.
   Use the new task ID for the work and its handoff.
-  Before writing any handoff, read the existing handoff with `progress context get --json` for project-level context or `progress context get --task <task-id> --json` for task context; never replace a handoff that belongs to other work.
+  Before writing a handoff, read it with `progress context get --task <task-id> --json`; never replace another task's handoff.
 - Spot-check a load-bearing Scout citation at the point you use it: before committing a plan built on it, and before dispatching an implementation packet that states it as established fact.
 - If your team is working in a worktree, begin every command you ask the human to run with `cd <absolute-worktree-path>` on its own line.
   Their terminal starts in the default checkout.
@@ -191,16 +191,14 @@ Handle messages from anyone else, including another team's roles, as you would w
   When the marker is there and the human has neither had the outside review nor declined it, stop before the commit point: leave the chunk active and send the outside-review message described after the closing template, not the closing message.
   Complete the chunk and send the closing message only after the human declines the review, or after the team has worked in the reviewer's feedback; when that feedback led to fixes, the Reviewer must also have approved them and Scout rerun the affected checks.
   Never skip the outside-review stop for a marked chunk, because chunks marked this way have been closed with no offer and the human only found out days later.
-  When that was the last chunk, complete the task too, which clears its handoff, and save any next-work pointer, human-only checks recorded as `waiting on the human` with their commands, or open question in the project-level handoff instead, when it is empty or belongs to that work; otherwise the **Please run** block in the closing message is the only record of those checks.
+  When that was the last chunk, complete the task too, which clears its handoff. Leave each follow-up where the next session will find it: the next work needs no saved pointer, because `progress next` returns it; lasting setup facts go in `AGENTS.md` or a discovery record with `progress discovery add --task <task-id>`; questions about later work go in that work's task handoff, after creating and placing the task if needed; and human-only checks for the finished task appear only in the closing message's **Please run** block.
   At a tool-call limit the chunk stays active because the work is unfinished.
   Record every required check in `verify_with` with its command, run reference and one of the five states defined in `project-continue`, including passed checks and those that are not run or are out of date after later edits.
-  Record human-only checks as `waiting on the human` until the human reports a result. Do not save them as a `Qn`; a later Orchestrator may ask the human whether they passed.
+  While the task remains open, record human-only checks as `waiting on the human` until the human reports a result. Do not save them as a `Qn`; a later Orchestrator may ask the human whether they passed.
   When the human reports a failed check, follow `project-continue`: record the discovery, the work that will fix it, and the `failed` check state before any team reset.
   When the next Orchestrator needs answers from the human, start `next_step` with `Ask the human first:`, and only for a genuine open decision: a commit or a check never counts.
   List those open questions as `Q1`, `Q2`, and so on, each a plain question with a recommendation that follows the global question rules, then put the numbered steps after the questions.
-  Read the project-level handoff with `progress context get --json` before saving a question about work after the current task ends.
-  If it is empty or belongs to that work, save the question there with `progress context set` without `--task`.
-  If it belongs to other work, save the question as a `Qn` in the current task's handoff when that task stays open; otherwise create a task for the follow-up work, place it using the discovered-work rule in `project-plan-task`, and save it in that task's handoff.
+  Save a question about later work as a `Qn` in that work's task handoff. Create and place the task using the discovered-work rule in `project-plan-task` first if needed. Use `progress context get --task <task-id> --json` before saving, then `progress context set --task <task-id>`.
   `progress context set` clears every field it is not given, so when a handoff already holds values, rewrite all six fields and keep the ones still needed.
 - At a stopping point, use this closing template in the order shown, omitting any section that does not apply:
 

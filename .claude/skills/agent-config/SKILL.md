@@ -189,7 +189,7 @@ Root `PROGRESS.md`, when present, is optional freeform backlog prose only, such 
 
 ## Local maintenance tools
 
-Before manual inspection, use `agent-run list --json` to find registered checks, `progress next --json` to find active work, and `progress context get --json` to read the handoff.
+Before manual inspection, use `agent-run list --json` to find registered checks, `progress next --json` to find active work, and `progress context get --task <task-id> --json` to read the selected task's handoff.
 
 ## Attribution
 
