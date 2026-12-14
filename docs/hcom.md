@@ -9,11 +9,11 @@ HCOM lets agents on this machine send messages to each other. A team divides the
 | Implementer  | Changes the assigned files                                      |
 | Reviewer     | Checks the finished change independently                        |
 
-## Start a team
+## Start an HCOM workflow or role
 
-If you use the `cont` launcher from the Configuration/zsh repository, run `cont` from the project directory to resume the in-progress task from its saved handoff or start the next ready task. Run `cont <task-id>` to choose a task, including a parked task. If you name a parked task, the launcher unparks it first. If the task is then waiting or needs a decision, the team doesn't start and the task stays unparked. The launcher starts the four roles in labelled Rex panes, with the orchestrator and implementer above the reviewer and scout. The team works in a separate task checkout under `~/.agents/worktrees/`, where its changes appear.
+The Configuration/zsh repository provides the HCOM workflows `plan`, `learn:claude`, `learn:codex` and `insights`.
 
-The launcher and its pane layout live outside this repository. If you don't use it, start each role in its own terminal, read the [role cards](../teams/hcom/roles/), and use `hcom --help` for the available commands.
+To start a single role, use `orchestrator`, `implementer`, `reviewer` or `scout` in its own terminal. The provider variants are `orchestrator:codex`, `implementer:claude`, `reviewer:codex` and `scout:claude`. Read the [role cards](../teams/hcom/roles/) for each role's instructions, and use `hcom --help` for the available messaging commands.
 
 The orchestrator can read another role's Rex pane to check whether it is idle, stuck, or gone, but it never types into it. When that role owes no report, the orchestrator can run `team-reset <role>` to restart it: after the role says it is safe to reset, after it crashes, or when it is stuck and has not answered one follow-up message. `team-reset` waits until the new session has joined HCOM, then the orchestrator sends it the full assignment straight away and tells you which role it reset and why. You still reset the orchestrator and the whole team yourself. If `team-reset` cannot stop the old session, or the new one does not join HCOM in time, the orchestrator asks you to handle it.
 
