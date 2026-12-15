@@ -1,6 +1,6 @@
 # Interests for sorting signal links
 
-Use this profile to judge which section a link belongs in and explain why. The repositories show where an idea might apply. Leave repository checks and decisions about new work for investigation.
+Use this profile to find relevant interests and repositories. When sorting, judge which section a link belongs in and explain why. When investigating, use the repository list to find local evidence. An interest or repository match alone never justifies new work; repository checks and decisions belong to investigation.
 
 | Interest                                   | Relevant repositories                                                                                                                                                   | Local paths                                                                                                                                                  |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -16,4 +16,4 @@ Use this profile to judge which section a link belongs in and explain why. The r
 | Testing                                    | [testing](https://github.com/lewishowles/testing)                                                                                                                       | `/Users/lewis/Dev/Repositories/Packages/testing`                                                                                                             |
 | Maintainability                            | [lint-config](https://github.com/lewishowles/lint-config), [testing](https://github.com/lewishowles/testing)                                                            | `/Users/lewis/Dev/Repositories/Packages/lint-config`, `/Users/lewis/Dev/Repositories/Packages/testing`                                                       |
 
-VS Code and Hyper are no longer used, so news about them alone is not a reason to keep a link. Release scans have their own workflow. `hcom` is external to these repositories; do not treat a link about it as local work.
+VS Code and Hyper are no longer used, so news about them alone is not a reason to keep a link. Release scans have their own workflow. `hcom` is external to these repositories. Do not recommend changes to `hcom` itself; a change to a listed repository qualifies only when it addresses a local problem verified in that repository.
