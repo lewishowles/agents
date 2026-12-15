@@ -1,6 +1,6 @@
 # Interests for sorting signal links
 
-Use these interests to judge whether a link belongs in Try, Watch or Reference. A link that fits is worth keeping for reading; it does not yet mean the idea should become work. The repositories show where an idea might apply; sorting does not inspect or change them.
+Use this profile to judge which section a link belongs in and explain why. The repositories show where an idea might apply. Leave repository checks and decisions about new work for investigation.
 
 | Interest                                   | Relevant repositories                                                                                                                                                   | Local paths                                                                                                                                                  |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
