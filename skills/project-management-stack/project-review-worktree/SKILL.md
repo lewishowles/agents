@@ -24,7 +24,7 @@ For structural questions, use a code index when available to find definitions an
 
 ## Skill routing
 
-Apply these core review checks directly: verify the claimed behaviour, edge and error states, callers, tests, documentation, and scope; keep names, comments, and control flow clear; give every added or changed declaration a short comment or docstring stating its role or caller contract, not a restatement of its name; and avoid speculative abstractions or unrelated edits. For the full style checklist, see `code-style`. When the changes include comments, documentation, test or `describe` names, descriptions, metadata, or other prose, also load `writing` and read a few relevant pairs from its plain-English corpus before the craftsmanship pass. When changes touch user input, rendered HTML, redirects, auth, or secrets, also read the security guide in `vue`. When changes affect a visible interface, also load `frontend-design` and the building guide in `accessibility`; use its auditing guide only when the request calls for an accessibility audit. Do not list an unloaded or unchecked skill as applied.
+Before judging code, load `code-style` and the relevant language or framework skills. Check claimed behaviour, edge and error states, callers, tests, documentation, and scope. Check that names, comments, and control flow are clear, declarations explain their role or caller contract, and the change avoids speculative abstractions and unrelated edits. For changed comments, documentation, test or `describe` names, descriptions, metadata, or other prose, load `writing` and read a few relevant pairs from its plain-English corpus before the craftsmanship pass. For changes to user input, rendered HTML, redirects, auth, or secrets, read the security guide in `vue`. For visible interface changes, load `frontend-design` and the building guide in `accessibility`. Read its auditing guide only for an accessibility audit.
 
 ## Review method
 
@@ -32,21 +32,23 @@ Apply these core review checks directly: verify the claimed behaviour, edge and 
 2. List the load-bearing review claims and the cheapest evidence that could settle each one.
 3. When a safe, focused check or repro is already known, run it early and use its result to direct later reads. Run known non-mutating format and lint checks before manually reporting formatting findings. If command discovery is needed, inspect only enough context to identify it. Use `agent-run run <name> --json` for registered checks.
 4. Inspect changed files in context and find current lines, prioritising paths connected to failed, blocked, or uncovered claims. Component tests must mount the component under test, not substitute markup.
-   Review the shape of every touched source file, not only changed lines. Flag a growing function or file with mixed jobs, or repeated parsing of one tool's output, even when each added line is correct. Use the code-style split signals as prompts to inspect responsibilities, not hard size limits.
-5. From the task-scoped diff, inventory every added or changed `const`/`let` and named function or class, including changed initializers and bodies. Check each against the core style checks above; missing prose is a finding. Exclude unrelated user work.
+   Review the structure of every changed source file in context. Use the code-style split signals to examine how well its jobs fit together and where they overlap with neighbouring modules. Flag a function or file that gains a separate job, or repeated parsing of one tool's output, even when each added line is correct. Adding another job to a function or file that already mixes jobs makes it worse. A fix that stays within one of its existing jobs usually does not. File length alone never blocks approval.
+5. Check every task-scoped added or changed `const`/`let` and named function or class, including changed initialisers and bodies, against the core style checks. Each needs a short comment or docstring that gives the reader information beyond the name. Report missing prose as a finding.
 6. Compare implementation and documentation with the plan, risks, verification, and generated-source boundary. Reference documentation must match code; roadmaps may describe future work.
    For changed user docs, read the whole section as a reader would and apply [Documenting a change](../../writing-stack/writing/references/documentation.md#documenting-a-change). Misplaced text or prose explaining the code instead of its use is a Must-fix finding.
 7. Check whether the work passes its checks by taking a shortcut. If the diff changes the checks that judge it, such as tests, snapshots, lint or formatter rules, validation scripts, commit hooks or `agent-run` registrations, check whether the change made its own pass easier. Deleted or skipped tests, loosened assertions or rules, and regenerated snapshots each need a reason before approval, stated in the task record, the review packet or a code comment. An intended behaviour change recorded in the task counts as that reason, so an expected value or snapshot updated to match it is ordinary maintenance. A test deleted or skipped in the same diff that would otherwise fail is a finding until the author explains it. Whether or not any check changed, also look for two other shortcuts: source code that hard-codes or special-cases the inputs or expected values the tests use, and part of the task skipped or stubbed while the work is reported complete. Report any shortcut found in this step that has no stated reason as a Must-fix finding, which blocks acceptance.
 8. Re-check deferred or forward-looking notes in the `progress` task and chunk records (e.g. "optional hardening", "if a third caller ever needs this") against this diff. In repos without `progress`, check `PROGRESS.md` if present. If a stated trigger condition is now met, treat it as a finding, not a resolved deferral.
 9. Run any remaining cheap, justified checks raised by source inspection.
-10. Run a separate cold craftsmanship pass over the current changed files after the correctness review. Inventory every changed prose unit, test or `describe` name, fixture or helper name and value, new structural grouping, and where each new declaration or setup call sits relative to its callers and the code it composes. For prose derived from an existing source, also inventory the claims, conditions, uncertainty, attribution, canonical terms, and working text contracts that must survive the edit. For visible UI, inventory the primary task and action hierarchy, canonical design-system choices, affected states, responsive transformations, and claims that need rendered or interactive evidence. Read each item without relying on task-record vocabulary, previous approval, or a sibling pattern to justify it. Check whether a reader can understand it without translating internal mechanics, whether its name describes observable behaviour and stays unambiguous next to the other names in its scope, whether its declaration sits where the reading order follows the data flow, whether protected meaning still matches its source, whether the UI remains usable across relevant states and layouts, and whether the added structure makes the file clearer. Existing precedent is context, not proof that the new item is good. After a craftsmanship finding is fixed, repeat this pass over the whole current chunk, not only the fix diff.
+10. After the correctness review, make a separate craftsmanship pass over the current changed files. Check every changed prose unit, test or `describe` name, and fixture or helper name and value for plain meaning. Names should describe observable behaviour and be clear alongside neighbouring names. Check whether each new grouping makes the file clearer and each new declaration or setup call follows the data flow near its callers and the code it composes. For source-derived prose, check claims, conditions, uncertainty, attribution, canonical terms, and working text contracts against the source. For visible UI, check the primary task and action hierarchy, canonical design-system choices, usability across affected states and responsive layouts, and claims that need rendered or interactive evidence. Judge each item on its own merits, without relying on task-record vocabulary, prior approval, or sibling patterns. After a craftsmanship fix, repeat the pass over the whole current chunk.
 11. Lead with findings and evidence gaps. State when no must-fix issue exists.
 
 Don't use `git diff` for routine self-review. For independent review, use targeted diffs or file reads when clearest, keeping output narrow.
 
 ## Finding standards
 
-Use **Must-fix** for correctness, regression, generated-boundary, required-verification, misleading-plan, security, or data-loss issues; **Recommended** for material maintainability, tests, documentation, accessibility, UX, performance, or developer experience; **Nice-to-have** for non-blocking polish.
+Use **Must-fix** for correctness, regression, generated-boundary, required-verification, misleading-plan, security, or data-loss issues. A structural defect such as mixed responsibilities, a duplicated capability, or an unneeded mechanism or workaround is **Must-fix** when the code shows that the change introduces or worsens it. Cite that evidence and require a change to the code's structure. A comment or docstring edit alone leaves the finding open.
+
+Use **Recommended** for non-blocking maintainability, test, documentation, accessibility, UX, performance, or developer experience improvements. Report structural defects the change leaves unchanged without blocking acceptance. Use **Nice-to-have** for polish.
 
 Give each finding a file and line where possible, problem, effect, and fix or decision. Mark speculation as conditional; do not invent requirements.
 
@@ -54,15 +56,15 @@ When a finding or its suggested fix depends on how a library, tool or API behave
 
 ## Conventions
 
-Check these against changed files and state which were checked:
+Check each applicable convention against the changed files.
 
 - **Helper reuse** — reuse an existing helper, component, or command where it covers this
-- **No switchboard drift** — a reused helper hasn't accumulated a boolean/option flag per new caller; that's a maintainability finding, not reuse
+- **No switchboard drift** — a reused helper hasn't accumulated a boolean/option flag per new caller; that's a structural finding, not reuse
 - **No single-use shared abstractions** — no shared or exported composable, helper, or test utility with one caller; a private function with one caller is allowed when it separates concerns or makes the caller clearer
 - **Simplest viable shape** — compare with direct code; new helpers, registry fields, callbacks, options, and indirection must make current use clearer, not prepare for possible reuse
 - **Naming and sibling consistency** — uses neighbouring conventions where they remain clear and suitable; precedent does not excuse a weak name, a name that is ambiguous beside the other names in this file, or unnecessary structure
 - **Declaration placement** — each new declaration and setup call reads in data-flow order, next to its callers and the code it composes, not appended after an unrelated block
-- **Documentation coverage and wording** — use the inventory to find missing comments or JSDoc, then review communication separately. Read each changed comment, docstring, prop text, test name, description, metadata value, or documentation passage as a complete unit without relying on the diff or symbol name. Confirm that it is true, says what the thing is or does, gives the reader useful information beyond the identifier or mechanics, and uses the simplest concrete wording. Review repeated sibling wording individually. After a point fix, reread the whole sentence, paragraph, or value
+- **Documentation coverage and wording** — check for missing comments or JSDoc, then assess the wording separately. Read each changed comment, docstring, prop text, test name, description, metadata value, or documentation passage as a whole without relying on the diff or symbol name. Check that it is true, explains what the thing is or does, adds useful information beyond the identifier or mechanics, and uses plain, concrete words. Read repeated sibling wording individually. After a point fix, reread the whole sentence, paragraph, or value
 - **UI craftsmanship** — for visible UI, preserve the canonical visual owner, make task and action hierarchy clear, cover relevant states and responsive transformations, and distinguish source inspection from rendered or interactive evidence
 - **Blast radius** — for shared code, every caller, consumer, and sibling path handling the same concern is updated or unaffected, and no cached value, stored ID, error path, or fallback still assumes the old behaviour. Say so when the radius could not be traced
 - **Rules enforced twice** — a rule that lives in two places (client validation and a server schema, a frontend option list and a backend enum) still agrees on both sides
@@ -72,7 +74,7 @@ Check these against changed files and state which were checked:
 
 ## Craftsmanship result
 
-Before approval, report the declaration inventory, craftsmanship inventory, skills applied, ready or changes requested, and findings. The craftsmanship inventory lists each reviewed item by file and line; group clean items by file to keep the record compact. For source-derived prose and visible UI, include the protected meaning or working text contracts and the UI items checked. Do not approve with an incomplete inventory, unchecked convention, prose accepted only because it is present, or a previous craftsmanship verdict that has not been repeated after a related fix.
+Before approval, complete the declaration, craftsmanship, and convention checks on the current files. Report actionable findings and list only the skills you loaded and applied. Give one short structural line per changed source file, covering its actual jobs and how well they fit together, how the file grew if it did, and relevant overlap with neighbouring modules. Name separate jobs separately; do not cover them with one broad label.
 
 ## Giving and receiving feedback
 
@@ -106,17 +108,9 @@ Use this shape:
 
 - <criterion> — <Observed|Executed|Static|Blocked>. <Settling evidence, when needed.>
 
-## Conventions checked
+## Structure
 
-- <convention> — <pass or finding>.
-
-## Declaration coverage
-
-- `<file>:<line>` `<declaration>` — <the useful fact its prose gives the reader, or finding; presence alone does not pass>.
-
-## Craftsmanship inventory
-
-- `<file>:<line>` — <prose, name, value, grouping, source-fidelity item, or UI item reviewed; pass or finding>.
+- `<file>` — <actual responsibilities and how they fit, growth, and relevant overlap>.
 
 ## Craftsmanship
 
@@ -155,7 +149,7 @@ Use `None found.` or `None.` for empty sections, unless the user asks for anothe
 
 ### HCOM reviewer delivery
 
-When this skill is used by an HCOM Reviewer, keep the complete output above as the durable `review` handoff record. The live HCOM message contains only the verdict, every actionable finding in one sentence, a compact verification summary with the first gap or failure, and the review record reference. Keep the declaration inventory and detailed evidence in the record; do not copy Scout receipts or the full review into the live message.
+When this skill is used by an HCOM Reviewer, keep the complete output above as the durable `review` handoff record. Limit the live HCOM message to the verdict, one sentence per actionable finding, a compact verification summary with the first gap or failure, and the review record reference.
 
 The source-fidelity and UI-craftsmanship checks adapt ideas from Benjamin Stelzer's `scoville-scribe-anti-ai-slop` and `scoville-ui-anti-ai-slop` skills, MIT licensed.
 
