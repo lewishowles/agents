@@ -29,7 +29,7 @@ Gather routine orientation in one bounded call where possible. A supplied review
 
 1. Identify the task from the request, handoff, and changed files. Read the relevant `progress` task and chunk records. List changed files with `git status --short` for worktree reviews.
 2. Check whether the work is needed. Look for existing capabilities that already meet the requirement before assessing the proposed implementation. List the load-bearing claims and the cheapest evidence that could settle each one.
-3. When a safe, focused check or repro is already known, run it early and use its result to direct later reads. Run known non-mutating format and lint checks before manually reporting formatting findings. If command discovery is needed, inspect only enough context to identify it. Use `agent-run run <name> --json` for registered checks.
+3. In a team, use the supplied check results. Judge whether they cover the current files and claims, and request any missing or outdated check as your role directs instead of running it. Outside a team, run checks yourself. When a safe, focused check or repro is already known, run it early and use its result to direct later reads. Run known non-mutating format and lint checks before manually reporting formatting findings. If command discovery is needed, inspect only enough context to identify it. Use `agent-run run <name> --json` for registered checks.
 4. Inspect changed files in context and find current lines, prioritising paths connected to failed, blocked, or uncovered claims. Check edge and error states. Component tests must mount the component under test, not substitute markup.
    Review the structure of every changed source file alongside its callers and neighbouring modules. Use the `code-style` split signals to assess how its jobs fit together and where they overlap. Consider how the additions work together and whether their combined complexity makes the surrounding code harder to maintain. Flag a function or file that gains a separate job, or repeated parsing of one tool's output, even when each added line is correct. A fix within an existing job usually preserves the structure. File length alone never blocks approval.
 5. Apply the **Comments & documentation** rule in `code-style` to every added or changed declaration, including changes to initialisers and bodies. Report missing or inaccurate documentation as a finding.
@@ -37,7 +37,7 @@ Gather routine orientation in one bounded call where possible. A supplied review
    For changed user docs, read the whole section as a reader would and apply [Documenting a change](../../writing-stack/writing/references/documentation.md#documenting-a-change). Misplaced text or prose explaining the code instead of its use is a Must-fix finding.
 7. Check whether the work passes its checks by taking a shortcut. If the diff changes the checks that judge it, such as tests, snapshots, lint or formatter rules, validation scripts, commit hooks or `agent-run` registrations, check whether the change made its own pass easier. Deleted or skipped tests, loosened assertions or rules, and regenerated snapshots each need a reason before approval, stated in the task record, the review packet or a code comment. An intended behaviour change recorded in the task counts as that reason, so an expected value or snapshot updated to match it is ordinary maintenance. A test deleted or skipped in the same diff that would otherwise fail is a finding until the author explains it. Whether or not any check changed, also look for two other shortcuts: source code that hard-codes or special-cases the inputs or expected values the tests use, and part of the task skipped or stubbed while the work is reported complete. Report any shortcut found in this step that has no stated reason as a Must-fix finding, which blocks acceptance.
 8. Re-check deferred or forward-looking notes in the `progress` task and chunk records (e.g. "optional hardening", "if a third caller ever needs this") against this diff. In repos without `progress`, check `PROGRESS.md` if present. If a stated trigger condition is now met, treat it as a finding, not a resolved deferral.
-9. Run any remaining cheap, justified checks raised by source inspection.
+9. Settle any remaining claims raised by source inspection with cheap, justified checks, run or requested as in step 3.
 10. After reviewing correctness, apply the craftsmanship checklist to the current changed files. After a craftsmanship fix, repeat the pass over the whole current chunk.
 11. Lead with findings and evidence gaps. State when no must-fix issue exists.
 
@@ -58,7 +58,7 @@ Check each applicable convention against the changed files.
 - **No single-use shared abstractions** — no shared or exported composable, helper, or test utility with one caller; a private function with one caller is allowed when it separates concerns or makes the caller clearer
 - **Simplest viable shape** — compare with direct code; new helpers, registry fields, callbacks, options, and indirection must make current use clearer, not prepare for possible reuse
 - **Naming and sibling consistency** — check that every changed name is clear and unambiguous beside neighbouring names, and that test, fixture, and helper names describe observable behaviour. A precedent does not excuse a weak or ambiguous name. Apply existing conventions where they help. Judge each new grouping on whether it makes the file clearer.
-- **British English** — every new name, comment, docstring, message, test name and passage of documentation or agent instruction uses British spelling; only a spelling an external API, dependency, language construct or third-party error message requires is exempt
+- **British English** — check every new name and piece of prose against the British English rule in the global rules
 - **Prose** — read each changed comment, docstring, prop description, test or `describe` name, fixture value, metadata value, and documentation passage as a whole. Check that it stands on its own and uses plain, concrete words. Compare source-derived prose with the source for accuracy, conditions, uncertainty, attribution, canonical terms, and text that callers depend on. Judge each item individually, even when it repeats another one or was approved before. After a point fix, reread the whole sentence, paragraph, or value.
 - **UI craftsmanship** — for visible UI, preserve the canonical visual owner, make task and action hierarchy clear, cover relevant states and responsive transformations, and distinguish source inspection from rendered or interactive evidence
 - **Blast radius** — for shared code, every caller, consumer, and sibling path handling the same concern is updated or unaffected, and no cached value, stored ID, error path, or fallback still assumes the old behaviour. Say so when the radius could not be traced
@@ -81,7 +81,13 @@ Classify each load-bearing acceptance criterion:
 - **Static** — read the code and reasoned about it
 - **Blocked** — could not be checked here, with the reason
 
-Rendered layout, visibility, overflow, and responsiveness are **Static** from jsdom or code reading. Do not approve unconditionally with a load-bearing Static or Blocked criterion: say what would settle it.
+**Static** evidence is enough for a claim that reading can settle, such as what an instruction says. A claim about runtime behaviour needs a check that exercises it, and a passing suite proves only what its tests cover. Rendered layout, visibility, overflow, and responsiveness are **Static** from jsdom or code reading, so they still need rendered evidence.
+
+Give one verdict:
+
+- **Approved** — the required checks passed on the current files, every load-bearing criterion has suitable evidence, and no Must-fix finding remains
+- **Changes requested** — there is a confirmed Must-fix finding or a required check failed. List any missing evidence too
+- **Not verified** — there is no confirmed Must-fix finding, but a required check did not run or a load-bearing criterion lacks suitable evidence. Missing evidence is not itself a Must-fix finding. Say what would settle it
 
 ## Output
 
@@ -90,7 +96,7 @@ Use this shape:
 ```markdown
 ## Overall assessment
 
-<Verdict, qualified when any load-bearing criterion is Static or Blocked.>
+<Approved|Changes requested|Not verified>. <Missing evidence, if any.>
 
 ## Evidence status
 
