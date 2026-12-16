@@ -147,10 +147,6 @@ Use this shape:
 
 Use `None found.` or `None.` for empty sections, unless the user asks for another format.
 
-### HCOM reviewer delivery
-
-When this skill is used by an HCOM Reviewer, keep the complete output above as the durable `review` handoff record. Limit the live HCOM message to the verdict, one sentence per actionable finding, a compact verification summary with the first gap or failure, and the review record reference.
-
 The source-fidelity and UI-craftsmanship checks adapt ideas from Benjamin Stelzer's `scoville-scribe-anti-ai-slop` and `scoville-ui-anti-ai-slop` skills, MIT licensed.
 
 The blast-radius and cross-boundary rule checks adapt ideas from `alamops/skills`, MIT licensed.
