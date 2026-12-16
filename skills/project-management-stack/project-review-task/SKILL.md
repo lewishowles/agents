@@ -35,7 +35,7 @@ If the supplied ID or name does not resolve, or the lookup is ambiguous, stop an
 2. Record the task ID and `updated_at` value. Re-check the task with `progress task get <task-id> --json` before the verdict; if the record or its `updated_at` value changed during review, stop with a stale-review result.
 3. Compare task claims with current repository evidence. Verify named files, commands, generated boundaries, dependencies, existing patterns, and permission or cross-repository limits instead of accepting them from the task alone.
 4. Assess the quality rubric below. Mark an item as a finding only when the evidence supports a concrete planning change.
-5. Stress the task's boundary and altitude. It must be detailed enough for implementation and verification without prescribing incidental code structure, inventing architecture, or hiding independently reviewable work. A code task still needs a short structure plan naming the parts and what each one owns. That plan is required, not incidental structure: treat a missing plan, or a missing restructuring step for a file the task extends past the code-style split signals, as a finding.
+5. Check that the task has enough detail to implement and verify without prescribing incidental code structure, inventing architecture, or hiding independently reviewable work. For a code task, flag a missing structure plan, or a missing restructuring step when the code being extended has a structural problem. For a new capability, flag a missing reuse assessment or a duplicate implementation without a substantive reason.
 6. Report one verdict. Use `Ready as written` only when no **Must-fix** or **Recommended** finding remains; non-blocking **Nice-to-have** ideas do not prevent readiness.
 
 ## Consolidate reviews
@@ -66,7 +66,6 @@ Prefer correctness and user intent before polish, small high-impact fixes before
 - **Behavioural contract** — inputs, outputs, states, boundaries, and relevant failure or recovery behaviour are stated without implementation recipes.
 - **Task boundary** — one coherent outcome, explicit non-goals, and independently reviewable files and verification.
 - **Chunk review size** — each chunk asks one primary review question and normally touches no more than three substantive files, judged by review effort, not raw file count: a file whose change is only one or two lines does not count toward that ceiling; split independent concerns and dense behaviour slices even when they belong to one feature or file.
-- **Architectural necessity** — assess whether the mechanism being proposed or extended needs to exist at all. Consider the original objective, cumulative implementation and maintenance costs, and capabilities already provided by existing tools. Recommend removing or simplifying unnecessary mechanisms before suggesting improvements to them. Do not treat an approved plan or existing implementation as justification for retaining complexity.
 - **Outside review marker** — use the `project-plan-task` criteria to flag a milestone chunk without the marker or a routine chunk with one.
 - **Dependencies** — real prerequisites, cross-repository relationships, permission limits, and sequencing are named.
 - **Altitude** — enough detail to act safely, with no speculative architecture or line-by-line solution disguised as a requirement.

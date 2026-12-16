@@ -98,7 +98,7 @@ A task owns one coherent feature or outcome and may contain several ordered chun
 
 Before creating or delegating a task, confirm it has one coherent change surface and one verification bundle. Several files are fine when they jointly deliver that outcome.
 
-For every code task, record a short structure plan naming the parts and what each owns. When a file the task extends is outgrowing its job, add a restructuring step before the new behaviour; treat the code-style split signals as prompts to inspect the file, not hard limits.
+For every code task, record a short structure plan naming the parts and what each owns. Check the code being extended against the code-style split signals, and plan to restructure it first only when it has a structural problem, such as mixed responsibilities. For a new capability, assess whether existing code can meet the need directly, be extended, or replace the proposed functionality, and name the code you checked. Include a neighbouring repository only when it is likely to have the same capability, such as the shell configuration for a command-line tool. If the capability already exists, give a substantive reason for another implementation. Routine changes need no search of other repositories.
 
 Split the task when it would need separate review decisions for public behaviour, packaging or release work, documentation unrelated to the changed interface, or another independently verifiable outcome. Keep documentation with the interface it explains.
 
