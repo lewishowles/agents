@@ -118,7 +118,7 @@ Size each chunk so one session can finish it, including one round of fixes after
 
 Sibling chunks must not overlap. When splitting a coarse chunk, narrow or replace it so its scope does not subsume the new chunks.
 
-Use three substantive files as a soft ceiling for one task, judged by review effort, not raw file count. A substantive file is one where the changed lines carry logic, tests, or prose the reviewer must read; a one or two line change (a registration, an import, a config value) does not count. Split a dense file across tasks when it contains several behaviour slices. Broad outcomes such as `complete component`, `full public API`, or `all integration` fail this gate unless the change is genuinely small.
+Use three substantive files as a soft ceiling for one chunk, judged by review effort, not raw file count. A substantive file is one where the changed lines carry logic, tests, or prose the reviewer must read; a one or two line change (a registration, an import, a config value) does not count. Split a dense file across chunks when it contains several behaviour slices. Broad outcomes such as `complete component`, `full public API`, or `all integration` fail this gate unless the change is genuinely small.
 
 An ordered task may use intermediate chunks that are not a complete feature when each is internally consistent, has focused verification, and is not presented or released as complete. Keep the task active until all required chunks are complete.
 

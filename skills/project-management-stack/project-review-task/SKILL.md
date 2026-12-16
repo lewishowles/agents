@@ -63,7 +63,7 @@ Prefer correctness and user intent before polish, small high-impact fixes before
 - **Clear language** — a reader without the investigation context can understand each requirement; statements name the relevant subject and action, bullets do not compress separate requirements or decisions, unfamiliar terms are explained, and confirmed requirements, recommended defaults, and unresolved questions remain distinct.
 - **Behavioural contract** — inputs, outputs, states, boundaries, and relevant failure or recovery behaviour are stated without implementation recipes.
 - **Task boundary** — one coherent outcome, explicit non-goals, and independently reviewable files and verification.
-- **Chunk review** — load `project-plan-task` to check each chunk against its review-size gate and its criteria for the `Outside review:` marker. A chunk normally touches no more than three substantive files.
+- **Chunk review** — load `project-plan-task` to check each chunk against its review-size gate and its criteria for the `Outside review:` marker.
 - **Dependencies** — real prerequisites, cross-repository relationships, permission limits, and sequencing are named.
 - **Altitude** — enough detail to act safely, with no speculative architecture or line-by-line solution disguised as a requirement.
 - **Working path** — check how soon the chunks produce output the user can run, whether a simpler path gets there sooner, and which real user or caller needs each proposed error state, option, and rule.
