@@ -6,7 +6,7 @@ description: >
 
 # Project review task
 
-Assess a task record or implementation plan before coding so stale repository facts, vague contracts, wrong scope, untestable acceptance criteria, and over-prescriptive recipes are caught while they are cheap to change. Give an evidence-backed `Ready as written` verdict when the task is clear, proportionate, and verifiable; otherwise request only changes that improve evidence, reduce ambiguity or risk, improve maintainability, or make completion more verifiable. Independent review is the default and does not edit the task record or begin implementation.
+Review the task before coding to decide whether the work is necessary and the plan is clear, proportionate, and verifiable.
 
 ## Scope
 
@@ -14,7 +14,7 @@ Review planning quality, not an implementation diff, commit range, or existing `
 
 ## Modes
 
-- **Independent review** is the default. Review the task without contacting a planning peer, then write the complete packet to `.agent/reviews/<task-slug>.<model>.md` (see Output). Report a one-line verdict summary and the packet path in chat; `Safe to reset: no` only while the review is in progress, `Safe to reset: yes` once the packet file is written.
+- **Independent review** is the default. Leave the task record and implementation files untouched. Review the task without contacting a planning peer, then write the complete packet to `.agent/reviews/<task-slug>.<model>.md` (see Output). Report a one-line verdict summary and the packet path in chat; `Safe to reset: no` only while the review is in progress, `Safe to reset: yes` once the packet file is written.
 - **Consolidation** is available once this model's own packet file exists for the task. Read both models' packet files directly from `.agent/reviews/` — no live contact with the opposite peer is needed. Follow `~/Dev/Repositories/Configuration/Agents/teams/hcom/roles/planning-peer.md` for the packet-path convention and staleness checks. Do not begin a second independent review, or implement the task.
 
 - **Feedback synthesis** applies when the user supplies advice, a plan, review notes, or suggestions from another agent, reviewer, or prior thread and asks what to keep, change, reject, or add. It needs no task record; follow the section below.
@@ -31,12 +31,10 @@ If the supplied ID or name does not resolve, or the lookup is ambiguous, stop an
 
 ## Review method
 
-1. Read the resolved task record and current repository guidance. Check `AGENTS.md` and `agent-run list --json`; read `PROGRESS.md` only when its optional freeform prose is relevant. Then read only the source, metadata, docs, or scripts needed to test the task's claims.
-2. Record the task ID and `updated_at` value. Re-check the task with `progress task get <task-id> --json` before the verdict; if the record or its `updated_at` value changed during review, stop with a stale-review result.
-3. Compare task claims with current repository evidence. Verify named files, commands, generated boundaries, dependencies, existing patterns, and permission or cross-repository limits instead of accepting them from the task alone.
-4. Assess the quality rubric below. Mark an item as a finding only when the evidence supports a concrete planning change.
-5. Check that the task has enough detail to implement and verify without prescribing incidental code structure, inventing architecture, or hiding independently reviewable work. For a code task, flag a missing structure plan, or a missing restructuring step when the code being extended has a structural problem. For a new capability, flag a missing reuse assessment or a duplicate implementation without a substantive reason.
-6. Report one verdict. Use `Ready as written` only when no **Must-fix** or **Recommended** finding remains; non-blocking **Nice-to-have** ideas do not prevent readiness.
+1. Record the task ID and `updated_at` value from the resolved task record.
+2. Apply the quality rubric. Raise a finding only when the evidence supports a concrete planning change.
+3. Before giving the verdict, run `progress task get <task-id> --json` again. If the record or its `updated_at` value changed during review, stop with a stale-review result.
+4. Report one verdict. Use `Ready as written` only when no **Must-fix** or **Recommended** finding remains.
 
 ## Consolidate reviews
 
@@ -60,17 +58,16 @@ Prefer correctness and user intent before polish, small high-impact fixes before
 
 ## Quality rubric
 
-- **Repository truth** — named paths, commands, generated outputs, dependencies, and current patterns are real and applicable.
-- **Purpose** — the problem, beneficiary, and observable outcome are clear.
+- **Purpose** — establish whether the work is needed before assessing how it would be done. Identify the problem, who faces it, and what outcome they could observe. Check whether existing capabilities already meet the need before considering alternatives.
+- **Repository truth** — verify named paths, commands, generated boundaries, dependencies, and existing patterns against current repository evidence.
 - **Clear language** — a reader without the investigation context can understand each requirement; statements name the relevant subject and action, bullets do not compress separate requirements or decisions, unfamiliar terms are explained, and confirmed requirements, recommended defaults, and unresolved questions remain distinct.
 - **Behavioural contract** — inputs, outputs, states, boundaries, and relevant failure or recovery behaviour are stated without implementation recipes.
 - **Task boundary** — one coherent outcome, explicit non-goals, and independently reviewable files and verification.
-- **Chunk review size** — each chunk asks one primary review question and normally touches no more than three substantive files, judged by review effort, not raw file count: a file whose change is only one or two lines does not count toward that ceiling; split independent concerns and dense behaviour slices even when they belong to one feature or file.
-- **Outside review marker** — use the `project-plan-task` criteria to flag a milestone chunk without the marker or a routine chunk with one.
+- **Chunk review** — load `project-plan-task` to check each chunk against its review-size gate and its criteria for the `Outside review:` marker. A chunk normally touches no more than three substantive files.
 - **Dependencies** — real prerequisites, cross-repository relationships, permission limits, and sequencing are named.
 - **Altitude** — enough detail to act safely, with no speculative architecture or line-by-line solution disguised as a requirement.
-- **Working path** — how soon the chunks produce output the user can run, whether a simpler path gets there sooner, and which real user or caller needs each proposed error state, option, and rule. Without this check, a plan can pass every clarity and correctness check and still reach 72 chunks without generating a single file.
-- **Maintainability** — existing helpers and patterns are considered; abstractions, flexibility, and process are proportionate to the evidence.
+- **Working path** — check how soon the chunks produce output the user can run, whether a simpler path gets there sooner, and which real user or caller needs each proposed error state, option, and rule.
+- **Maintainability** — check the cumulative complexity of the proposed abstractions, options, and process against the problem they solve. For code work, flag a missing structure plan, a missing restructuring step where the planned work extends an existing structural problem, or a duplicate capability without a substantive reason. Check that the plan assesses reuse before proposing a new capability.
 - **Acceptance and verification** — each load-bearing claim has observable evidence, with static, executed, observed, or blocked checks distinguished where useful.
 - **Risks and proportionality** — concrete failure modes, recovery paths, and checks match the task's impact and complexity; every reservation must name an observed failure or a concrete unresolved scenario traced from changed lines to a real consumer or public contract, and must not withhold approval or reduce stated confidence because a linked issue or PR description is absent, untouched behaviour lacks tests, or a future defect is hypothetical.
 
@@ -118,7 +115,7 @@ Write the independent-review packet to that file. Keep empty sections explicit w
 
 ## Assumptions and blocked checks
 
-- <assumption or blocked check, with what would settle it, limited to an observed failure or a concrete unresolved scenario traced from changed lines to a real consumer or public contract>.
+- <assumption or blocked check, with what would settle it>.
 
 ## Next step
 
