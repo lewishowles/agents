@@ -264,9 +264,9 @@ TEAM_ROLE_SET=true
 run_hook codex PreModelRequest 0
 assert_empty "$TEST_ROOT/output.json"
 assert_equals "$(read_count codex)" '1 1'
-assert_contains "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note" 'through your assigned reporting channel'
+assert_contains "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note" 'early-stop report described in the team rules'
 run_hook codex PreToolUse 0
-assert_contains "$TEST_ROOT/output.json" 'through your assigned reporting channel'
+assert_contains "$TEST_ROOT/output.json" 'early-stop report described in the team rules'
 assert_not_contains "$TEST_ROOT/output.json" 'team-send'
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
@@ -277,7 +277,7 @@ TEAM_ROLE=reviewer
 TEAM_ROLE_SET=true
 run_hook codex PreModelRequest 0
 assert_empty "$TEST_ROOT/output.json"
-assert_contains "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note" 'through your assigned reporting channel'
+assert_contains "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note" 'early-stop report described in the team rules'
 run_hook codex SessionStart 0 clear
 assert_equals "$(read_count codex)" '0 1'
 assert_empty "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note"
@@ -293,8 +293,8 @@ assert_contains "$TEST_ROOT/output.json" 'round limit of 1 reached'
 assert_contains "$TEST_ROOT/output.json" 'Start no new work'
 assert_not_contains "$TEST_ROOT/output.json" 'Any role may still'
 assert_contains "$TEST_ROOT/output.json" 'After the limit, an Orchestrator may still use the rounds needed'
-assert_contains "$TEST_ROOT/output.json" 'through your assigned reporting channel'
-assert_contains "$TEST_ROOT/output.json" 'Safe to reset: yes'
+assert_contains "$TEST_ROOT/output.json" 'early-stop report described in the team rules'
+assert_not_contains "$TEST_ROOT/output.json" 'Safe to reset'
 assert_not_contains "$TEST_ROOT/output.json" 'HCOM'
 assert_not_contains "$TEST_ROOT/output.json" 'team-send'
 
@@ -310,6 +310,6 @@ assert_contains "$TEST_ROOT/output.json" 'After the limit, an Orchestrator may s
 start_case empty-agent-team-role Agents-reviewer 1
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
-assert_contains "$TEST_ROOT/output.json" 'through your assigned reporting channel'
+assert_contains "$TEST_ROOT/output.json" 'early-stop report described in the team rules'
 
 printf '✓ tool-call checkpoint tests passed\n'
