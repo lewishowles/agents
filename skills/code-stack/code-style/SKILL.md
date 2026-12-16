@@ -57,6 +57,7 @@ Every authored physical-direction style must either have a documented visual rea
 ## Naming & imports
 
 - Never abbreviate event parameter names — `event` not `e`
+- Spell names in British English — `normaliseValue`, `isCancelled`, `colourScheme` — and keep the spelling an external API, dependency or language construct uses (`color`, `initialize()`). When new code sits beside one of our own existing American-spelt names, spell the new name the British way and leave the existing one until a task renames it
 - Prefer "user" over "consumer"
 - Destructured keys and imports: alphabetical
 - Name variables after what they represent, not how they look — `alertPrefix` not `capitalisedType`

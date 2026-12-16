@@ -46,7 +46,7 @@ Don't use `git diff` for routine self-review. For independent review, use target
 
 ## Finding standards
 
-Use **Must-fix** for correctness, regression, generated-boundary, required-verification, misleading-plan, security, or data-loss issues. A structural defect such as mixed responsibilities, a duplicated capability, or an unneeded mechanism or workaround is **Must-fix** when the code shows that the change introduces or worsens it. Cite that evidence and require a change to the code's structure. A comment or docstring edit alone leaves the finding open.
+Use **Must-fix** for correctness, regression, generated-boundary, required-verification, misleading-plan, security, or data-loss issues. A structural defect such as mixed responsibilities, a duplicated capability, or an unneeded mechanism or workaround is **Must-fix** when the code shows that the change introduces or worsens it. Cite that evidence and require a change to the code's structure. A comment or docstring edit alone leaves the finding open. American spelling that the change adds to our own identifiers, comments, docs, CLI or interface text, tests or agent instructions is **Must-fix**.
 
 Use **Recommended** for non-blocking maintainability, test, documentation, accessibility, UX, performance, or developer experience improvements. Report structural defects the change leaves unchanged without blocking acceptance. Use **Nice-to-have** for polish.
 
@@ -63,6 +63,7 @@ Check each applicable convention against the changed files.
 - **No single-use shared abstractions** — no shared or exported composable, helper, or test utility with one caller; a private function with one caller is allowed when it separates concerns or makes the caller clearer
 - **Simplest viable shape** — compare with direct code; new helpers, registry fields, callbacks, options, and indirection must make current use clearer, not prepare for possible reuse
 - **Naming and sibling consistency** — uses neighbouring conventions where they remain clear and suitable; precedent does not excuse a weak name, a name that is ambiguous beside the other names in this file, or unnecessary structure
+- **British English** — every new name, comment, docstring, message, test name and passage of documentation or agent instruction uses British spelling; only a spelling an external API, dependency, language construct or third-party error message requires is exempt
 - **Declaration placement** — each new declaration and setup call reads in data-flow order, next to its callers and the code it composes, not appended after an unrelated block
 - **Documentation coverage and wording** — check for missing comments or JSDoc, then assess the wording separately. Read each changed comment, docstring, prop text, test name, description, metadata value, or documentation passage as a whole without relying on the diff or symbol name. Check that it is true, explains what the thing is or does, adds useful information beyond the identifier or mechanics, and uses plain, concrete words. Read repeated sibling wording individually. After a point fix, reread the whole sentence, paragraph, or value
 - **UI craftsmanship** — for visible UI, preserve the canonical visual owner, make task and action hierarchy clear, cover relevant states and responsive transformations, and distinguish source inspection from rendered or interactive evidence
