@@ -1,5 +1,31 @@
 # Testing strategy
 
+## How much to test
+
+Before proposing or writing tests, work out what would go wrong, and for whom, if the code broke. Use the first row that fits. The rest of this guide covers how to test well within that amount.
+
+| Project                                                       | How much to test                                                                               |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Starter template whose files the project owner will change    | Only what the task asks for                                                                    |
+| Throwaway script, or a tool the human is not using yet        | One quick check that the main path works                                                       |
+| Personal tool the human uses for real work                    | One quick check of the main path, plus tests for anything that could lose or damage saved data |
+| Live app, published library, or anything other people rely on | Full testing of the behaviour the change affects, as described below                           |
+
+Read the `Human using the tool:` line in the project's root `AGENTS.md` to see whether a tool is in use. If nothing shows which row fits, ask the human.
+
+For full testing:
+
+- Cover every way a user can trigger the behaviour. A field that saves when it loses focus needs a check for a mouse click elsewhere as well as the Tab key.
+- Use the values the real app supplies. If a form sends numbers as strings, test with strings.
+- When replacing tests, keep covering the behaviour the old ones checked, unless that behaviour has gone.
+
+For every project:
+
+- Keep the size of a test in proportion to the failure it guards against. Leave out a test that costs more to write and maintain than that failure would cost to notice and fix.
+- If a test is slow or awkward, ask whether it is worth keeping before working around the problem.
+- Add no tests when the human asks for a simple change without them.
+- Ask the human before creating a new browser test file, and say what it would catch. Existing browser tests can be updated without asking.
+
 ## The test pyramid
 
 ```
@@ -43,6 +69,7 @@ Use this when deciding where coverage belongs:
 - Implementation details: internal refs, private methods, hidden structure.
 - Framework behaviour: Vue reactivity, Vitest machinery.
 - Rendered DOM structure for its own sake — test what it communicates, not tag choice.
+- Visual styling, such as colours, corner radius, and size. The human checks it by eye.
 - Fixes that only change file contents, such as adding a font to a build or a rule to a stylesheet. Do not add a test, even if a browser could show the rendered result.
 
 ## TDD workflow
@@ -75,7 +102,7 @@ Copy the layout of the project's existing tests: their folders, file names, and 
 
 ## Coverage
 
-Coverage measures execution, not verification. 100% with weak assertions is worse than 70% with sharp ones. Cover:
+Coverage measures execution, not verification. 100% with weak assertions is worse than 70% with sharp ones. Where [How much to test](#how-much-to-test) calls for full testing, cover:
 
 - All happy paths.
 - Key unhappy paths: invalid input, network failure, empty state.

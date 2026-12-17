@@ -96,6 +96,8 @@ For every code task, record a short structure plan naming the parts and what eac
 
 Split the task when it would need separate review decisions for public behaviour, packaging or release work, documentation unrelated to the changed interface, or another independently verifiable outcome. Keep documentation with the interface it explains.
 
+For a chunk that adds or changes tests, use [How much to test](../../testing-stack/test/references/planning.md#how-much-to-test) to decide which tests it needs, and name them in its description.
+
 Before planning any user docs, use [Documenting a change](../../writing-stack/writing/references/documentation.md#documenting-a-change) to decide whether readers need them, and plan none if they do not. For a chunk that does change user docs, name the page and section in its description. Use the same guide to choose the section and recheck the placement of earlier docs the change extends.
 
 Plan each task around one primary question for the reviewer. Before creating it, inventory only the substantive concerns needed to deliver the agreed scope, such as data and state, interaction and accessibility, presentation states, framework integration, public API, and delivery documentation. Finding another concern does not by itself justify expanding the task. Treat each needed concern as a candidate chunk and combine them only when reviewing one without the other would be misleading. Record why the task is split the way it is in `--split-rationale`. Give reasons only: why these concerns are separate, why they come in this order, and what was kept together and why. Do not state a chunk count or list the chunks; the chunk records already hold both, and a count goes out of date as soon as a chunk is added. This applies to every task, not only multi-chunk ones. For a task with a single chunk, name each concern you considered splitting off and where it lives instead (another task, a later release, or out of scope), or say that nothing else was considered. A rationale that only restates the task, such as "One configuration change with one check", does not meet this.
@@ -122,7 +124,7 @@ Use three substantive files as a soft ceiling for one chunk, judged by review ef
 
 An ordered task may use intermediate chunks that are not a complete feature when each is internally consistent, has focused verification, and is not presented or released as complete. Keep the task active until all required chunks are complete.
 
-Plan commits for human comprehension. Technical coherence and shippability do not by themselves make a commit reviewable. Default each commit to one primary review question, its focused tests, and directly required supporting changes. Split whenever a reviewer could reasonably understand, accept, or reject part independently, including when several behaviour slices live in one file.
+Plan commits for human comprehension. Technical coherence and shippability do not by themselves make a commit reviewable. Default each commit to one primary review question, the tests it needs, and directly required supporting changes. Split whenever a reviewer could reasonably understand, accept, or reject part independently, including when several behaviour slices live in one file.
 
 ### Planning-quality gate
 
