@@ -49,7 +49,7 @@ This check is defined directly in `settings.json`. Before every Read call, it ch
 
 **No dependencies:** an inline `jq` and shell pipeline runs in any environment.
 
-Check `friction keys` first, then log friction manually with `friction add "<category>" "<detail>" --key <key>`. `tool-failure-log` records failed Claude tool calls automatically; `friction summary` groups keyed entries by category and key.
+Log friction manually with `friction add "<category>" "<what happened and why>"`. `tool-failure-log` records failed Claude tool calls automatically. `friction summary` lists open entries with their IDs, and `friction close <id>` closes the ones that have been fixed.
 
 ## Adding a new hook
 

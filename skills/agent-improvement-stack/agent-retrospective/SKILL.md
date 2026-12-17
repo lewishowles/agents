@@ -1,7 +1,7 @@
 ---
 name: agent-retrospective
 description: >
-  Use this skill to learn from, retrospect on, review, or extract lessons from a difficult agent session without immediately creating a skill, or to turn recurring friction patterns from friction summary into specific, minimal, human-reviewed amendments to src/rules/ or skills/ (one proposed diff per pattern, never auto-applied) and resolve accepted patterns.
+  Use this skill to learn from, retrospect on, review, or extract lessons from a difficult agent session without immediately creating a skill, or to review open friction entries, group repeated problems, and propose specific, minimal, human-reviewed amendments to src/rules/ or skills/ (one proposed diff per pattern, never auto-applied), then close the entries by ID once their fix is done.
 ---
 
 # Agent retrospective
