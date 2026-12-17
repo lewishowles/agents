@@ -118,11 +118,28 @@ Before writing new logic for a problem a sibling module already solves (prop det
 - Use simple TypeScript JSDoc types (e.g. `object[]` not `Array<object>`)
 - Add short purpose comment when intentional behaviour may look like bug/workaround
 - No banner/divider comments; use JSDoc and blank lines
-- Comments and docstrings explain current purpose, not mechanics. State current behaviour and limits a caller relies on; leave out fix history and removed or former behaviour.
+- Comments and docstrings explain current purpose, not mechanics, except for the step comments that complex code needs (below). State current behaviour and limits a caller relies on; leave out fix history and removed or former behaviour.
 - Check each docstring's claim against the function body it describes. Restating the name, or asserting behaviour the code doesn't have, both fail the same as no docstring
 - If a docstring needs a long list of edge cases to explain one function, check whether the function owns too many jobs and split the work instead of extending the docstring.
 - For fixes, state the rule the code follows, not the avoided mechanism. Use "why" only as a guardrail (e.g. declared after `initialise()` so seeding does not emit)
-- Block comments: purpose and external constraints; skip internal trivia
+- Comments inside simple code: purpose and external constraints only. Do not narrate it line by line
+- In code that is hard to follow at a glance, such as a hand-written parser, put a comment above each branch or block. Say what it looks for and what it does when it finds it. Explain any step that looks odd, such as two waits in a row
+
+  ```js
+  // A backslash means the next character is part of the text, so add that
+  // character and skip past both.
+  if (character === "\\") {
+  	text += source[position + 1];
+  	position += 2;
+  	continue;
+  }
+
+  // A closing quote ends the text, so return what we have collected.
+  if (character === quote) {
+  	return text;
+  }
+  ```
+
 - Write every CSS comment as a block, even a one-line one: `/**` on its own line, `*` before each line of text, and ` */` on its own line. Never start the text on the opening line or close on the last text line.
 - Document caller contract: return value, mutation, observable edge cases. Omit internal mechanics
 - Lead with one line, present tense, no boilerplate. Put options in `@note`; keep `@example` short. Match surrounding tone

@@ -30,7 +30,57 @@ Most entries below are one of five patterns. Recognising the pattern matters mor
 **After:** `update when the heading level changes at runtime`
 **Why:** "react to an injected X" is framework mechanics. The behaviour is that it updates.
 
+**Before:** `feat(cli): reflect project presence in the interactive root menu`
+**After:** `feat(cli): show whether a project is set up in the main menu`
+**Why:** "reflect project presence" makes the reader work out what appears on screen.
+
+**Before:** a body that walks through the planner handoff, the confirmation, opening the editor and checking its exit status
+**After:** "You can now edit the plan in your own editor before it runs."
+**Why:** the diff already shows the steps. The body says what someone can now do.
+
+## Questions to the user
+
+**Before:** "Should the minimum Node version go up to 24.2?"
+**After:** "On Node 24.0 and 24.1, running the command does nothing and shows no error. Should we require Node 24.2 or later, so people are told to upgrade instead? I'd require it, because a command that does nothing is hard to diagnose."
+**Why:** the first leaves out what goes wrong, so the reader cannot answer without looking it up.
+
+**Before:** "Should we support the old-layout database?"
+**After:** "If someone last opened the app before March, their saved timers are in an older file format. Should the app convert them, or start with an empty list? I'd convert them, so nobody loses their timers."
+**Why:** "old-layout database" is our own shorthand. The second says who is affected and what each answer does.
+
+**Before:** "How should I comment out this function's JSDoc?"
+**After:** no question; leave the JSDoc as it is and carry on
+**Why:** only one answer made sense, so asking wasted the user's time.
+
+## Comments inside functions
+
+**Before:** `// Loop through the rows and add each total.`
+**After:** `// Refunds are stored as negative totals, so adding every row gives the net amount.`
+**Why:** the code already shows the loop. The comment explains what the reader cannot see.
+
+**Before:** two `await nextTick()` calls in a row with no comment
+**After:** `// The first wait renders the new items. The second lets the list measure them, so we scroll to the real end.`
+**Why:** without the reason, the second wait looks like a mistake and may be removed.
+
+**Before:** a `watch` with no comment
+**After:** `// When the table name changes, load the columns saved for that table.`
+**Why:** say what sets a watcher off and what it does in response.
+
+**Before:** `// The request for the old page is never built.`
+**After:** `// Go back to page one when the filter changes, because the new results may have fewer pages.`
+**Why:** the first makes a promise the code does not enforce. The second says what the code does and why.
+
+## CSS custom properties
+
+**Before:** "This sets the space between the label and the field."
+**After:** "The space between the label and the field."
+**Why:** a short phrase naming the value is enough. Keep "The", as "Space between label and field" reads like a clipped note.
+
 ## JSDoc, props, and reference descriptions
+
+**Before:** "Receives the selected driver instead of saving the trip, for example while preparing to start it."
+**After:** "Called with the chosen driver. When this is set, the window does not save the trip itself."
+**Why:** the first squeezes two facts into one sentence and leaves the reader to work out who does what.
 
 **Before:** `@param {object} options.name - The table name, used to persist column visibility.`
 **After:** `@param {string|Ref<string>|Function} options.name - The table name as a plain value, ref, or getter. It identifies where column visibility is stored.`
@@ -53,6 +103,10 @@ Most entries below are one of five patterns. Recognising the pattern matters mor
 **Before:** `should start persistence when a table name becomes available`
 **After:** `should start storing density once a table name becomes available`
 **Why:** "persistence" matches no real API. The API is `useStorage`, so "storing" is both plainer and more accurate.
+
+**Before:** `Propagates an update error and invalidates`
+**After:** `Shows the error and reloads the record when an update fails`
+**Why:** the first names internal steps. The second says what happens and when.
 
 **Before:** `Exercise extraction shape, ordering, matching, errors, and live status.`
 **After:** name what the tests prove about the extractor
