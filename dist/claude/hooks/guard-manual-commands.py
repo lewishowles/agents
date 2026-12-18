@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Bash tool calls for browser runners and direct runs of registered commands."""
+"""Check Bash tool calls for browser runners and direct runs of project checks."""
 
 from __future__ import annotations
 
@@ -21,6 +21,18 @@ EVERYDAY_TOOLS = frozenset(
 )
 # Runners blocked by name even without a project registry.
 BROWSERS = frozenset(("playwright", "cypress"))
+# These tools should run through agent-run in projects with registrations.
+CHECK_TOOLS = frozenset("vitest jest eslint prettier oxlint oxfmt ruff pytest mypy tsc".split())
+# Options whose next word belongs to the wrapper, even if it names a check tool.
+WRAPPER_VALUE_OPTIONS = {
+	"bunx": ("-p", "--package"),
+	"npm": ("--package",),
+	"npx": ("-p", "--package"),
+	"pnpm": ("--package",),
+	"uv": ("--with", "--with-editable", "--with-requirements", "--project", "--directory"),
+	"uvx": ("--from", "--with", "--with-editable", "--with-requirements"),
+	"yarn": ("--cwd",),
+}
 # Shell prefixes before the executable.
 BUILTIN_PREFIXES = frozenset(("command", "exec"))
 # Names permitted in leading shell assignments.
@@ -177,7 +189,7 @@ class RegistrationMatch:
 
 
 def main() -> int:
-	"""Refuse browser runners, manual-only runs and replaceable direct registered calls."""
+	"""Refuse browser runners, manual-only runs and direct calls to project checks."""
 	payload = read_payload(sys.stdin)
 	if payload is None:
 		return 0
@@ -187,9 +199,11 @@ def main() -> int:
 	# The commands shared by the browser and registry checks.
 	commands = list(parse_commands(source))
 	for command in commands:
-		# The browser runner started directly or through a wrapper.
-		runner = find_browser_runner(command)
-		if runner:
+		# The tool started directly or through a wrapper.
+		tool = unwrap_package_manager(command)
+		# uvx runs Python tools, so only the check tool rule looks through it.
+		runner = os.path.basename(tool[0]) if tool and command.name != "uvx" else ""
+		if runner in BROWSERS:
 			return refuse(f"raw {runner} command", source, cwd)
 
 	# Programs that warrant looking up a registration.
@@ -214,12 +228,17 @@ def main() -> int:
 
 	# The first eligible registration, with manual matches taking priority.
 	match = find_registration(candidates, registrations, location.directory, root)
-	if match is None:
-		return 0
-	if match.manual:
-		return refuse("manual-only command", source, cwd)
+	if match:
+		if match.manual:
+			return refuse("manual-only command", source, cwd)
+		return refuse("direct registered command", source, cwd,
+					  replace_invocation(source, match.command, replacement_command(match)))
 
-	return refuse("direct registered command", source, cwd, build_suggestion(source, match))
+	if not location.folder_uncertain:
+		for command in candidates:
+			if command.replaceable and runs_check_tool(command):
+				return refuse_check_tool(source, command, registrations)
+	return 0
 
 
 def read_payload(stream: TextIO) -> Payload | None:
@@ -448,44 +467,70 @@ def find_program(words: list[str] | tuple[str, ...]) -> int:
 	return index
 
 
-def find_browser_runner(command: Command) -> str:
-	"""Recognise a browser runner directly or through a package manager.
+def tool_arguments(command: Command) -> tuple[str, ...]:
+	"""Recognise a check tool invoked as a Python module as well as an executable.
 
 	Args:
 		command: The command after tokenisation.
 
 	Returns:
-		The browser runner's name, or an empty string.
+		The tool name and arguments used for the common-check rule.
+	"""
+	# A wrapper such as uv run can launch Python with the same arguments as a direct call.
+	tool = unwrap_package_manager(command)
+	if len(tool) > 2 and tool[1] == "-m" and tool[2] in ("pytest", "mypy", "ruff"):
+		if re.fullmatch(r"python(?:3(?:\.[0-9]+)?)?", os.path.basename(tool[0])):
+			return tool[2:]
+	return tool
+
+
+def unwrap_package_manager(command: Command) -> tuple[str, ...]:
+	"""Find the executable and arguments after any supported package manager wrapper.
+
+	Args:
+		command: The command after tokenisation.
+
+	Returns:
+		The tool's arguments, starting with its executable, or an empty tuple.
 	"""
 	# The executable name, which may belong to a package manager.
 	name = command.name
-	if name in BROWSERS:
-		return name
-
-	# The arguments in which to look for the runner.
+	# The arguments in which to look for the executable.
 	args = command.argv[1:]
-	# The optional wrapper subcommand before the runner name.
+	# The optional subcommand that tells the wrapper to run a tool.
 	subcommand = args[0] if args else ""
 	if (name, subcommand) in (("yarn", "run"), ("yarn", "exec"), ("pnpm", "exec"),
 							  ("pnpm", "dlx"), ("uv", "run"), ("npm", "exec")):
 		args = args[1:]
-	elif name == "pnpm" and os.path.basename(subcommand) not in BROWSERS:
-		return ""
-	elif name not in ("npx", "bunx", "yarn", "pnpm"):
-		return ""
+	elif name == "pnpm":
+		return args
+	elif name not in ("npx", "bunx", "yarn", "uvx"):
+		return command.argv
 
 	# The position of the next wrapper argument to check.
 	index = 0
 	while index < len(args) and args[index].startswith("-"):
 		# The wrapper option that may consume an additional argument.
 		option = args[index]
-		index += 2 if name == "npx" and option in ("-p", "--package") else 1
+		index += 2 if option in WRAPPER_VALUE_OPTIONS[name] else 1
 		if name == "npx" and option == "--":
 			break
 
-	# The executable selected by the wrapper.
-	runner = os.path.basename(args[index]) if index < len(args) else ""
-	return runner if runner in BROWSERS else ""
+	return args[index:]
+
+
+def runs_check_tool(command: Command) -> bool:
+	"""Tell whether a command invokes a common check tool.
+
+	Args:
+		command: The command after tokenisation.
+
+	Returns:
+		True for check tool calls other than standalone help or version requests.
+	"""
+	# The tool and its own arguments, after any wrapper options.
+	tool = tool_arguments(command)
+	return bool(tool and os.path.basename(tool[0]) in CHECK_TOOLS and tool[1:] not in (("--help",), ("--version",)))
 
 
 def registry_location(commands: list[Command], cwd: str) -> RegistryLocation:
@@ -641,18 +686,17 @@ def match_registration(command: Command, record: dict, directory: str, root: str
 	return None
 
 
-def build_suggestion(source: str, match: RegistrationMatch) -> str:
-	"""Swap the matched command for its agent-run form, keeping the rest of the line.
+def replace_invocation(source: str, command: Command, replacement: str) -> str:
+	"""Replace one invocation while keeping shell prefixes, redirects and other commands.
 
 	Args:
 		source: The original shell command line.
-		match: The non-manual registration that matched the requested command.
+		command: The replaceable command in that line.
+		replacement: The invocation to insert.
 
 	Returns:
-		The original line with the matched invocation replaced.
+		The modified shell command line.
 	"""
-	# The parsed command identifies which words to replace.
-	command = match.command
 	# The end of the program word, before any arguments or redirections.
 	end = command.word_ends[command.program]
 	# The start of the program word, after any assignments or shell prefixes.
@@ -666,7 +710,7 @@ def build_suggestion(source: str, match: RegistrationMatch) -> str:
 			redirects.append(gap)
 		end = word_end
 
-	return source[:start] + replacement_command(match) + "".join(redirects) + source[end:]
+	return source[:start] + replacement + "".join(redirects) + source[end:]
 
 
 def replacement_command(match: RegistrationMatch) -> str:
@@ -711,6 +755,34 @@ def refuse(reason: str, source: str, cwd: str, suggestion: str = "") -> int:
 	# The action to show after the refusal reason.
 	guidance = f"Use {suggestion}" if suggestion else f"Run it yourself in a terminal: cd {shlex.quote(cwd)} && {source}"
 	print(f"guard-manual-commands: blocked {reason}. {guidance}", file=sys.stderr)
+	return 2
+
+
+def refuse_check_tool(source: str, command: Command, records: list[dict]) -> int:
+	"""List the project's registered commands and give a one-off agent-run command.
+
+	Args:
+		source: The original shell command line.
+		command: The common check tool call to replace.
+		records: The project's registry entries.
+
+	Returns:
+		The hook refusal exit code.
+	"""
+	# Names the agent can pass to agent-run, in the order shown by the registry.
+	names = ", ".join(
+		record["name"] for record in records
+		if isinstance(record, dict) and record.get("manual") is not True
+		and isinstance(record.get("name"), str) and record["name"]
+	)
+	# A project may register only commands that a person must run.
+	available = f"Registered commands: {names}." if names else "No registered commands are available to agents."
+	# Keep the original spelling of the tool and each argument, including the wrapper.
+	one_off = "agent-run run --json -- " + " ".join(command.raw[command.program:])
+	# Preserve the shell context around the check, including any leading cd.
+	suggestion = replace_invocation(source, command, one_off)
+	print(f"guard-manual-commands: blocked direct check tool. {available} "
+		  f"For a one-off run, use {suggestion}", file=sys.stderr)
 	return 2
 
 

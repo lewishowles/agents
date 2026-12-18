@@ -57,6 +57,7 @@ case "${AGENT_RUN_MODE:-empty}" in
 	{"name":"test","manual":false,"capability":"none","argv":["npm","test"]},
 	{"name":"quoted-test","manual":false,"capability":"none","argv":["npm","run","named test"]},
 	{"name":"lint","manual":false,"capability":"file-list","argv":["npm","run","lint"]},
+	{"name":"python-lint","manual":false,"argv":["ruff","check","registered"]},
 	{"name":"package-test","manual":false,"capability":"none","working_directory":"packages/my package","argv":["bun","test"]},
 	{"name":"manual-test","manual":true,"argv":["npm","run","manual"]}
 ]}}
@@ -325,6 +326,51 @@ AGENT_RUN_MODE=manual assert_blocked 'cd "$PROJECT" && npm test'
 assert_contains "$TEST_ROOT/blocked.txt" "blocked manual-only command"
 AGENT_RUN_MODE=empty assert_allowed "npm test"
 
+# The guard lists registered commands and preserves the spelling of the one-off run.
+AGENT_RUN_MODE=project assert_blocked 'cd "other project" && bunx eslint "my file.js" | tail -20'
+assert_equals "$(cat "$TEST_ROOT/blocked.txt")" \
+	'guard-manual-commands: blocked direct check tool. Registered commands: other-test. For a one-off run, use cd "other project" && agent-run run --json -- bunx eslint "my file.js" | tail -20'
+AGENT_RUN_MODE=project assert_allowed 'cd "other project" && agent-run run --json -- bunx eslint "my file.js" | tail -20'
+AGENT_RUN_MODE=non_manual assert_suggestion 'ruff check registered' 'agent-run run python-lint --json'
+AGENT_RUN_MODE=non_manual assert_blocked 'ruff check .'
+assert_contains "$TEST_ROOT/blocked.txt" 'Registered commands: validate, validate-quick, test, quoted-test, lint, python-lint, package-test.'
+AGENT_RUN_MODE=manual assert_blocked 'ruff check .'
+assert_contains "$TEST_ROOT/blocked.txt" 'No registered commands are available to agents. For a one-off run, use agent-run run --json -- ruff check .'
+AGENT_RUN_MODE=non_manual assert_blocked 'ruff check . && npm run manual'
+assert_contains "$TEST_ROOT/blocked.txt" 'blocked manual-only command'
+
+for command in \
+	'./node_modules/.bin/vitest run' \
+	'npx -p jest jest --runInBand' \
+	'pnpm exec eslint src' \
+	'pnpm dlx prettier --check .' \
+	'pnpm oxlint src' \
+	'yarn oxfmt --check .' \
+	'yarn exec tsc --noEmit' \
+	'yarn run mypy src' \
+	'uv run --with pytest pytest -q' \
+	'uvx --from ruff ruff check .' \
+	'python -m pytest' \
+	'uv run python -m pytest' \
+	'python3 -m mypy src' \
+	'python3.12 -m ruff check .' \
+	'npm exec --package eslint -- eslint src'; do
+	AGENT_RUN_MODE=non_manual assert_blocked "$command"
+	assert_contains "$TEST_ROOT/blocked.txt" 'blocked direct check tool'
+	assert_contains "$TEST_ROOT/blocked.txt" "agent-run run --json -- $command"
+done
+
+AGENT_RUN_MODE=empty assert_allowed 'npx vitest run'
+# shellcheck disable=SC2016
+AGENT_RUN_MODE=non_manual assert_allowed 'cd "$PROJECT" && ruff check .'
+AGENT_RUN_MODE=non_manual assert_allowed 'ruff --version'
+AGENT_RUN_MODE=non_manual assert_allowed 'npx prettier --help'
+AGENT_RUN_MODE=non_manual assert_allowed 'echo eslint'
+AGENT_RUN_MODE=non_manual assert_allowed 'python -m http.server'
+AGENT_RUN_MODE=non_manual assert_allowed 'python script.py'
+AGENT_RUN_MODE=non_manual assert_allowed 'uv run --with pytest python script.py'
+AGENT_RUN_MODE=non_manual assert_allowed 'yarn add jest'
+
 : > "$AGENT_RUN_CALLS"
 for command in "git status --short" "rg -n pattern src" "ls -la"; do
 	AGENT_RUN_MODE=manual assert_allowed "$command"
@@ -415,6 +461,7 @@ AGENT_RUN_MODE=empty assert_blocked "yarn exec playwright test"
 AGENT_RUN_MODE=empty assert_blocked "npx -p @playwright/test playwright test"
 AGENT_RUN_MODE=empty assert_blocked "npx --package @cypress/cypress cypress run"
 AGENT_RUN_MODE=empty assert_blocked "bunx --bun playwright test"
+AGENT_RUN_MODE=empty assert_blocked "uv run --with some-package playwright test"
 AGENT_RUN_MODE=empty assert_blocked 'npx playwright test&>out.txt'
 AGENT_RUN_MODE=empty assert_blocked 'npx playwright test "unfinished'
 # shellcheck disable=SC1003
