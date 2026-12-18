@@ -15,7 +15,7 @@ while IFS= read -r -d '' manifest; do
 	# The hook name used to find its source script.
 	name=$(jq -r '.name' "$manifest")
 
-	for src in "$dir/${name}.sh" "$dir/${name}"; do
+	for src in "$dir/${name}.sh" "$dir/${name}.py" "$dir/${name}"; do
 		if [ ! -f "$src" ]; then
 			continue
 		fi

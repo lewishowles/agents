@@ -1,6 +1,6 @@
 {
 	"name": "guard-manual-commands",
-	"description": "Blocks Playwright, Cypress, and registered agent-run commands marked manual-only so people run them in a terminal.",
+	"description": "Blocks direct Playwright, Cypress and manual-only runs and gives the command to run in a terminal. For other registered commands, the hook suggests the original line with the first matching command replaced by its agent-run equivalent when the working folder matches the registration and the command has no redirected or piped input and contains no command substitution. Manual-only matches take priority, then the longest registration for the first matching command. Everyday tools such as git skip registry checks, so a registered command such as git diff --check goes through.",
 	"runtime": "claude",
 	"events": [
 		{
@@ -8,6 +8,6 @@
 			"matcher": "Bash"
 		}
 	],
-	"dependencies": ["jq"],
+	"dependencies": ["python3"],
 	"failureMode": "silent"
 }
