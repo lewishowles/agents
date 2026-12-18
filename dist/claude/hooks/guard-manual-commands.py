@@ -607,13 +607,13 @@ def run_tool(directory: str, *argv: str) -> str:
 		Standard output on success, or an empty string.
 
 	Raises:
-		subprocess.TimeoutExpired: The tool did not return within two seconds.
+		subprocess.TimeoutExpired: The tool did not return within five seconds.
 	"""
 	# A shell's logical PWD preserves the spelling of symlinked project paths.
 	environment = {**os.environ, "PWD": os.path.abspath(directory)}
 	try:
 		return subprocess.check_output(argv, cwd=directory, env=environment, stderr=subprocess.DEVNULL, text=True,
-									   timeout=2)
+									   timeout=5)
 	except (OSError, ValueError, subprocess.CalledProcessError):
 		return ""
 

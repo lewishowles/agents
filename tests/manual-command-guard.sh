@@ -17,7 +17,7 @@ AGENT_RUN_CALLS="$TEST_ROOT/agent-run-calls.txt"
 # The PATH the test started with, which hook runs get by default after the fake agent-run folder.
 ORIGINAL_PATH="$PATH"
 # The guard launcher used for most fixture calls.
-GUARD="$REPO_DIR/src/hooks/claude/guard-manual-commands/guard-manual-commands.sh"
+GUARD="$REPO_DIR/src/hooks/shared/guard-manual-commands.sh"
 
 # shellcheck source=SCRIPTDIR/lib/test-helpers.sh
 source "$SCRIPT_DIR/lib/test-helpers.sh"

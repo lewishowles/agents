@@ -42,7 +42,7 @@ while IFS= read -r -d '' shared_file; do
 			validate_fail "${destination#"$REPO_DIR/"} out of sync with source (run scripts/sync.sh)"
 		fi
 	done
-done < <(find "$REPO_DIR/src/hooks/shared" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.md' \) -print0 | sort -z)
+done < <(find "$REPO_DIR/src/hooks/shared" -maxdepth 1 -type f \( -name '*.sh' -o -name '*.md' -o -name '*.py' \) -print0 | sort -z)
 
 # Reports whether sync.sh would still copy a file with this name into a generated hooks folder.
 # Claude hook files come from a hook folder or the shared folder; Codex hook files come only from the shared folder.
@@ -59,7 +59,7 @@ has_hook_source() {
 	# A file in one of the Claude hook folders that may share the name.
 	local source_file
 
-	if [[ "$generated_name" == *.sh || "$generated_name" == *.md ]] && [[ -f "$REPO_DIR/src/hooks/shared/$generated_name" ]]; then
+	if [[ "$generated_name" == *.sh || "$generated_name" == *.md || "$generated_name" == *.py ]] && [[ -f "$REPO_DIR/src/hooks/shared/$generated_name" ]]; then
 		return 0
 	fi
 

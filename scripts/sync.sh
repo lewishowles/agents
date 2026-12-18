@@ -42,7 +42,7 @@ copy_hooks() {
 
 	# The shared hook file copied for both Claude and Codex.
 	local shared_file
-	for shared_file in "$REPO_DIR/src/hooks/shared/"*.sh "$REPO_DIR/src/hooks/shared/"*.md; do
+	for shared_file in "$REPO_DIR/src/hooks/shared/"*.sh "$REPO_DIR/src/hooks/shared/"*.md "$REPO_DIR/src/hooks/shared/"*.py; do
 		[ -f "$shared_file" ] || continue
 		cp "$shared_file" "$REPO_DIR/dist/claude/hooks/$(basename "$shared_file")"
 		cp "$shared_file" "$REPO_DIR/dist/codex/hooks/$(basename "$shared_file")"
