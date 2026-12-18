@@ -13,7 +13,10 @@ Read the general guide for every writing job, then read any additional guides th
 | Job                                                                                               | Guide                                        |
 | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Every writing job, including comments and commit messages                                         | [General writing](references/general.md)     |
+| Comments, docstrings, test names, commit messages, and questions to the user                      | [Examples](references/examples.md)           |
 | User-facing docs: READMEs, user guides, quick starts, references, and changes to an existing page | [Documentation](references/documentation.md) |
 | Labels, errors, empty states, and other interface copy                                            | [UI copy](references/copy.md)                |
+
+Before writing or reviewing comments, docstrings, test names, commit messages, or questions to the user, read the matching section of the examples. Then compare each new piece of text with those examples and rewrite any that makes the same mistake.
 
 Keep product facts accurate, wording clear, and UK spelling consistent.

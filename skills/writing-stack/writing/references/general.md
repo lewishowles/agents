@@ -151,10 +151,6 @@ Skill files, reference docs, and inline code docs differ from longform:
 - Imperative instructions in reference/JSDoc: "Pass a getter function", not "You should pass"
 - After editing Markdown docs, run `doc-paths` to check that the file paths they name still exist
 
-## Worked examples
-
-For real before-and-after corrections from this repository, grouped by the shape of the mistake, see [examples.md](examples.md). Read a few pairs before a wording pass over commits, JSDoc, test names, or docs.
-
 ## Attribution
 
 The "AI prose tells" checklist adapts ideas from Hardik Pandya's `stop-slop` skill, MIT licensed. The reflexive threes, stacked hedging, upbeat sign-off, and mechanical bold entries adapt ideas from samber's `humanizer-en-asd-ste100` skill in `cc-skills`, MIT licensed.

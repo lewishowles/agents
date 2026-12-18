@@ -6,7 +6,7 @@ description: >
 
 # Testing
 
-Choose the guide for the testing job, then read that guide before making changes.
+Choose the guide for the testing job, then read that guide before making changes. Before adding tests of any kind, read [How much to test](references/planning.md#how-much-to-test) first.
 
 ## Pick your guide
 
