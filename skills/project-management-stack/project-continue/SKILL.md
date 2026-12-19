@@ -19,7 +19,7 @@ Start a new task with `progress task start <task-id>` and use the chunk state re
 
 ## Record what changes
 
-Keep the task and chunk records current when a decision changes the outcome, files, verification or risks. Record verified discoveries and agreed decisions with `progress discovery add` and `progress decision add`. Give each fact one home, on the release if it applies to the whole release or on the task that needs it. If a verified fact would change what most future sessions do, propose a short `AGENTS.md` entry for it. Save interruptions promptly if a new session would otherwise repeat costly work or take an unsafe next step.
+Keep the task and chunk records current when a decision changes the outcome, files, verification or risks. Record verified discoveries and agreed decisions with `progress discovery add` and `progress decision add`. Record a decision, correction or fact the human gives in chat before your next reply or dispatch, and update the chunk description when scope changes; a chat message, team message or handoff text is not a lasting record. Check the task's decisions and discoveries before asking the human. Give each fact one home, on the release if it applies to the whole release or on the task that needs it. If a verified fact would change what most future sessions do, propose a short `AGENTS.md` entry for it. Save interruptions promptly if a new session would otherwise repeat costly work or take an unsafe next step.
 
 ## Progress commands
 
