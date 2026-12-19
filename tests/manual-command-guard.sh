@@ -354,7 +354,13 @@ for command in \
 	'uv run python -m pytest' \
 	'python3 -m mypy src' \
 	'python3.12 -m ruff check .' \
-	'npm exec --package eslint -- eslint src'; do
+	'npm exec --package eslint -- eslint src' \
+	'bun x vitest run' \
+	'bun run eslint src' \
+	'yarn dlx prettier --check .' \
+	'pnpm --filter web exec vitest run' \
+	'pnpm -C app eslint src' \
+	'uvx --python 3.12 ruff check .'; do
 	AGENT_RUN_MODE=non_manual assert_blocked "$command"
 	assert_contains "$TEST_ROOT/blocked.txt" 'blocked direct check tool'
 	assert_contains "$TEST_ROOT/blocked.txt" "agent-run run --json -- $command"
@@ -370,6 +376,15 @@ AGENT_RUN_MODE=non_manual assert_allowed 'python -m http.server'
 AGENT_RUN_MODE=non_manual assert_allowed 'python script.py'
 AGENT_RUN_MODE=non_manual assert_allowed 'uv run --with pytest python script.py'
 AGENT_RUN_MODE=non_manual assert_allowed 'yarn add jest'
+for command in \
+	'bun x cowsay hello' \
+	'bun run build' \
+	'yarn dlx create-vite app' \
+	'pnpm --filter web exec cowsay hello' \
+	'pnpm -C app build' \
+	'uvx --python 3.12 cowsay hello'; do
+	AGENT_RUN_MODE=non_manual assert_allowed "$command"
+done
 
 : > "$AGENT_RUN_CALLS"
 for command in "git status --short" "rg -n pattern src" "ls -la"; do

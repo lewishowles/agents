@@ -25,14 +25,20 @@ BROWSERS = frozenset(("playwright", "cypress"))
 CHECK_TOOLS = frozenset("vitest jest eslint prettier oxlint oxfmt ruff pytest mypy tsc".split())
 # Options whose next word belongs to the wrapper, even if it names a check tool.
 WRAPPER_VALUE_OPTIONS = {
+	"bun": (),
 	"bunx": ("-p", "--package"),
 	"npm": ("--package",),
 	"npx": ("-p", "--package"),
-	"pnpm": ("--package",),
+	"pnpm": ("--package", "--filter", "-F", "--dir", "-C"),
 	"uv": ("--with", "--with-editable", "--with-requirements", "--project", "--directory"),
-	"uvx": ("--from", "--with", "--with-editable", "--with-requirements"),
+	"uvx": ("--from", "--with", "--with-editable", "--with-requirements", "--python", "-p"),
 	"yarn": ("--cwd",),
 }
+# Wrapper subcommands that run the tool named after them.
+RUN_SUBCOMMANDS = frozenset((
+	("bun", "run"), ("bun", "x"), ("npm", "exec"), ("pnpm", "dlx"), ("pnpm", "exec"),
+	("uv", "run"), ("yarn", "dlx"), ("yarn", "exec"), ("yarn", "run"),
+))
 # Shell prefixes before the executable.
 BUILTIN_PREFIXES = frozenset(("command", "exec"))
 # Names permitted in leading shell assignments.
@@ -497,16 +503,32 @@ def unwrap_package_manager(command: Command) -> tuple[str, ...]:
 	name = command.name
 	# The arguments in which to look for the executable.
 	args = command.argv[1:]
+	# pnpm takes options such as --filter before its subcommand or tool.
+	if name == "pnpm":
+		args = args[skip_wrapper_options(name, args):]
+
 	# The optional subcommand that tells the wrapper to run a tool.
 	subcommand = args[0] if args else ""
-	if (name, subcommand) in (("yarn", "run"), ("yarn", "exec"), ("pnpm", "exec"),
-							  ("pnpm", "dlx"), ("uv", "run"), ("npm", "exec")):
+	if (name, subcommand) in RUN_SUBCOMMANDS:
 		args = args[1:]
 	elif name == "pnpm":
 		return args
 	elif name not in ("npx", "bunx", "yarn", "uvx"):
 		return command.argv
 
+	return args[skip_wrapper_options(name, args):]
+
+
+def skip_wrapper_options(name: str, args: tuple[str, ...]) -> int:
+	"""Find where a wrapper's own options end.
+
+	Args:
+		name: The wrapper executable, which decides which options take a value.
+		args: The wrapper arguments, starting at its first possible option.
+
+	Returns:
+		The index of the first argument that is not a wrapper option or its value.
+	"""
 	# The position of the next wrapper argument to check.
 	index = 0
 	while index < len(args) and args[index].startswith("-"):
@@ -516,7 +538,7 @@ def unwrap_package_manager(command: Command) -> tuple[str, ...]:
 		if name == "npx" and option == "--":
 			break
 
-	return args[index:]
+	return index
 
 
 def runs_check_tool(command: Command) -> bool:
