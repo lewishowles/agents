@@ -21,6 +21,39 @@ Start a new task with `progress task start <task-id>` and use the chunk state re
 
 Keep the task and chunk records current when a decision changes the outcome, files, verification or risks. Record verified discoveries and agreed decisions with `progress discovery add` and `progress decision add`. Give each fact one home, on the release if it applies to the whole release or on the task that needs it. If a verified fact would change what most future sessions do, propose a short `AGENTS.md` entry for it. Save interruptions promptly if a new session would otherwise repeat costly work or take an unsafe next step.
 
+## Progress commands
+
+Use these forms first. Run `progress <noun> <action> --help` only for a command or flag this list does not cover. Flags without square brackets are required, `...` marks a flag you can repeat, and `--json` works on every command.
+
+```text
+progress next --json
+progress task get <task-id> --json
+progress task add --slug <slug> --title <title> --overview <text> --done-when <criterion>... [--file <path>...] [--area <area>...] [--depends-on <task-id>...] [--release <release-id>] [--verification <text>] [--split-rationale <text>]
+progress task edit <task-id> [--overview <text>] [--done-when <criterion>...] [--file <path>...] [--area <area>...] [--verification <text>] [--split-rationale <text>] [--clear-files] [--clear-areas] [--clear-verification] [--clear-split-rationale]
+progress task rename <task-id> "<title>"
+progress task move <task-id> [--before <task-id> | --after <task-id>] [--release [<release-id>]]
+progress task park <task-id> [--yes]
+progress task start <task-id> [--secondary] [--allow-dirty]
+progress task complete <task-id>...
+progress chunk list <task-id> --json
+progress chunk add --task <task-id> --title <title> --description <text> --review-question <question> [--position <n>]
+progress chunk edit <chunk-id> [--description <text>] [--review-question <question>]
+progress chunk rename <chunk-id> "<title>"
+progress chunk start <chunk-id> [--allow-dirty]
+progress chunk complete <chunk-id>...
+progress discovery add (--task <task-id> | --release <release-id>) "<text>"
+progress decision add (--task <task-id> | --release <release-id>) [--supersedes <decision-id>] "<text>"
+progress context get --task <task-id> --json
+progress context set --task <task-id> [--current-goal <text>] [--previous-step <text>] [--next-step <text>] [--standing-context <text>] [--verify-with <text>] [--stop-marker <text>]
+```
+
+Watch for these two replacements:
+
+- `context set` replaces the whole handoff, so every field you leave out is cleared
+- On `task edit`, giving `--file`, `--done-when` or `--area` replaces that whole list, so repeat every entry you want to keep
+
+Renames accept the title plainly or with `--title`, and notes accept their text plainly or with `--body`. Change a chunk's title with `chunk rename`, not `chunk edit`.
+
 ## Finishing work
 
 When a chunk is ready to commit, use check results that cover the final files. In a team, the Orchestrator finishes its edits before Scout runs the full verification pass and the Reviewer reviews the work. Targeted checks during implementation can supply evidence that is still current. After later edits, rerun the affected checks. Comment edits can affect formatting and lint, and comments used by tooling can affect types, builds or behaviour.

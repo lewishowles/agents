@@ -21,9 +21,9 @@ The main top-level nouns are:
 - `decision`
 - `context`
 
-When the available operation or syntax is unclear, run `progress commands` once before using command-specific help. Use `progress <noun> <action> --help` only when `progress commands` leaves a specific question unanswered. Use JSON output where the command provides it.
+For the exact syntax of each command, use the progress command list in the `project-continue` skill. Run `progress <noun> <action> --help` only for a command or flag that list does not cover. Use JSON output where the command provides it.
 
-Initialise a project only when its identity is confirmed, using the exact project command signature from `progress commands`.
+Initialise a project only when its identity is confirmed, using the exact command signature from `progress project init --help`.
 
 Do not write the progress database directly or use a second task store.
 
