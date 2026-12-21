@@ -23,7 +23,7 @@ Keep the task and chunk records current when a decision changes the outcome, fil
 
 ## Progress commands
 
-Use these forms first. Run `progress <noun> <action> --help` only for a command or flag this list does not cover. Flags without square brackets are required, `...` marks a flag you can repeat, and `--json` works on every command.
+Use these forms first. A `progress` usage error prints the correct usage, so read the error before reaching for help. Run `progress <noun> <action> --help` only when the error and this list leave a question unanswered. Flags without square brackets are required, `...` marks a flag you can repeat, and `--json` works on every command.
 
 ```text
 progress next --json
@@ -64,6 +64,8 @@ When all agent-runnable checks have passed on the final files and any required i
 
 At your tool-call limit, stop substantive work and leave unfinished records open. Follow the team's closure rules if working in a team. Save what remains, including checks that still need to run. Leave undispatched checks for the next session. If there is no task for unfinished work, create one and place it using the discovered-work rule in `project-plan-task` before saving the handoff. If the human sends results, feedback or answers after the limit, record them and update the next step before closing.
 
+Never skip or shorten an independent review to fit the tool-call limit. If the review is still outstanding, record it in `verify_with` as `not run` or `out of date after later edits`, as appropriate, and put the remaining review in `next_step` for the fresh session.
+
 ### Save the handoff
 
 Read the selected task's existing handoff before replacing it. Use `progress context set --task <task-id>` without fields to clear it when the records and worktree already supply everything a fresh session needs. To save a handoff, supply all six fields because omitted fields are cleared.
@@ -78,6 +80,10 @@ Read the selected task's existing handoff before replacing it. Use `progress con
 | `--stop-marker`      | The interruption or any in-flight command and its known state                                                  |
 
 Keep the handoff focused on what the next session needs. Put durable facts in discovery or decision records. Leave the current team's assignments and status in the team system. The queue already tells the next session which task follows a finished one.
+
+Use `next_step` for exact commands other than checks, including paths, arguments and setup. Use `standing_context` for facts already sent to the human or team that the records do not hold. In `standing_context`, give each failed approach worth avoiding one line that says what failed and why. Leave out facts already in the task, chunk, discoveries or decisions.
+
+Check each consequential claim against current evidence before saving it or acting on it. For example, verify that a fix is present or that the cited passing run covers the final files.
 
 When an open decision must be answered first, begin `next_step` with `Ask the human first:` and label the questions `Q1`, `Q2` and so on. Give each question a recommendation and put the numbered steps beneath the questions. Never save a commit request or a check as a question. Ask for those in the closing message, and keep the state of every check in `verify_with`. Save a question about later work in that task's handoff.
 
@@ -154,4 +160,5 @@ cont <task-id>
 - Use **Clean up** only for a finished task with a task worktree, adding the reinstall command for any editable install from that worktree. `progress worktree cleanup` merges the task branch, so give staging, commit, merge or ancestry-check commands only when something unusual needs them.
 - Under Marked complete, use `done` only where the completion command succeeded in this session. At the tool-call limit, use "Nothing marked complete." in place of the bullets and omit **Commit message**, **Files to commit** and **Clean up**.
 - Show saved questions, the only requests that appear outside **Over to you**, when the next session needs answers. Show **Resume with** only if the task is open and needs a fresh session.
-- In **Over to you**, ask for any human-only checks before committing, cleaning up or closing the session. If a check fails, ask for the failing test name and error here before the session closes. At a commit point, ask for the commit and then any cleanup. For an open task that needs a fresh session, ask the human to close any current team and use **Resume with**.
+- In **Over to you**, put human-only checks before committing, cleaning up or closing the session. At a commit point, ask for the commit and then any cleanup. When only human-only checks remain, tell the human to follow those steps if the checks pass, with no reply needed. Ask for the failing test name and error if a check fails. Otherwise, ask for a reply only when a decision is needed. For an open task that needs a fresh session, ask the human to close any current team and use **Resume with**.
+- If the team will handle a failure, say plainly that the human does not need to do anything about it.

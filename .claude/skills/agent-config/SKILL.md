@@ -175,11 +175,13 @@ Start from `AGENTS.md`, this skill, `scripts/validate.sh` and `scripts/sync.sh`,
 - **Rule and skill boundary:** always applies, keep in `rules/`; applies to a task type, file type, or phrase, make it a skill; applies only here, keep repo-local with an `.agents/skills/` symlink; applies only to generated output, validate it with a script. Flag sections that mix these.
 - **Skill taxonomy:** missing do-not-use-when clauses, vague descriptions, overlapping skills, manual-only skills lacking trigger phrases. Tighten existing skills before adding new ones.
 - **Validation and generated boundaries:** every generated output has a source of truth and a drift check, direct edits to generated files are caught, and setup, docs tables, and symlinks match documented state.
-- **Model migration:** when the default model changes, check always-loaded rules, skills, and tool descriptions for unsupported model-specific settings, contradictions, mandatory scratchpads or fixed thinking procedures, and thoroughness wording that causes repeated reasoning or tool calls. Compare changes on representative tasks. Keep safety, permission, recovery, and evidence requirements even when emphatic, and treat external prompt-audit tools as evidence, not authority.
+- **Model migration:** when the default model changes, check always-loaded rules, skills, and tool descriptions for unsupported model-specific settings, contradictions, mandatory scratchpads or fixed thinking procedures, and thoroughness wording that causes repeated reasoning or tool calls. Compare changes on representative tasks.
 
 Weigh evidence in this order: file contents and script output, validation scripts, `progress` records, `friction summary --json`, then labelled inference. Do not overfit to one annoyance.
 
 Lead with findings, ordered by effect on reliability and token cost, each as `[High|Medium|Low] <area>: <problem>. Matters: <effect>. Fix: <action>.`, then `Removals`, `Checks run`, and one recommended next step. `Removals` is required: name each cut with the evidence for it, or state plainly that nothing should be cut and why, because a review that only adds is how guidance grows unnoticed. If there are no findings, say so and list the supporting checks.
+
+For every change to a rule, skill or role, keep safety, permission, recovery and evidence requirements even when they are emphatic. Use external prompt-audit tools as evidence. The project's instructions and decisions retain authority.
 
 ## Progress tracking
 
