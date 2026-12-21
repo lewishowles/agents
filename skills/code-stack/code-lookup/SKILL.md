@@ -1,7 +1,7 @@
 ---
 name: code-lookup
 description: >
-  Use this skill when locating code, tracing behaviour, choosing between codebase-memory and text search, or when a guard hook blocks a search or file read.
+  Use this skill when tracing behaviour, choosing between codebase-memory and text search, planning a broad search or a search of ignored files, or when a guard hook blocks a search or file read. A straightforward targeted search can follow the global file-discovery rules.
 ---
 
 # Code lookup
@@ -34,6 +34,14 @@ Valid hand-offs include:
 Do not call codebase-memory and a text search merely to compare answers. Do not use codebase-memory as a mandatory first step.
 
 After a guard hook blocks several searches or reads in a row, use one codebase-memory lookup, known-symbol read, or single targeted file range, then reassess before another search or read. Project guard hooks take precedence over advice to parallelise file reads.
+
+## Scoped file searches
+
+- Prefer `rg` and `rg --files`, scoped to the smallest likely directory (`rg --files src`, not a repo-wide scan). Plain `rg` already honours `.gitignore` and skips `node_modules`, `dist`, and caches, which is what you want by default.
+- When you specifically need files that `.gitignore` hides, add `--no-ignore` and keep the path scoped to a named directory. A broad `rg --no-ignore`, `grep -r`, or `find` targeting `.`, `~`, `/`, or a protected directory is blocked by `guard-search-boundaries`; use `rg` through the shell, scoped to a named directory, instead.
+- Do not use broad `find`, `ls -R`, or unscoped glob searches. If `find` is unavoidable, scope it to named directories and group `-o` expressions with parentheses.
+
+Scope the search before running it. The guard is a backstop.
 
 ## Fallbacks
 

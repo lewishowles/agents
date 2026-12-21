@@ -2,10 +2,9 @@
 
 Skills are authoritative when their trigger conditions match. Before coding, editing prose, changing config, or reviewing files, inspect the task and file paths and load every skill the next edit or review needs, always `code-style` plus the language or framework skill for code. Do not wait for explicit slash-command invocation.
 
-Use these routing rules when the task matches them:
+Load `writing` for interface copy, user-facing documentation, substantive reports and other consequential writing, however short. Use its documentation guide before proposing, planning or editing user docs, including docs already listed in a task record, and include them only when they tell readers something they need to do or know. Routine short code comments and one-line commit titles can follow the Communication rules.
 
-- Creating a new component or changing a component's public props, slots, emits, models, or exposed methods → `component-api-design`
-- Choosing, reusing, or wrapping an existing `@lewishowles/components` component or API → `component-library`, including when the work is inside the component library repository itself
+Use `component-library` when choosing, reusing or wrapping an `@lewishowles/components` API other than a component, including inside the library repository.
 
 For all skill use:
 

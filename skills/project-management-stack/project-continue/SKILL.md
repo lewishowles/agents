@@ -17,6 +17,8 @@ For a new task or chunk, use `project-plan-task` for planning, including its rev
 
 Start a new task with `progress task start <task-id>` and use the chunk state returned by the command. When a task is in progress and its next chunk is pending, use `progress chunk start <chunk-id>`. If switching away from unfinished work, save any facts needed to restart it first. To start another task while a default task stays in progress, use `progress task start <task-id> --secondary` and refer to the secondary task by ID while working on it.
 
+`progress task start` and `progress chunk start` refuse to start when the checkout has uncommitted changes, and list the changed paths. Use `--allow-dirty` only when every listed change is accounted for under the global Git status rule. The start commands also refuse when Git status cannot be read; report that to the human and never pass `--allow-dirty` for it.
+
 ## Record what changes
 
 Keep the task and chunk records current when a decision changes the outcome, files, verification or risks. Record verified discoveries and agreed decisions with `progress discovery add` and `progress decision add`. Record a decision, correction or fact the human gives in chat before your next reply or dispatch, and update the chunk description when scope changes; a chat message, team message or handoff text is not a lasting record. Check the task's decisions and discoveries before asking the human. Give each fact one home, on the release if it applies to the whole release or on the task that needs it. If a verified fact would change what most future sessions do, propose a short `AGENTS.md` entry for it. Save interruptions promptly if a new session would otherwise repeat costly work or take an unsafe next step.

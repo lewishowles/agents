@@ -1,12 +1,23 @@
 ---
 name: project-plan-task
 description: >
-  Use this skill when the user raises an unsettled idea, or when adding work to a progress CLI plan, splitting a task into chunks, or planning commits. Covers placement, releases, chunks, dependencies, and handoffs.
+  Use this skill when the user raises an unsettled idea, or when adding work to a progress CLI plan, splitting a task into chunks, planning commits, or preparing an implementation proposal. Covers placement, releases, chunks, dependencies, and handoffs.
 ---
 
 # Project plan task
 
 Add new work to an existing project plan managed by the `progress` CLI. Decide where the work belongs before creating its records, and keep each task reviewable as one coherent outcome.
+
+## Implementation proposals
+
+Leave out framework APIs, internal types, patterns and mechanisms unless the human must choose between them. Name every new public API, such as a new prop or command, because the human will use it. Split any function the proposal names whose job needs "and" to describe, such as "checks the model and fills in defaults", or drop one of its jobs. Update the task record's file list and bookkeeping yourself without mentioning it. Do not add a closing recap. Approval comes from the human's reply. A numbered question does not stand in for approval. Add an **Over to you** block only for a decision. Use this layout without a preamble:
+
+1. The task's plain title, then the chunk's plain title on the next line, never their IDs. Without records, use one short plain name.
+2. Two lines: `After this you can: ...` names something the human can do or see once the chunk lands; internal progress does not count. The second line reads `Original goal: ... / Added since: ...`: `Original goal:` quotes the task's `First usable version:` line (or its done-when list when there is no such line), and `Added since:` lists each extra the human approved after planning, or `nothing`. Without records, give the human's original request and anything they have added since.
+3. **What we'll do:** Short, plain-worded steps saying what each does, with a file in brackets where helpful, for example "Add the right-click menu with Show Timer and Quit (`MenuBarMenu.swift`)". Give any noticeable change beyond the main goal its own step and a question if it is a real choice. Explain a step separately only if it would otherwise look odd.
+4. **How it's organised:** For code changes, one short line naming the parts and what each does, for example "One part talks to Git, one decides what to keep, and one writes the message".
+5. **Why:** Explain the approach in terms of what the human gets.
+6. Add only sections with content, in this order: **Changes from the plan:** for changes to the task's promise and nearby changes with the same purpose, as named options with a recommendation; **Manual steps later:** for each action needed after approval, in plain words with its timing and without commands or code blocks (give the exact command when it is time); then an **Over to you** block for decisions and anything else needed before approval.
 
 ## Progress CLI
 
@@ -98,7 +109,7 @@ Split the task when it would need separate review decisions for public behaviour
 
 For a chunk that adds or changes tests, use [How much to test](../../testing-stack/test/references/planning.md#how-much-to-test) to decide which tests it needs, and name them in its description.
 
-Before planning any user docs, use [Documenting a change](../../writing-stack/writing/references/documentation.md#documenting-a-change) to decide whether readers need them, and plan none if they do not. For a chunk that does change user docs, name the page and section in its description. Use the same guide to choose the section and recheck the placement of earlier docs the change extends.
+Before proposing or planning any user docs, use [Documenting a change](../../writing-stack/writing/references/documentation.md#documenting-a-change) to decide whether readers need them, and plan none if they do not. For a chunk that does change user docs, name the page and section in its description. Use the same guide to choose the section and recheck the placement of earlier docs the change extends.
 
 Plan each task around one primary question for the reviewer. Before creating it, inventory only the substantive concerns needed to deliver the agreed scope, such as data and state, interaction and accessibility, presentation states, framework integration, public API, and delivery documentation. Finding another concern does not by itself justify expanding the task. Treat each needed concern as a candidate chunk and combine them only when reviewing one without the other would be misleading. Record why the task is split the way it is in `--split-rationale`. Give reasons only: why these concerns are separate, why they come in this order, and what was kept together and why. Do not state a chunk count or list the chunks; the chunk records already hold both, and a count goes out of date as soon as a chunk is added. This applies to every task, not only multi-chunk ones. For a task with a single chunk, name each concern you considered splitting off and where it lives instead (another task, a later release, or out of scope), or say that nothing else was considered. A rationale that only restates the task, such as "One configuration change with one check", does not meet this.
 
