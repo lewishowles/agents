@@ -56,7 +56,7 @@ Renames accept the title plainly or with `--title`, and notes accept their text 
 
 ## Finishing work
 
-When a chunk is ready to commit, use check results that cover the final files. In a team, the Orchestrator finishes its edits before Scout runs the full verification pass and the Reviewer reviews the work. Targeted checks during implementation can supply evidence that is still current. After later edits, rerun the affected checks. Comment edits can affect formatting and lint, and comments used by tooling can affect types, builds or behaviour.
+When a chunk is ready to commit, use check results that cover the final files. Targeted checks during implementation can supply evidence that is still current. After later edits, rerun the affected checks. Comment edits can affect formatting and lint, and comments used by tooling can affect types, builds or behaviour.
 
 Read the chunk's `review_question` before completing it. If it carries `Outside review:`, keep the chunk active until the human has had that review or declined it. Once the internal review and agent-runnable checks pass, tell the human what was done, what the outside reviewer should look at and what passed. In **Over to you**, ask them to type `/outside-review` in the current pane to prepare the packet and paste the feedback here, or reply "skip". Explain what later work depends on this review. Save a request for the feedback or a decision to skip if the session must stop here. Use the usual review and checks for any fixes from that feedback, then give the closing message.
 
