@@ -21,10 +21,10 @@ A user who's never seen the command can discover available actions, valid values
 
 ## Discovery
 
-- A tool with several commands prints root help to standard output and exits 0 when run bare, so exploring the tool succeeds. A tool with one job and no required input does that job when run bare, saving an unnecessary step, but only if the job is safe to run by accident. If it deletes or replaces anything, or is hard to undo, a bare run shows help or a preview instead, so exploring a clean-up tool cannot delete files. End a preview with the command that does the job, so people know how to go ahead.
+- A tool with several commands prints root help to standard output and exits 0 when run bare, so exploring the tool succeeds. A tool with one job and no required input does that job when run bare if it is safe to run by accident. For an unsafe default job, show help or a preview on a bare interactive run. In other modes, follow the `--yes` rule in [Questions](#questions) so scripts cannot mistake a preview for completed work.
 - Support `--help` at the root and for each command so people can find instructions from where they are.
 - Expose available names or IDs through commands such as `list` and `describe` when people would otherwise have to guess.
-- Use `--dry-run`, `preview`, or `doctor` where people need to see what will change or find a problem before a command fails late.
+- Use `doctor` where people need to find setup problems before a command fails late. See [Writing files](#writing-files) for previews of file changes.
 
 ## Help text
 
@@ -37,9 +37,23 @@ A user who's never seen the command can discover available actions, valid values
 
 - For an unknown command or option, quote the supplied name and suggest the nearest valid name when there is a close match, so people can correct a typo without guessing.
 - If a value falls outside a fixed set, name the rejected value and list the accepted ones so the next attempt can succeed.
-- Ask for missing required input in a terminal so people can finish the command. Without a terminal, name the missing input in an error and show how to supply it so a script can recover without waiting for a reply.
 - Import `errorBlock` and `hint` from `@lewishowles/cli-style`. Take their options from the stream that will show the error, with `const { options } = createCliStyle({ argv, env, stdout: stderr })`, so an error redirected to a file contains no colour codes. Call `errorBlock(title, lines, options)` and `hint(text, options)`. Pass a short name for the mistake as `title`, without the word Error because the library adds it, and the explanation as an array of strings in `lines`, because a plain string is not shown. Write the returned strings to standard error with a blank line between them so the next step stands apart from the mistake. Reserve `ui.print` for standard output so errors stay out of the tool's results.
 - Keep the error short and use the hint to point to the relevant root or command `--help` invocation so the full help does not push the mistake off screen. When there is a close match, start the hint with the corrected command so people can copy it and carry on. Include any arguments the person typed, and put shell quotes back around those that need them, because the shell removes the originals. Exit with the code reserved for usage errors so a script can tell a mistyped command from a run that failed.
+
+## Questions
+
+- Give every question a flag so people can run the command unattended. Report bad flags before asking anything so a typo cannot send someone through questions for a run that will fail.
+- Ask for missing required input in an interactive run so people can finish the command. A run is interactive only when `--json` is off and both standard input and the stream that shows the question are terminals, so a redirected question cannot leave the tool waiting unseen. Otherwise use a default documented in help or name the missing argument or flag, show how to supply it and exit 64.
+- Ask all questions before the first write so someone can back out without leaving changes. Escape or Cancel exits 0 with nothing written. Use `confirmationResult` from `@lewishowles/cli-style` to show that the run was cancelled. Ctrl+C at a question exits 130.
+- Let small local changes go ahead without confirmation so routine work stays quick. For changes that are hard to undo, require an explicit confirmation or `--yes` so a missing answer cannot authorise the change. If the run is non-interactive and `--yes` is missing, name the flag and exit 64.
+- Take secrets through a hidden question, with a flag to read from a file or standard input for unattended runs. Never take a secret as a flag value because shell history and process lists can expose it.
+
+## Writing files
+
+- Use `--dry-run`, `--overwrite`, `--skip-existing` and `--yes` as the shared flag names. `--overwrite` explicitly authorises replacing differing files without `--yes`, and `--skip-existing` keeps them. Treat the two file options together as a usage error so the tool cannot guess which choice the person meant.
+- Check the whole plan before the first write so a conflict cannot leave half the files changed. If an existing file differs and neither `--overwrite` nor `--skip-existing` was given, write nothing, list the blocking files, name both flags and exit 73. Always leave identical files alone so a repeat run changes only what it needs to.
+- Run the same checks with `--dry-run`, including the conflict check, and skip confirmation because nothing is written. Use `would-` statuses for planned changes, such as `would-create`, so people can distinguish them from completed writes. End a preview with the command that applies the changes so people know how to go ahead.
+- Stop at the first failed write, exit 74 and report every planned file so people can see what still needs doing. Use `created`, `overwritten`, `unchanged` for identical files, `skipped` for differing files kept by choice, `failed`, `not-written` for files never attempted, and `exists` for a blocking file. For a blocked or failed write, send the file list to standard error with the error, or with `--json` list every planned file in `error.details.files` with a `path` and `status` for each.
 
 ## README
 
@@ -53,7 +67,7 @@ A user who's never seen the command can discover available actions, valid values
 - Import `status`, `rowGroup` and `hint` from `@lewishowles/cli-style` and pass them `ui.options`, so colour appears only where standard output supports it. Pass a warning's sentence as the label, `status("warning", "", { ...ui.options, label })`, because the default label repeats the word "Warning" from the heading. Use `rowGroup` for items, with the status word as each row's label, so the status still makes sense without colour.
 - Write results and warnings to standard output so they stay together when redirected. Without `--json`, follow [Mistakes](#mistakes) for errors. Give expected failures a plain message and no stack trace, so people can see what went wrong.
 - Show progress on standard error only when that stream is a terminal and `--json` is off, so progress stays out of results, files and script logs. Create the `cli-style` spinner from `createCliStyle({ argv, env, stdout: stderr })` so it animates according to the stream it writes to. Do not start it in any other case, because it still prints plain status lines when animation is off.
-- With `--json`, write exactly one JSON line to standard output, including for help, a failed command and a tool that cannot start, so scripts can always read the result. Return `{ ok: true, data }` on success and `{ ok: false, error: { code, message } }` on failure, with a stable code for scripts and a plain message for people. This JSON error replaces the error block and hint. Treat missing input as an error even in a terminal, so a script never waits for a reply. On success, list warnings in `data.warnings`, each with a stable `code` and a `message`, plus `file` and `line` when known. Use an empty array when there are none, so scripts can always read the field. Leave out blank lines, prompts, colour and spinner output.
+- With `--json`, write exactly one JSON line to standard output, including for help, a failed command and a tool that cannot start, so scripts can always read the result. Return `{ ok: true, data }` on success and `{ ok: false, error: { code, message } }` on failure, with a stable code for scripts and a plain message for people. The error can include a `details` field for structured information such as the file statuses in [Writing files](#writing-files). This JSON error replaces the error block and hint. On success, list warnings in `data.warnings`, each with a stable `code` and a `message`, plus `file` and `line` when known. Use an empty array when there are none, so scripts can always read the field. Leave out blank lines, colour and spinner output.
 - On an unexpected failure, exit 1 and write the stack trace to standard error so it is available for diagnosis. With `--json`, the JSON error still goes to standard output.
 
 `shelf` is an invented tool that catalogues books. This is the output of `shelf import books.csv`. It shows the order to print things in, and `cli-style` sets how each part looks.
@@ -95,7 +109,7 @@ Use only the exit codes the tool needs from this table, and the same ones with `
 
 | Exit code | Meaning                                                                   |
 | --------- | ------------------------------------------------------------------------- |
-| 0         | Success, including help, a dry run and Cancel                             |
+| 0         | Success, including help, a completed dry run and Cancel                   |
 | 1         | Unexpected failure                                                        |
 | 64        | Unknown command or option, missing input, or a value that is not accepted |
 | 65        | The input data can't be used                                              |
@@ -118,9 +132,8 @@ const ui = createCliStyle({ argv, env, stdout });
 - Only terminal layer builds `ui` and renders result for people. Separate JSON renderer turns same result into `--json` output.
 - Interactive commands receive question-asking function, not whole `ui`.
 - Why: commands stay testable with plain data, and human and JSON output come from same result.
-- Use `confirmationResult` from the library to show people that they cancelled.
 - Inject `argv`, `env`, `stdout` explicitly for deterministic test output.
 
 ## Agent use follows human use
 
-Don't create separate agent-only CLI unless normal CLI can't expose the action. Prefer constrained commands over prompts, `--help`/`list` over searching, `preview`/`doctor` over trial-and-error, structured output via `--json` not input. Test whether normal CLI can be clearer for humans before adding agent mode.
+Don't create separate agent-only CLI unless normal CLI can't expose the action. Prefer constrained commands over prompts, `--help`/`list` over searching, `--dry-run`/`doctor` over trial-and-error, structured output via `--json` not input. Test whether normal CLI can be clearer for humans before adding agent mode.
