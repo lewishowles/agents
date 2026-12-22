@@ -1,13 +1,12 @@
 ---
 name: outside-review
 description: >
-  Use this skill when the human invokes /outside-review to prepare an independent review packet for a progress chunk before commit. Guides the agent through review-packet draft, the review brief, sharing checks, and the packet build. Do not use it to mark chunks for review or process reviewer feedback.
-disable-model-invocation: true
+  Use this skill when the human invokes /outside-review, or when the opening message of `cont --outside-review` asks for it, to prepare an independent review packet for a progress chunk before commit. Guides the agent through review-packet draft, the review brief, sharing checks, and the packet build. Do not use it to mark chunks for review or process reviewer feedback.
 ---
 
 # Outside review
 
-Prepare a review packet for the chunk the human names. The packet should give an outside reviewer the files and context needed to answer the chunk's review question without sharing the full progress export.
+Prepare a review packet for the chunk named by the human or the opening message. The packet should give an outside reviewer the files and context needed to answer the chunk's review question without sharing the full progress export.
 
 ## Draft the packet
 
