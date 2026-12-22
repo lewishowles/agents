@@ -4,7 +4,7 @@ Before writing any code, draft the help, one successful run and one error in pla
 
 ## Start small
 
-A one-command tool can start with `cli.js`, `run.js` and one printing file. Add a file or folder when there is a job for it. When adding a second command, give each command its own folder. Follow the `code-style` skill for general guidance on splitting files.
+A one-command tool can start with `cli.js`, `run.js` and one printing file. Add a file or folder when there is a job for it. When adding a second command, give each command its own folder with `arguments.js`, `run.js` and `index.js` so it owns its inputs, work and flow. Add `questions.js` only for commands that ask questions. Put `error-codes.js` and the shared terminal printers in place by then so both commands report outcomes consistently. Follow the `code-style` skill for general guidance on splitting files.
 
 The invented `shelf` tool catalogues books. The tree shows what `shelf` can grow into as it gains more commands. The JavaScript filenames illustrate roles that apply in any language.
 
