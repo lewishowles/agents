@@ -1,7 +1,7 @@
 ---
 name: signal-investigate
 description: >
-  Use this skill when the human runs /signal-investigate with link IDs or a group name to check whether each link suggests specific, unplanned work in a relevant repository. Run as one agent, never a team.
+  Use this skill when the human runs /signal-investigate with link IDs or a group name to check whether each link suggests specific, unplanned work in a relevant repository. Run as one agent or as a team's Orchestrator, asking a Scout only when a repository needs wider exploration.
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,17 @@ Each result gives the URL, title, notes, section, reason and `has_copy`, but no 
 
 ## Check relevant repositories
 
-Use only the evidence-gathering method, readiness criteria, judgement standards and recommendation tiers from [project-learn-from-source](../project-learn-from-source/SKILL.md). This skill owns source acquisition, verdicts, output format and the authorised writes. Read sources directly as one agent; do not delegate extraction, and do not create tasks or edit repository files.
+Use only the evidence-gathering method, readiness criteria, judgement standards and recommendation tiers from [project-learn-from-source](../project-learn-from-source/SKILL.md). This skill owns source acquisition, verdicts, output format and the authorised writes. Do not create tasks or edit repository files.
+
+Whether you work alone or as a team's Orchestrator, read the links, search `progress`, make every verdict and do all the writing yourself. Do not delegate reading the links. Do not use a Scout when the page settles the verdict or a few targeted searches would.
+
+When a link still looks worthwhile after you have read it, but checking it needs wider exploration of a repository, ask a Scout:
+
+- Send one bounded, read-only question per repository, covering every related link. Give the repository's full path and the local problems to check, and ask for evidence with file references, not a verdict.
+- Use `agent-team scout "<question>"` from a Claude session, or the method in your Orchestrator instructions. If neither is available, do the check yourself.
+- Check any reference a verdict depends on before using it.
+
+Never start an Implementer or Reviewer for this skill.
 
 Share the work between related links. Read their pages first and list the local problems they suggest. Then gather the repository evidence and existing records for those problems once, and use them for every link they apply to. Look further only when a link raises something that evidence does not answer. Handle unrelated links separately. Judge each link on its own merits: being in a group does not make it worth doing. A run can end with no inbox notes.
 
