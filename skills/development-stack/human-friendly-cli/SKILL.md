@@ -8,6 +8,8 @@ description: >
 
 Design CLIs for people first: clear, structured, restrained, discoverable, predictable. These make CLIs reliable for agents too.
 
+Read [Building a command-line tool](references/building.md) when writing or restructuring a tool, or adding a command.
+
 ## Core contract
 
 A user who's never seen the command can discover available actions, valid values, likely next step, and failure reason without reading source.
@@ -127,12 +129,6 @@ Use `@lewishowles/cli-style` for terminal output unless constrained. Don't hand-
 import { createCliStyle } from "@lewishowles/cli-style";
 const ui = createCliStyle({ argv, env, stdout });
 ```
-
-- Commands never print. Return structured result.
-- Only terminal layer builds `ui` and renders result for people. Separate JSON renderer turns same result into `--json` output.
-- Interactive commands receive question-asking function, not whole `ui`.
-- Why: commands stay testable with plain data, and human and JSON output come from same result.
-- Inject `argv`, `env`, `stdout` explicitly for deterministic test output.
 
 ## Agent use follows human use
 
