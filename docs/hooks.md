@@ -1,6 +1,6 @@
 # Hooks
 
-The registered-hook table and detailed hook guidance on this page describe Claude Code. The registered hooks come from the Claude hook manifests in `src/hooks/claude/`. Codex discovers skills from their descriptions and has a separate hook system. HCOM wiring covers both runtimes, as described below.
+The registered-hook table and detailed hook guidance on this page describe Claude Code. The registered hooks come from the Claude hook manifests in `src/hooks/claude/`. Codex discovers skills from their descriptions and has a separate hook system.
 
 Hooks are shell scripts that Claude Code runs automatically at specific points in a session. They're registered in `dist/claude/settings.json` under the `hooks` key and live in `dist/claude/hooks/`.
 
@@ -11,22 +11,15 @@ Hooks are shell scripts that Claude Code runs automatically at specific points i
 | Hook | Purpose | Event | Behaviour on failure |
 | ---- | ------- | ----- | -------------------- |
 | `auto-format` | Runs oxfmt after supported file writes when available. | PostToolUse (`Edit\|Write`) | `silent` |
-| `guard-commit-message` | Blocks an `hcom send` whose body proposes a commit message; subordinate roles leave that to the Orchestrator. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-destructive` | Blocks sudo, filesystem wipes, git config mutation, and rm — the unconditional-never commands in this repo's Git Safety Protocol and Communication rules. | PreToolUse (`Bash`) | `silent`; requires jq |
-| `guard-hcom-ack` | Suppresses acknowledgement-only messages sent with `hcom send` or `team-send` so team roles wait silently for actionable work or terminal receipts. Rewrites the send to a no-op on Claude and Codex. | PreToolUse (`Bash`) | `silent`; requires jq |
-| `guard-hcom-recipient` | Blocks HCOM sends without an @recipient before the message body, including replies with --reply-to, and stops core team roles from sending to a role tag instead of using team-send. | PreToolUse (`Bash`) | `silent`; requires jq, python3 |
 | `guard-manual-commands` | Runs in Claude Code and Codex. Blocks direct Playwright, Cypress and manual-only runs and gives the command to run in a terminal. For other registered commands, the hook suggests the original line with the first matching command replaced by its agent-run equivalent when the working folder matches the registration and the command has no redirected or piped input and contains no command substitution. Manual-only matches take priority, then the longest registration for the first matching command. In a project with registrations, the hook also blocks direct calls to common check tools such as ESLint and pytest when it can suggest a replacement. It lists the registered commands agents can run and gives a one-off agent-run command. Standalone --help and --version requests pass unless they match a registration. Everyday tools such as git skip registry checks, so a registered command such as git diff --check goes through. | PreToolUse (`Bash`) | `silent`; requires python3 |
 | `guard-no-pager` | Blocks `git <subcommand> ... --no-pager`, which Git rejects; the flag belongs before the subcommand. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-runaway-process` | Blocks a Bash command whose only loop is an unbounded busy spin (`while :`, `while true`, `until false`, `for (( ; ; ))`) with no `sleep`, `break`, or `timeout`. This is the shape that left an orphaned shell burning CPU for eight days. | PreToolUse (`Bash`) | `silent`; requires jq |
 | `guard-search-boundaries` | Blocks broad searches that bypass ignore rules or enter generated, dependency, cache, coverage, and browser-output directories. | PreToolUse (`Bash`) | `silent`; requires jq, python3 |
 | `retina-shrink-read` | Gives Claude Code a halved copy of a local Retina image when it reads one. | PreToolUse (`Read`) | `silent`; requires jq, retina-shrink |
-| `tool-call-checkpoint` | Tells an HCOM or agent-team session its round count every 5 rounds and adds one advisory checkpoint when it reaches its round limit (20 rounds by default, 40 for Scouts and Implementers; a round is one agent reply with all its tool calls), and adds a context checkpoint before compaction in every session. | PostToolBatch, PreCompact, SessionStart (`clear`) | `silent`; requires jq |
+| `tool-call-checkpoint` | Tells an agent-team session its round count every 5 rounds and adds one advisory checkpoint when it reaches its round limit (20 rounds by default, 40 for Scouts and Implementers; a round is one agent reply with all its tool calls), and adds a context checkpoint before compaction in every session. | PostToolBatch, PreCompact, SessionStart (`clear`) | `silent`; requires jq |
 | `tool-failure-log` | Records failed Claude tool calls for recurring friction analysis. | PostToolUseFailure | `silent` |
 <!-- END GENERATED: registered-hooks -->
-
-## HCOM ownership
-
-HCOM adds its own Claude Code and Codex session hooks when it launches a session with `hcom <tool>`. `hcom hooks status` reports those hooks as per-run. For HCOM, this repository registers only its own `guard-hcom-ack` and `guard-hcom-recipient` hooks, for both tools.
 
 ### tool-failure-log
 

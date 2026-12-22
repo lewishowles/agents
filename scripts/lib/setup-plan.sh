@@ -5,12 +5,6 @@
 # The plan values are read by setup.sh and doctor.sh.
 # shellcheck disable=SC2034,SC2154
 
-# Sets the folders HCOM grants to Codex agents after the repository path is known.
-load_managed_paths() {
-	# Folders HCOM grants to the Codex agents it starts.
-	HCOM_FOLDERS=("$REPO_DIR" "$HOME/.agents" "$HOME/.Trash" "$HOME/Library/Caches/org.swift.swiftpm" "$HOME/Library/org.swift.swiftpm")
-}
-
 # Gathers every change setup would make for the chosen agents into plan_items
 # and plan_count, without changing installed files. Also fills
 # planned_pruned_links with stale links so they are not counted for backup too.
@@ -146,7 +140,7 @@ plan_helper_command() {
 	fi
 }
 
-# Adds the Codex folders, links, config changes, HCOM folder additions and
+# Adds the Codex folders, links, config changes and
 # missing helper commands to the setup plan.
 #
 # @param  {string}  prepared_config
@@ -195,56 +189,4 @@ plan_codex_setup() {
 	plan_prune_stale_repo_links "$HOME/.agents/skills" "$REPO_DIR"
 	plan_prune_stale_repo_links "$CODEX_DIR/skills" "$REPO_DIR" 1
 	plan_skill_links "$HOME/.agents/skills"
-
-	plan_hcom_folders
 }
-
-# Adds the folders that setup will append to HCOM's Codex arguments to the
-# setup plan. ~/.agents is listed even before it exists, because setup
-# creates it before updating HCOM.
-plan_hcom_folders() {
-	# The current HCOM argument string for Codex agents.
-	local codex_args
-	# The current HCOM arguments split into option and value tokens.
-	local -a existing_args=()
-	# The folder HCOM should grant to Codex agents.
-	local folder
-	# The position of one token in the current arguments.
-	local argument_index
-	# The folder that follows an --add-dir option, with ~ expanded.
-	local existing_folder
-	# Whether the folder already appears after an --add-dir option.
-	local folder_present
-
-	if ! command -v hcom >/dev/null 2>&1; then
-		return
-	fi
-
-	if ! codex_args=$(hcom config codex_args); then
-		printf '%s\n' 'HCOM arguments could not be read, so HCOM changes are not listed.' >&2
-		return
-	fi
-
-	read -r -a existing_args <<< "$codex_args"
-	for folder in "${HCOM_FOLDERS[@]}"; do
-		if [ ! -d "$folder" ] && [ "$folder" != "$HOME/.agents" ]; then
-			continue
-		fi
-
-		folder_present=false
-		for argument_index in "${!existing_args[@]}"; do
-			[ "${existing_args[$argument_index]}" = --add-dir ] || continue
-			existing_folder="${existing_args[$((argument_index + 1))]:-}"
-			existing_folder="${existing_folder/#\~\//$HOME/}"
-			if [ "$existing_folder" = "$folder" ]; then
-				folder_present=true
-				break
-			fi
-		done
-
-		if [ "$folder_present" = false ]; then
-			plan_change "HCOM" "Add --add-dir $(display_path "$folder") to hcom config codex_args"
-		fi
-	done
-}
-

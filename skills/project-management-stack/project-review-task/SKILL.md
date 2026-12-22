@@ -14,8 +14,8 @@ Review planning quality, not an implementation diff, commit range, or existing `
 
 ## Modes
 
-- **Independent review** is the default. Leave the task record and implementation files untouched. Review the task without contacting a planning peer, then write the complete packet to `.agent/reviews/<task-slug>.<model>.md` (see Output). Report a one-line verdict summary and the packet path in chat; `Safe to reset: no` only while the review is in progress, `Safe to reset: yes` once the packet file is written.
-- **Consolidation** is available once this model's own packet file exists for the task. Read both models' packet files directly from `.agent/reviews/` — no live contact with the opposite peer is needed. Follow `~/Dev/Repositories/Configuration/Agents/teams/hcom/roles/planning-peer.md` for the packet-path convention and staleness checks. Do not begin a second independent review, or implement the task.
+- **Independent review** is the default. Leave the task record and implementation files untouched. Review the task without contacting a planning peer or reading the other model's packet, even if it already exists. Then write the complete packet to `.agent/reviews/<task-slug>.<model>.md` (see Output). Report a one-line verdict summary and the packet path in chat; `Safe to reset: no` only while the review is in progress, `Safe to reset: yes` once the packet file is written.
+- **Consolidation** is available once this model's own packet file exists for the task. Read both models' packet files from `.agent/reviews/` and check them against the current task as described under Consolidate reviews. Do not begin a second independent review, or implement the task.
 
 - **Feedback synthesis** applies when the user supplies advice, a plan, review notes, or suggestions from another agent, reviewer, or prior thread and asks what to keep, change, reject, or add. It needs no task record; follow the section below.
 
@@ -38,9 +38,9 @@ If the supplied ID or name does not resolve, or the lookup is ambiguous, stop an
 
 ## Consolidate reviews
 
-1. Retrieve the task record with `progress task get <task-id> --json` and compare its `updated_at` value with the value recorded in your own packet. Do not repeat task-name resolution or reread the task solely for this check. Stop with a stale-state report if the record changed.
+1. Retrieve the task record with `progress task get <task-id> --json` and compare its ID and `updated_at` value with the values recorded in your own packet. Do not repeat task-name resolution or reread the task solely for this check. Stop with a stale-state report if either value differs.
 2. Compute the opposite model's packet path from the same task slug (see Output) and read it directly. Stop with a missing-packet report if the file does not exist; do not wait, poll, or contact the peer.
-3. Verify that the opposite packet's recorded task ID and `updated_at` value match your own packet and the current task record. Stop without editing on any ID or timestamp drift, or if the opposite packet is incomplete.
+3. Verify that the opposite packet's recorded task ID and `updated_at` value match your own packet and the current task record. Stop without editing on any ID or timestamp drift, or if either packet is incomplete. For a missing, stale or incomplete packet, report the exact condition, both packet paths and each task ID and `updated_at` value you could read.
 4. For every finding in both packets, choose `accept`, `combine`, `refine`, or `reject` and state the evidence-based reason and source packet. Preserve a strong task unchanged when no finding justifies an edit.
 5. Edit only the resolved task record through supported `progress` CLI commands. Do not edit review packets, planning roles, handoff files, `PROGRESS.md`, or implementation files, and never implement the task during consolidation.
 6. Report every decision as a one-line summary and the task edits made (see Output). No message to the opposite peer is needed — consolidation only reads its packet file.
