@@ -31,52 +31,15 @@ A user who's never seen the command can discover available actions, valid values
 - Order root help as the name, a one-line summary, Usage, Commands, Options with defaults, Examples, and a pointer to `<command> --help` so newcomers can find their next command. Group commands by job once the list is hard to scan. Help for a command that has no subcommands lists Arguments after Usage, where root help lists Commands, so people can see what input it takes. Leave out any section that does not apply, so nobody meets an empty heading.
 - Mark required inputs and repeatable options, list accepted values, and describe computed defaults in words so people can predict what happens without decoding a template placeholder.
 - Put the common path first, with a realistic, shell-safe example for each command in its own help so people can try it. Where available, show how to run interactively or without prompts, and identify human output as the default and `--json` as structured output, so people can choose the right mode.
-- Use `ui.help({ title, tagline, usage, sections, examples, hint })` from `@lewishowles/cli-style` 0.19.0 or later for a consistent layout; earlier releases do not have it. Pass usage and examples as strings or arrays of strings without a prompt prefix, since the renderer adds the dimmed `%` itself. Pass Commands, Arguments and Options as `{ heading, rows }` entries in display order, and use `{ term, description, annotation }` rows with defaults in `annotation` so they are easy to spot.
-
-```text
-
-shelf
-Keep a catalogue of the books you own.
-
-Usage
-  % shelf <command> [options]
-
-Commands
-  add <title>  Add a book to the catalogue.
-  list         Show the books in the catalogue.
-
-Options
-  --file <path>  The catalogue to use. (default: shelf.json in the current
-                 folder)
-  --json         Print one JSON result for scripts.
-  -h, --help     Show this help.
-
-Examples
-  % shelf add "The Hobbit"
-  % shelf list --json
-
-  Run shelf <command> --help for a command's arguments and options.
-```
+- Use `ui.help({ title, tagline, usage, sections, examples, hint })` from `@lewishowles/cli-style` 0.19.0 or later. Pass usage and examples as strings or arrays of strings without a prompt prefix, since the renderer adds it. Pass Commands, Arguments and Options as `{ heading, rows }` entries in the order they should appear, and use `{ term, description, annotation }` rows with defaults in `annotation`. The returned text already starts with the blank line that all human output needs, so do not add another.
 
 ## Mistakes
 
 - For an unknown command or option, quote the supplied name and suggest the nearest valid name when there is a close match, so people can correct a typo without guessing.
 - If a value falls outside a fixed set, name the rejected value and list the accepted ones so the next attempt can succeed.
 - Ask for missing required input in a terminal so people can finish the command. Without a terminal, name the missing input in an error and show how to supply it so a script can recover without waiting for a reply.
-- Import `errorBlock` and `hint` from `@lewishowles/cli-style`. Take their options from the stream that will show the error, with `const { options } = createCliStyle({ argv, env, stdout: stderr })`, so an error redirected to a file contains no colour codes. Call `errorBlock(title, lines, options)` and `hint(text, options)`, then write the returned strings to standard error with a blank line between them so the next step stands apart from the mistake. Reserve `ui.print` for standard output so errors stay out of the tool's results.
+- Import `errorBlock` and `hint` from `@lewishowles/cli-style`. Take their options from the stream that will show the error, with `const { options } = createCliStyle({ argv, env, stdout: stderr })`, so an error redirected to a file contains no colour codes. Call `errorBlock(title, lines, options)` and `hint(text, options)`. Pass a short name for the mistake as `title`, without the word Error because the library adds it, and the explanation as an array of strings in `lines`, because a plain string is not shown. Write the returned strings to standard error with a blank line between them so the next step stands apart from the mistake. Reserve `ui.print` for standard output so errors stay out of the tool's results.
 - Keep the error short and use the hint to point to the relevant root or command `--help` invocation so the full help does not push the mistake off screen. When there is a close match, start the hint with the corrected command so people can copy it and carry on. Include any arguments the person typed, and put shell quotes back around those that need them, because the shell removes the originals. Exit with the code reserved for usage errors so a script can tell a mistyped command from a run that failed.
-
-For `shelf lsit`:
-
-```text
-
-▌
-▌  × Error: Unknown command
-▌  "lsit" is not a shelf command. Did you mean "list"?
-▌
-
-i Hint: Try shelf list, or run shelf --help to see every command.
-```
 
 ## README
 
@@ -93,7 +56,7 @@ i Hint: Try shelf list, or run shelf --help to see every command.
 - With `--json`, write exactly one JSON line to standard output, including for help, a failed command and a tool that cannot start, so scripts can always read the result. Return `{ ok: true, data }` on success and `{ ok: false, error: { code, message } }` on failure, with a stable code for scripts and a plain message for people. This JSON error replaces the error block and hint. Treat missing input as an error even in a terminal, so a script never waits for a reply. On success, list warnings in `data.warnings`, each with a stable `code` and a `message`, plus `file` and `line` when known. Use an empty array when there are none, so scripts can always read the field. Leave out blank lines, prompts, colour and spinner output.
 - On an unexpected failure, exit 1 and write the stack trace to standard error so it is available for diagnosis. With `--json`, the JSON error still goes to standard output.
 
-For `shelf import books.csv`:
+`shelf` is an invented tool that catalogues books. This is the output of `shelf import books.csv`. It shows the order to print things in, and `cli-style` sets how each part looks.
 
 ```text
 
