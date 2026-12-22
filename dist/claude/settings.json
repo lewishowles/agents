@@ -1,181 +1,181 @@
 {
-	"outputStyle": "concise",
-	"model": "opus",
-	"modelSettings": {
-		"claude-opus-5-5": {
-			"effortLevel": "medium"
-		}
-	},
-	"env": {
-		"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
-		"CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
-		"MAX_THINKING_TOKENS": "10000"
-	},
-	"statusLine": {
-		"type": "command",
-		"command": "bash \"$HOME/.claude/statusline.sh\""
-	},
-	"permissions": {
-		"defaultMode": "auto",
-		"additionalDirectories": [
-			"~/.Trash",
-			"~/Downloads",
-			"~/Dev/Repositories/Configuration/Agents",
-			"~/Dev/Repositories/Packages/dev-tools",
-			"~/Dev/Repositories/Packages/agent-tools"
-		],
-		"allow": [
-			"mcp__codebase-memory-mcp__*",
-			"Bash(hcom:*)",
-			"PowerShell(hcom:*)",
-			"Bash(export HCOM_*=*)",
-			"PowerShell($env:HCOM_* = *)",
-			"Bash(progress:*)",
-			"Bash(agent-run:*)",
-			"Bash(team-reset:*)",
-			"Bash(git status:*)",
-			"Bash(zsh -n:*)"
-		]
-	},
-	"skillOverrides": {
-		"project-continue": "name-only",
-		"claude-api": "name-only",
-		"code-review": "name-only",
-		"code-style": "on",
-		"fewer-permission-prompts": "name-only",
-		"init": "name-only",
-		"keybindings-help": "name-only",
-		"loop": "name-only",
-		"review": "name-only",
-		"schedule": "name-only",
-		"security-review": "name-only",
-		"simplify": "name-only",
-		"update-config": "name-only",
-		"writing": "on"
-	},
-	"hooks": {
-		"PreToolUse": [
-			{
-				"matcher": "Read",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "jq -r '.tool_input.file_path // empty' | { read fp; if echo \"$fp\" | grep -q '\\.env'; then exit 2; fi; }"
-					}
-				]
-			},
-			{
-				"matcher": "Bash",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-commit-message.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-destructive.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-hcom-ack.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-hcom-recipient.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-manual-commands.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-no-pager.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-runaway-process.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-search-boundaries.sh\"'"
-					}
-				]
-			},
-			{
-				"matcher": "Read",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/retina-shrink-read.sh\"'"
-					}
-				]
-			}
-		],
-		"PostToolBatch": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
-					}
-				]
-			}
-		],
-		"PostToolUse": [
-			{
-				"matcher": "Edit|Write",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/auto-format.sh\"'",
-						"timeout": 10
-					}
-				]
-			}
-		],
-		"PostToolUseFailure": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/tool-failure-log.sh\"'"
-					}
-				]
-			}
-		],
-		"PreCompact": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
-					}
-				]
-			}
-		],
-		"SessionStart": [
-			{
-				"matcher": "clear",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
-					}
-				]
-			}
-		]
-	},
-	"disabledMcpjsonServers": [
-		"mdn"
-	],
-	"enabledPlugins": {},
-	"agentPushNotifEnabled": true,
-	"contextCompactionThreshold": 80,
-	"modelCaching": true,
-	"promptCaching": true,
-	"promptSuggestionEnabled": false,
-	"editorMode": "normal",
-	"awaySummaryEnabled": false,
-	"workflowKeywordTriggerEnabled": false,
-	"fileCheckpointingEnabled": true
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
+    "MAX_THINKING_TOKENS": "10000"
+  },
+  "permissions": {
+    "allow": [
+      "mcp__codebase-memory-mcp__*",
+      "Bash(hcom:*)",
+      "PowerShell(hcom:*)",
+      "Bash(export HCOM_*=*)",
+      "PowerShell($env:HCOM_* = *)",
+      "Bash(progress:*)",
+      "Bash(agent-run:*)",
+      "Bash(team-reset:*)",
+      "Bash(git status:*)",
+      "Bash(zsh -n:*)"
+    ],
+    "defaultMode": "auto",
+    "additionalDirectories": [
+      "~/.Trash",
+      "~/Downloads",
+      "~/Dev/Repositories/Configuration/Agents",
+      "~/Dev/Repositories/Packages/dev-tools",
+      "~/Dev/Repositories/Packages/agent-tools"
+    ]
+  },
+  "model": "sonnet",
+  "disabledMcpjsonServers": [
+    "mdn"
+  ],
+  "skillOverrides": {
+    "project-continue": "name-only",
+    "claude-api": "name-only",
+    "code-review": "name-only",
+    "code-style": "on",
+    "fewer-permission-prompts": "name-only",
+    "init": "name-only",
+    "keybindings-help": "name-only",
+    "loop": "name-only",
+    "review": "name-only",
+    "schedule": "name-only",
+    "security-review": "name-only",
+    "simplify": "name-only",
+    "update-config": "name-only",
+    "writing": "on"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // empty' | { read fp; if echo \"$fp\" | grep -q '\\.env'; then exit 2; fi; }"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-commit-message.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-destructive.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-hcom-ack.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-hcom-recipient.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-manual-commands.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-no-pager.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-runaway-process.sh\"'"
+          },
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/guard-search-boundaries.sh\"'"
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/retina-shrink-read.sh\"'"
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/auto-format.sh\"'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'bash \"$HOME/.claude/hooks/tool-failure-log.sh\"'"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
+          }
+        ]
+      }
+    ]
+  },
+  "workflowKeywordTriggerEnabled": false,
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$HOME/.claude/statusline.sh\""
+  },
+  "enabledPlugins": {},
+  "outputStyle": "concise",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "promptSuggestionEnabled": false,
+  "awaySummaryEnabled": false,
+  "editorMode": "normal",
+  "fileCheckpointingEnabled": true,
+  "agentPushNotifEnabled": true,
+  "contextCompactionThreshold": 80,
+  "modelCaching": true,
+  "promptCaching": true
 }
