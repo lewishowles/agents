@@ -159,7 +159,7 @@ Setup links this repository's configuration and skills. Keep separate backups of
 
 - **Progress history:** `progress` stores projects, tasks, decisions, and handoffs in `~/.agents/progress.db` by default, or in the file named by `AGENTS_PROGRESS_DATABASE`. Back up that database and restore it separately before relying on earlier task records. Run `progress summary --json` to find the restored project IDs, then run `progress project attach <project_id>` in each fresh clone. Without a backup, run `progress project init --slug <slug> --name <name>` in each project directory to create new records.
 - **Tool logins:** sign in to Claude Code, Codex, and any connected services again after setup. Setup doesn't transfer their login state.
-- **HCOM state:** HCOM keeps its configuration, message history, and handoff files under `~/.hcom/`. Back up and restore that folder separately if you need its history. Otherwise, run `cont` from the project directory to start a new team and resume from the task's saved handoff in `progress`, if you restored the progress database. See [the HCOM guide](hcom.md) for the team workflow.
+- **HCOM state:** HCOM keeps its configuration, message history, and handoff files under `~/.hcom/`. Back up and restore that folder separately if you need its history. Otherwise, run `cont` from the project directory to start a new team and resume from the task's saved handoff in `progress`, if you restored the progress database.
 
 ## Register project commands
 
