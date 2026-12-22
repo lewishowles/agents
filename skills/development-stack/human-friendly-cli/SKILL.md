@@ -34,6 +34,7 @@ A user who's never seen the command can discover available actions, valid values
 - Use `ui.help({ title, tagline, usage, sections, examples, hint })` from `@lewishowles/cli-style` 0.19.0 or later for a consistent layout; earlier releases do not have it. Pass usage and examples as strings or arrays of strings without a prompt prefix, since the renderer adds the dimmed `%` itself. Pass Commands, Arguments and Options as `{ heading, rows }` entries in display order, and use `{ term, description, annotation }` rows with defaults in `annotation` so they are easy to spot.
 
 ```text
+
 shelf
 Keep a catalogue of the books you own.
 
@@ -68,6 +69,7 @@ Examples
 For `shelf lsit`:
 
 ```text
+
 ▌
 ▌  × Error: Unknown command
 ▌  "lsit" is not a shelf command. Did you mean "list"?
@@ -84,11 +86,61 @@ i Hint: Try shelf list, or run shelf --help to see every command.
 
 ## Output
 
-- Readable, scan-friendly, restrained human output.
-- Use headings, tables, status rows, panels to clarify structure.
-- Success: focus on what changed or what's next.
-- Never use colour as only signal.
-- Avoid noisy banners, decoration, or repeated prose.
+- Start all human output, including help and errors, with one blank line so it stands apart from the command. Show what the command found, warnings, one status per item, totals, then a useful next step, in that order. Leave out empty sections and keep success messages brief so people can spot what changed.
+- Import `status`, `rowGroup` and `hint` from `@lewishowles/cli-style` and pass them `ui.options`, so colour appears only where standard output supports it. Pass a warning's sentence as the label, `status("warning", "", { ...ui.options, label })`, because the default label repeats the word "Warning" from the heading. Use `rowGroup` for items, with the status word as each row's label, so the status still makes sense without colour.
+- Write results and warnings to standard output so they stay together when redirected. Without `--json`, follow [Mistakes](#mistakes) for errors. Give expected failures a plain message and no stack trace, so people can see what went wrong.
+- Show progress on standard error only when that stream is a terminal and `--json` is off, so progress stays out of results, files and script logs. Create the `cli-style` spinner from `createCliStyle({ argv, env, stdout: stderr })` so it animates according to the stream it writes to. Do not start it in any other case, because it still prints plain status lines when animation is off.
+- With `--json`, write exactly one JSON line to standard output, including for help, a failed command and a tool that cannot start, so scripts can always read the result. Return `{ ok: true, data }` on success and `{ ok: false, error: { code, message } }` on failure, with a stable code for scripts and a plain message for people. This JSON error replaces the error block and hint. Treat missing input as an error even in a terminal, so a script never waits for a reply. On success, list warnings in `data.warnings`, each with a stable `code` and a `message`, plus `file` and `line` when known. Use an empty array when there are none, so scripts can always read the field. Leave out blank lines, prompts, colour and spinner output.
+- On an unexpected failure, exit 1 and write the stack trace to standard error so it is available for diagnosis. With `--json`, the JSON error still goes to standard output.
+
+For `shelf import books.csv`:
+
+```text
+
+Found books.csv
+  Books      4
+  Catalogue  shelf.json
+
+Warnings
+⚠ Emma has no author, so it was added without one.
+  books.csv:4
+
+Books
+  added      The Hobbit
+  added      Dune
+  added      Emma
+  unchanged  Middlemarch
+
+Added 3 books, left 1 unchanged.
+
+i Hint: Run shelf list to see your catalogue.
+```
+
+JSON for a successful import of one book with a warning:
+
+```json
+{"ok":true,"data":{"books":[{"title":"Emma","status":"added"}],"warnings":[{"code":"AUTHOR_MISSING","message":"Emma has no author, so it was added without one.","file":"books.csv","line":4}]}}
+```
+
+JSON when the input file is missing, with exit code 66:
+
+```json
+{"ok":false,"error":{"code":"INPUT_UNREADABLE","message":"books.csv does not exist."}}
+```
+
+Use only the exit codes the tool needs from this table, and the same ones with `--json`, so scripts can tell how a run ended.
+
+| Exit code | Meaning                                                                   |
+| --------- | ------------------------------------------------------------------------- |
+| 0         | Success, including help, a dry run and Cancel                             |
+| 1         | Unexpected failure                                                        |
+| 64        | Unknown command or option, missing input, or a value that is not accepted |
+| 65        | The input data can't be used                                              |
+| 66        | The input couldn't be read                                                |
+| 73        | An existing file or unusable path stops the write                         |
+| 74        | A file couldn't be written                                                |
+| 78        | The project isn't set up                                                  |
+| 130       | Stopped with Ctrl+C                                                       |
 
 ## `@lewishowles/cli-style`
 
@@ -103,8 +155,7 @@ const ui = createCliStyle({ argv, env, stdout });
 - Only terminal layer builds `ui` and renders result for people. Separate JSON renderer turns same result into `--json` output.
 - Interactive commands receive question-asking function, not whole `ui`.
 - Why: commands stay testable with plain data, and human and JSON output come from same result.
-- Use library helpers for colour, tables, panels, status rows, cancellation.
-- Keep colour optional and non-TTY compatible.
+- Use `confirmationResult` from the library to show people that they cancelled.
 - Inject `argv`, `env`, `stdout` explicitly for deterministic test output.
 
 ## Agent use follows human use
