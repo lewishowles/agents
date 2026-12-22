@@ -161,25 +161,10 @@ cli_style_render() {
 	fi
 }
 SH
-	cat > "$bin_dir/hcom" <<'SH'
-#!/bin/sh
-# Stores test Codex arguments under the scratch home for setup and doctor.
-if [ "$1" != config ] || [ "$2" != codex_args ]; then
-	exit 2
-fi
-if [ "$#" -eq 2 ]; then
-	if [ -f "$HOME/.hcom/test-codex-args" ]; then
-		cat "$HOME/.hcom/test-codex-args"
-	fi
-else
-	mkdir -p "$HOME/.hcom"
-	printf '%s\n' "$3" > "$HOME/.hcom/test-codex-args"
-fi
-SH
-	for command_name in friction team-send doc-paths; do
+	for command_name in friction doc-paths; do
 		printf '#!/bin/sh\nexit 0\n' > "$bin_dir/$command_name"
 	done
-	chmod +x "$bin_dir/cli-style" "$bin_dir/hcom" "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths"
+	chmod +x "$bin_dir/cli-style" "$bin_dir/friction" "$bin_dir/doc-paths"
 }
 
 # Checks excluded skills using a personal list in the scratch home.
@@ -289,14 +274,13 @@ test_plan_details() {
 	ln -s "$REPO_DIR/dist/codex/hooks.json" "$TEST_HOME/.codex/hooks.json"
 	check_doctor 1 'Set core.hooksPath to src/hooks/git in this checkout' "$CLI_STYLE_STUB" other/hooks
 	/bin/cp -R "$TEST_ROOT/bin" "$TEST_ROOT/missing-helper-bin"
-	trash "$TEST_ROOT/missing-helper-bin/friction" "$TEST_ROOT/missing-helper-bin/team-send" "$TEST_ROOT/missing-helper-bin/doc-paths"
-	check_doctor 0 'friction optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH" 'No required problems found' 'Install friction with uv from' 'Install team-send with uv from' 'Install doc-paths with uv from'
-	check_doctor 0 'team-send optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH"
+	trash "$TEST_ROOT/missing-helper-bin/friction" "$TEST_ROOT/missing-helper-bin/doc-paths"
+	check_doctor 0 'friction optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH" 'No required problems found' 'Install friction with uv from' 'Install doc-paths with uv from'
 	check_doctor 0 'doc-paths optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH"
 	# With only Codex set up, doctor leaves Claude's friction helper out.
 	discard_doctor_snapshot
 	trash "$TEST_HOME/.claude/CLAUDE.md"
-	check_doctor 0 'team-send optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH" 'doc-paths optional; install uv and the agent-tools repo' 'friction'
+	check_doctor 0 'doc-paths optional; install uv and the agent-tools repo' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/missing-helper-bin:$SYSTEM_PATH" '' 'friction'
 	discard_doctor_snapshot
 	ln -s "$REPO_DIR/dist/claude/CLAUDE.md" "$TEST_HOME/.claude/CLAUDE.md"
 
@@ -517,11 +501,6 @@ main() {
 	check_doctor 0 'Nothing to change.' "$CLI_STYLE_STUB" src/hooks/git "$TEST_PATH" 'No required problems found'
 	check_doctor 0 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_ROOT/manager-bin:$TEST_PATH" 'No required problems found' 'Run bun add -g @lewishowles/cli-style'
 	check_doctor 0 'cli-style: optional maintainer tool' "$TEST_ROOT/missing-cli-style" src/hooks/git "$TEST_PATH" 'No required problems found'
-	# A failed HCOM read leaves its plan changes unlisted.
-	mkdir -p "$TEST_ROOT/hcom-fail-bin"
-	printf '#!/bin/sh\nexit 1\n' > "$TEST_ROOT/hcom-fail-bin/hcom"
-	chmod +x "$TEST_ROOT/hcom-fail-bin/hcom"
-	check_doctor 0 'HCOM arguments could not be read, so HCOM changes are not listed.' "$CLI_STYLE_STUB" src/hooks/git "$TEST_ROOT/hcom-fail-bin:$TEST_PATH" 'No required problems found'
 	# The repository's Git status after the doctor has run.
 	local repo_after
 	repo_after=$(git -C "$REPO_DIR" status --porcelain --untracked-files=all)

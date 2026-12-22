@@ -24,14 +24,6 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "bash \"$HOME/.codex/hooks/guard-hcom-ack.sh\" codex"
-					},
-					{
-						"type": "command",
-						"command": "bash \"$HOME/.codex/hooks/guard-hcom-recipient.sh\""
-					},
-					{
-						"type": "command",
 						"command": "bash \"$HOME/.codex/hooks/guard-destructive.sh\""
 					},
 					{
@@ -49,10 +41,6 @@
 					{
 						"type": "command",
 						"command": "bash \"$HOME/.codex/hooks/guard-manual-commands.sh\""
-					},
-					{
-						"type": "command",
-						"command": "bash \"$HOME/.codex/hooks/guard-commit-message.sh\""
 					}
 				]
 			}

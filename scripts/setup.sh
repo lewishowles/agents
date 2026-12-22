@@ -38,7 +38,6 @@ main() {
 		detect_setup_target || exit 1
 	fi
 
-	load_managed_paths
 	# shellcheck source=scripts/lib/script-output.sh
 	source "$REPO_DIR/scripts/lib/script-output.sh"
 
@@ -139,7 +138,6 @@ setup_claude() {
 
 	cli_group_begin "Claude command-line tools"
 	ensure_friction
-	ensure_team_send
 	ensure_doc_paths
 	cli_group_end
 
@@ -188,32 +186,6 @@ ensure_friction() {
 	fi
 
 	cli_group_status success "friction" "installed globally"
-}
-
-# Ensures team-send is available for HCOM team messages.
-ensure_team_send() {
-	if command -v team-send >/dev/null 2>&1; then
-		cli_group_status muted "team-send" "globally installed"
-		return
-	fi
-
-	# Setup leaves the helper out when it cannot be built; the summary reports it.
-	if [ "$helper_tools_available" = false ]; then
-		return 0
-	fi
-
-	cli_group_status warning "team-send" "installing globally"
-	if ! uv tool install --from "$AGENT_TOOLS_DIR/packages/team-send" team-send >/dev/null; then
-		cli_group_status failed "team-send" "global installation failed"
-		return 1
-	fi
-
-	if ! command -v team-send >/dev/null 2>&1; then
-		cli_group_status failed "team-send" "installation did not expose team-send"
-		return 1
-	fi
-
-	cli_group_status success "team-send" "installed globally"
 }
 
 # Ensures doc-paths, the checker for Markdown links to missing files, is
@@ -289,7 +261,7 @@ link_configured_skills() {
 }
 
 # Installs Codex's skill links, main configuration, hooks, permission profile,
-# HCOM folders and helper commands.
+# and helper commands.
 setup_codex() {
 	# The managed Codex folder currently ensured by setup.
 	local folder
@@ -308,7 +280,6 @@ setup_codex() {
 	cli_group_end
 
 	cli_group_begin "Codex command-line tools"
-	ensure_team_send
 	ensure_doc_paths
 	cli_group_end
 
@@ -325,8 +296,6 @@ setup_codex() {
 	prune_stale_repo_links "$CODEX_DIR/skills" "$REPO_DIR" "legacy skills" "1"
 	link_configured_skills "$HOME/.agents/skills"
 	cli_group_end
-
-	setup_hcom_codex_folders
 }
 
 # Ensures $CODEX_DIR/config.toml contains the managed defaults, MCP server
@@ -357,79 +326,6 @@ ensure_codex_config() {
 		mv "$temp" "$config"
 		cli_group_status success "configured Codex settings"
 	fi
-}
-
-# Adds the folders sandboxed Codex agents need to the --add-dir list that HCOM
-# passes to every Codex agent it starts, which HCOM stores in ~/.hcom/config.toml.
-# Only folders that exist on this machine are added, and entries the user added are
-# kept as written. Agents that are already running keep the list they started with.
-setup_hcom_codex_folders() {
-	# The current HCOM arguments split into option and value tokens.
-	local -a existing_args=()
-	# The current HCOM argument string. Missing folders are appended to it, so the
-	# user's own options and spacing stay as written.
-	local codex_args
-	# The required folder currently checked for an existing permission.
-	local folder
-	# The token position in the existing HCOM argument list.
-	local argument_index
-	# The folder path following an existing --add-dir option.
-	local existing_folder
-	# Whether HCOM already grants the current folder.
-	local folder_present
-	# Whether any folder was added.
-	local changed=0
-
-	if ! command -v hcom >/dev/null 2>&1; then
-		cli_status skipped "HCOM" "not installed"
-		return
-	fi
-
-	# A failing hcom command is reported rather than stopping the rest of setup.
-	if ! codex_args=$(hcom config codex_args); then
-		cli_status warning "HCOM" "could not read Codex arguments; run: hcom config codex_args"
-		return
-	fi
-
-	read -r -a existing_args <<< "$codex_args"
-
-	for folder in "${HCOM_FOLDERS[@]}"; do
-		if [ ! -d "$folder" ]; then
-			continue
-		fi
-
-		folder_present=0
-
-		for argument_index in "${!existing_args[@]}"; do
-			if [ "${existing_args[$argument_index]}" != "--add-dir" ]; then
-				continue
-			fi
-
-			existing_folder="${existing_args[$((argument_index + 1))]:-}"
-			existing_folder="${existing_folder/#\~\//$HOME/}"
-			if [ "$existing_folder" = "$folder" ]; then
-				folder_present=1
-				break
-			fi
-		done
-
-		if [ "$folder_present" -eq 0 ]; then
-			codex_args="${codex_args:+$codex_args }--add-dir $folder"
-			changed=1
-		fi
-	done
-
-	if [ "$changed" -eq 0 ]; then
-		cli_status muted "HCOM" "Codex folders already configured"
-		return
-	fi
-
-	if ! hcom config codex_args "$codex_args"; then
-		cli_status warning "HCOM" "could not update Codex arguments; check hcom config codex_args --info, then rerun setup"
-		return
-	fi
-
-	cli_status success "HCOM" "Codex folders updated; relaunch from a fresh terminal"
 }
 
 # Configures git to use src/hooks/git/ as the hook directory for this repo.

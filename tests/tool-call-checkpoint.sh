@@ -39,7 +39,7 @@ run_hook() {
 
 	# Environment passed to the hook. AGENT_TEAM_ROLE is added only when the
 	# scenario sets it, because the hook treats the variable as present even when empty.
-	local -a hook_env=("TMPDIR=$TEST_ROOT" "HCOM_TAG=$TAG" "AGENT_TOOL_CALL_LIMIT=$OVERRIDE" "HCOM_PLANNING_WORKFLOW=$PLANNING")
+	local -a hook_env=("TMPDIR=$TEST_ROOT" "AGENT_TOOL_CALL_LIMIT=$OVERRIDE")
 
 	if [[ "$TEAM_ROLE_SET" == true ]]; then
 		hook_env+=("AGENT_TEAM_ROLE=$TEAM_ROLE")
@@ -54,19 +54,13 @@ run_hook() {
 #
 # @param  {string}  name
 #     A unique name for the scenario.
-# @param  {string}  tag
-#     The team role to check.
 # @param  {string}  override
 #     The explicit limit, or an empty value.
 start_case() {
 	# The scenario name, which keeps each scenario's saved count separate.
 	local name="$1"
-	# The team tag, whose role decides the limit.
-	TAG="$2"
 	# The AGENT_TOOL_CALL_LIMIT value, which beats the role limit when valid.
-	OVERRIDE="$3"
-	# The HCOM planning workflow is disabled unless this scenario enables it.
-	PLANNING=""
+	OVERRIDE="$2"
 	# The AGENT_TEAM_ROLE value, used only when TEAM_ROLE_SET is true.
 	TEAM_ROLE=""
 	# Whether the scenario runs as a role started by agent-team.
@@ -86,27 +80,31 @@ read_count() {
 }
 
 # The first counted event selects the correct limit for every role and override.
-# The table columns are name, team tag, override, and expected limit.
-while IFS='|' read -r name tag override expected; do
-	start_case "$name" "$tag" "$override"
+# The table columns are the case name, agent-team role, override, and expected limit.
+while IFS='|' read -r name role override expected; do
+	start_case "$name" "$override"
+	TEAM_ROLE="$role"
+	TEAM_ROLE_SET=true
 	run_hook claude PostToolBatch 1
 	assert_empty "$TEST_ROOT/output.json"
 	assert_equals "$(read_count claude)" "1 $expected"
 done <<'CASES'
-default|Agents-reviewer||20
-invalid|Agents-reviewer|invalid|20
-zero|Agents-reviewer|0|20
-override|Agents-reviewer|7|7
-scout|Agents-scout||40
-implementer|Agents-implementer||40
-reviewer|Agents-reviewer||20
-orchestrator|Agents-orchestrator||20
-worker-override|Agents-implementer|7|7
+default|unknown||20
+invalid|reviewer|invalid|20
+zero|reviewer|0|20
+override|reviewer|7|7
+scout|scout||40
+implementer|implementer||40
+reviewer|reviewer||20
+orchestrator|orchestrator||20
+worker-override|implementer|7|7
 CASES
 
 # On Claude, parallel tool calls count as one round, a count note appears at round 5,
 # and the limit note appears once at round 10 instead of a count note.
-start_case claude-batch Agents-reviewer 10
+start_case claude-batch 10
+TEAM_ROLE=reviewer
+TEAM_ROLE_SET=true
 run_hook claude PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
 run_hook claude PreToolUse 0
@@ -126,16 +124,17 @@ done
 run_hook claude PostToolBatch 1
 assert_contains "$TEST_ROOT/output.json" 'limit of 10 reached'
 assert_not_contains "$TEST_ROOT/output.json" 'Tool rounds so far:'
-assert_contains "$TEST_ROOT/output.json" 'record what the human sends after the limit'
-assert_contains "$TEST_ROOT/output.json" 'stop making tool calls'
-assert_contains "$TEST_ROOT/output.json" 'HCOM Scout, Implementer, and Reviewer'
+assert_contains "$TEST_ROOT/output.json" 'record what the human sends'
+assert_contains "$TEST_ROOT/output.json" 'Start no new work'
 run_hook claude PostToolBatch 1
 assert_empty "$TEST_ROOT/output.json"
 assert_equals "$(read_count claude)" '10 10'
 
 # On Codex, each model request is a round, and the next tool call gets the latest saved
 # note once: a waiting count note updates to the current count, and the limit note replaces it.
-start_case codex Agents-reviewer 15
+start_case codex 15
+TEAM_ROLE=reviewer
+TEAM_ROLE_SET=true
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
 for _ in 1 2 3 4 5 6; do
@@ -156,14 +155,14 @@ assert_contains "$TEST_ROOT/output.json" 'limit of 15 reached'
 # A waiting count note is saved as the word "count", so a limit note added after it,
 # instead of replacing it, would start with that word.
 assert_equals "$(jq -r '.hookSpecificOutput.additionalContext | startswith("count")' "$TEST_ROOT/output.json")" 'false'
-assert_contains "$TEST_ROOT/output.json" 'record what the human sends after the limit'
-assert_contains "$TEST_ROOT/output.json" 'stop making tool calls'
+assert_contains "$TEST_ROOT/output.json" 'record what the human sends'
+assert_contains "$TEST_ROOT/output.json" 'Start no new work'
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
 
-# Every agent-team role counts without an HCOM tag and gets a count note at round 5.
+# Every agent-team role counts and gets a count note at round 5.
 while IFS='|' read -r role expected; do
-	start_case "agent-team-$role" '' ''
+	start_case "agent-team-$role" ''
 	TEAM_ROLE="$role"
 	TEAM_ROLE_SET=true
 	for _ in 1 2 3 4; do
@@ -180,63 +179,54 @@ scout|40
 implementer|40
 CASES
 
-# The agent-team role decides the limit when the HCOM tag names another role.
-start_case agent-team-precedence Agents-scout ''
-TEAM_ROLE=reviewer
-TEAM_ROLE_SET=true
-run_hook claude PostToolBatch 1
-assert_equals "$(read_count claude)" '1 20'
-
-start_case agent-team-worker Agents-reviewer ''
-TEAM_ROLE=implementer
-TEAM_ROLE_SET=true
-run_hook claude PostToolBatch 1
-assert_equals "$(read_count claude)" '1 40'
-
-# An empty or unknown agent-team role uses the default limit with no tag or a worker tag.
-while IFS='|' read -r role tag; do
-	start_case "agent-team-default-${role:-empty}-${tag:-no-tag}" "$tag" ''
+# An empty or unknown agent-team role uses the default limit in both runtimes.
+while IFS='|' read -r role runtime event; do
+	start_case "agent-team-default-${role:-empty}-$runtime" ''
 	TEAM_ROLE="$role"
 	TEAM_ROLE_SET=true
-	run_hook claude PostToolBatch 1
-	assert_equals "$(read_count claude)" '1 20'
+	run_hook "$runtime" "$event" 1
+	assert_equals "$(read_count "$runtime")" '1 20'
 done <<'CASES'
-|
-|Agents-scout
-designer|
-designer|Agents-scout
+|claude|PostToolBatch
+|codex|PreModelRequest
+designer|claude|PostToolBatch
+designer|codex|PreModelRequest
 CASES
 
 # An explicit limit still wins for an agent-team role.
-start_case agent-team-override '' 7
+start_case agent-team-override 7
 TEAM_ROLE=scout
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
 assert_equals "$(read_count claude)" '1 7'
 
-# The HCOM planning exemption remains for HCOM-only sessions.
-start_case hcom-planning Agents-scout ''
-PLANNING=1
+# A session without a team role receives only the compaction checkpoint.
+start_case ordinary-session 1
 run_hook claude PostToolBatch 1
 assert_empty "$TEST_ROOT/output.json"
-[[ ! -e "$TEST_ROOT/agent-tool-call-checkpoints/claude-$SESSION" ]]
+run_hook codex PreModelRequest 0
+assert_empty "$TEST_ROOT/output.json"
+run_hook codex PreToolUse 0
+assert_empty "$TEST_ROOT/output.json"
+for runtime in claude codex; do
+	run_hook "$runtime" SessionStart 0 clear
+	assert_empty "$TEST_ROOT/output.json"
+	run_hook "$runtime" PreCompact 0
+	assert_contains "$TEST_ROOT/output.json" 'CONTEXT CHECKPOINT: This session is about to compact.'
+	[[ ! -e "$TEST_ROOT/agent-tool-call-checkpoints/$runtime-$SESSION" ]]
+done
 
-# Agent-team roles continue counting during an HCOM planning workflow.
-start_case agent-team-planning Agents-scout ''
+# A startup event that did not clear the session leaves its counter intact.
+start_case agent-team-resume ''
 TEAM_ROLE=reviewer
 TEAM_ROLE_SET=true
-PLANNING=1
 run_hook claude PostToolBatch 1
+run_hook claude SessionStart 0 resume
+assert_empty "$TEST_ROOT/output.json"
 assert_equals "$(read_count claude)" '1 20'
 
-# A session without either team variable does not count.
-start_case ordinary-session '' ''
-run_hook claude PostToolBatch 1
-assert_empty "$TEST_ROOT/output.json"
-[[ ! -e "$TEST_ROOT/agent-tool-call-checkpoints/claude-$SESSION" ]]
-
 # Clearing the session restarts the counter for an agent-team role.
-start_case agent-team-clear '' ''
+start_case agent-team-clear ''
 TEAM_ROLE=scout
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
@@ -247,7 +237,7 @@ run_hook claude PostToolBatch 1
 assert_equals "$(read_count claude)" '1 40'
 
 # Codex counts agent-team model requests and sends the saved count note.
-start_case agent-team-codex '' ''
+start_case agent-team-codex ''
 TEAM_ROLE=implementer
 TEAM_ROLE_SET=true
 for _ in 1 2 3 4 5; do
@@ -258,7 +248,7 @@ run_hook codex PreToolUse 0
 assert_equals "$(jq -r '.hookSpecificOutput.additionalContext' "$TEST_ROOT/output.json")" 'Tool rounds so far: 5 of 40.'
 
 # Codex saves the agent-team limit note until the next tool call and delivers it once.
-start_case agent-team-codex-limit '' 1
+start_case agent-team-codex-limit 1
 TEAM_ROLE=reviewer
 TEAM_ROLE_SET=true
 run_hook codex PreModelRequest 0
@@ -267,12 +257,11 @@ assert_equals "$(read_count codex)" '1 1'
 assert_contains "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note" 'early-stop report described in the team rules'
 run_hook codex PreToolUse 0
 assert_contains "$TEST_ROOT/output.json" 'early-stop report described in the team rules'
-assert_not_contains "$TEST_ROOT/output.json" 'team-send'
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
 
 # A cleared Codex session drops an agent-team limit note before it is delivered.
-start_case agent-team-codex-clear '' 1
+start_case agent-team-codex-clear 1
 TEAM_ROLE=reviewer
 TEAM_ROLE_SET=true
 run_hook codex PreModelRequest 0
@@ -284,8 +273,8 @@ assert_empty "$TEST_ROOT/agent-tool-call-checkpoints/codex-$SESSION.pending-note
 run_hook codex PreToolUse 0
 assert_empty "$TEST_ROOT/output.json"
 
-# A session with both an HCOM tag and an agent-team role gets the agent-team note.
-start_case agent-team-note Agents-reviewer 1
+# A Claude agent-team session gets the team limit note.
+start_case agent-team-note 1
 TEAM_ROLE=reviewer
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
@@ -295,11 +284,9 @@ assert_not_contains "$TEST_ROOT/output.json" 'Any role may still'
 assert_contains "$TEST_ROOT/output.json" 'After the limit, an Orchestrator may still use the rounds needed'
 assert_contains "$TEST_ROOT/output.json" 'early-stop report described in the team rules'
 assert_not_contains "$TEST_ROOT/output.json" 'Safe to reset'
-assert_not_contains "$TEST_ROOT/output.json" 'HCOM'
-assert_not_contains "$TEST_ROOT/output.json" 'team-send'
 
 # The agent-team Orchestrator sees the post-limit recording exception.
-start_case agent-team-orchestrator-note '' 1
+start_case agent-team-orchestrator-note 1
 TEAM_ROLE=orchestrator
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
@@ -307,7 +294,7 @@ assert_contains "$TEST_ROOT/output.json" 'After the limit, an Orchestrator may s
 
 # agent-team counts the role variable as set even when it is empty, so the
 # hook does too.
-start_case empty-agent-team-role Agents-reviewer 1
+start_case empty-agent-team-role 1
 TEAM_ROLE_SET=true
 run_hook claude PostToolBatch 1
 assert_contains "$TEST_ROOT/output.json" 'early-stop report described in the team rules'

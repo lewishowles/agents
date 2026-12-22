@@ -66,7 +66,6 @@ main() {
 	# Start from setup's default settings, so the plan below matches what a
 	# plain setup run would change, apart from the chosen Claude folder.
 	parse_setup_options "$@"
-	load_managed_paths
 	check_helper_tools_availability
 	# Whether this home contains a visible Claude installation.
 	local claude_found=false
@@ -164,7 +163,7 @@ agent_is_present() {
 	esac
 }
 
-# Lists cli-style, hcom and uv, which are optional, and the helper commands the
+# Lists cli-style and uv, which are optional, and the helper commands the
 # selected agents use. A missing helper that setup can build is left to the
 # setup plan, which counts it as a change.
 #
@@ -179,15 +178,14 @@ check_tools() {
 	else
 		cli_status skipped 'cli-style' 'optional maintainer tool; to run sync.sh or validate.sh, install it with bun add -g @lewishowles/cli-style'
 	fi
-	# An optional command shown in the report.
+	if command -v uv >/dev/null 2>&1; then
+		cli_status success 'uv' 'installed'
+	else
+		cli_status skipped 'uv' 'not installed'
+	fi
+
+	# The helper command currently being checked.
 	local command_name
-	for command_name in hcom uv; do
-		if command -v "$command_name" >/dev/null 2>&1; then
-			cli_status success "$command_name" 'installed'
-		else
-			cli_status skipped "$command_name" 'not installed'
-		fi
-	done
 	while IFS= read -r command_name; do
 		if command -v "$command_name" >/dev/null 2>&1; then
 			cli_status success "$command_name" 'installed'

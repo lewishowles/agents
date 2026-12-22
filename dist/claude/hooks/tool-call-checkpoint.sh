@@ -8,18 +8,14 @@
 # the reply's tools finish. Codex gets it with its next tool call, because
 # Codex can't send the agent text from PreModelRequest. PreCompact
 # returns a context checkpoint without changing the counter. A cleared session
-# resets its counter without touching project or HCOM state.
-#
-# HCOM and agent-team sessions are counted. The HCOM planning workflow skips
-# the count for sessions without an agent-team role. The pre-compaction
-# checkpoint runs in every session.
+# resets the counter in agent-team sessions. Every session receives the
+# pre-compaction checkpoint. Only sessions with AGENT_TEAM_ROLE set count rounds.
 #
 # A Claude reply counts once when all of its tool calls have finished, however
 # many it made in parallel. Read-only tools count the same as any other. Codex
 # counts each model request, including retries and a final reply with no tool
 # calls. The limit is 20 by default and 40 for Scouts and Implementers.
-# AGENT_TEAM_ROLE decides the role when both it and HCOM_TAG are set. Setting
-# AGENT_TOOL_CALL_LIMIT overrides either limit for a session.
+# AGENT_TOOL_CALL_LIMIT overrides the role's limit for a session.
 
 set -euo pipefail
 
@@ -45,13 +41,8 @@ done
 # The folder that holds the real script, where its message file lives.
 SCRIPT_DIR="$(cd -P "$(dirname "$script_path")" && pwd)"
 readonly SCRIPT_DIR
-# File containing the advice shown when the limit is reached. Roles started by
-# agent-team get a version without HCOM steps, which wins over an HCOM tag.
-if [[ -n "${AGENT_TEAM_ROLE+set}" ]]; then
-	readonly TOOL_CALL_CONTEXT_FILE="$SCRIPT_DIR/tool-call-checkpoint-message-agent-team.md"
-else
-	readonly TOOL_CALL_CONTEXT_FILE="$SCRIPT_DIR/tool-call-checkpoint-message.md"
-fi
+# File containing the advice shown when the limit is reached.
+readonly TOOL_CALL_CONTEXT_FILE="$SCRIPT_DIR/tool-call-checkpoint-message-agent-team.md"
 # Saved in place of a Codex count note's text, so the note shows the count when
 # the agent receives it rather than when it was saved.
 readonly PENDING_COUNT_NOTE="count"
@@ -84,24 +75,15 @@ trace_event_structure() {
 }
 
 # Prints the round limit for this session: an explicit override first, then
-# the agent-team role when one is set, otherwise the role in the HCOM tag.
-# An empty or unknown agent-team role gets the default limit.
+# the agent-team role. An empty or unknown role gets the default limit.
 resolve_tool_call_limit() {
 	if [[ "${AGENT_TOOL_CALL_LIMIT:-}" =~ ^[1-9][0-9]*$ ]]; then
 		printf '%s\n' "$AGENT_TOOL_CALL_LIMIT"
 		return 0
 	fi
 
-	if [[ -n "${AGENT_TEAM_ROLE+set}" ]]; then
-		case "$AGENT_TEAM_ROLE" in
-		scout|implementer) printf '%s\n' "$WORKER_TOOL_CALL_LIMIT" ;;
-		*) printf '%s\n' "$DEFAULT_TOOL_CALL_LIMIT" ;;
-		esac
-		return 0
-	fi
-
-	case "${HCOM_TAG:-}" in
-	scout|implementer|*-scout|*-implementer) printf '%s\n' "$WORKER_TOOL_CALL_LIMIT" ;;
+	case "${AGENT_TEAM_ROLE:-}" in
+	scout|implementer) printf '%s\n' "$WORKER_TOOL_CALL_LIMIT" ;;
 	*) printf '%s\n' "$DEFAULT_TOOL_CALL_LIMIT" ;;
 	esac
 }
@@ -117,12 +99,6 @@ should_count() {
 # agent.
 delivers_saved_note() {
 	[[ "$runtime" == "codex" && "$event_name" == "PreToolUse" ]]
-}
-
-# Returns success in an HCOM-only planning workflow, which finishes its packet
-# without a mid-review stop, so it neither counts nor gets a note.
-in_uninterrupted_workflow() {
-	[[ -z "${AGENT_TEAM_ROLE+set}" && "${HCOM_PLANNING_WORKFLOW:-}" == "1" ]]
 }
 
 # Adds one to the session's stored count and sets count to the new value.
@@ -208,17 +184,12 @@ if [[ "$event_name" == "PreCompact" ]]; then
 	exit 0
 fi
 
-# Sessions without a team role or HCOM tag skip the count. PreCompact is
-# handled above and still runs.
-[[ -n "${AGENT_TEAM_ROLE+set}" || -n "${HCOM_TAG:-}" ]] || exit 0
+# Sessions without a team role only receive the compaction note above.
+[[ -n "${AGENT_TEAM_ROLE+set}" ]] || exit 0
 
 # A cleared session resets its counter below. Every other event stops here
 # unless it counts or can send a saved Codex note.
 if [[ "$event_name" != "SessionStart" ]]; then
-	if in_uninterrupted_workflow; then
-		exit 0
-	fi
-
 	should_count || delivers_saved_note || exit 0
 fi
 

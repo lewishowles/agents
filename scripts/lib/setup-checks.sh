@@ -26,7 +26,7 @@ required_agent_tools() {
 	if [ "$target" = claude ] || [ "$target" = both ]; then
 		printf '%s\n' friction
 	fi
-	printf '%s\n' team-send doc-paths
+	printf '%s\n' doc-paths
 }
 
 # Sets helper_tools_available to true when uv and the agent-tools source
@@ -42,7 +42,7 @@ check_helper_tools_availability() {
 
 	# The helper command whose source package is being checked.
 	local command_name
-	for command_name in friction team-send doc-paths; do
+	for command_name in friction doc-paths; do
 		if [ ! -d "$AGENT_TOOLS_DIR/packages/$command_name" ]; then
 			helper_tools_available=false
 			return
@@ -80,8 +80,7 @@ preflight_agent_tools() {
 		if ! command -v "$command_name" >/dev/null 2>&1; then
 			case "$command_name" in
 				friction) feature='agent mistake logging' ;;
-				team-send) feature='team messages' ;;
-				doc-paths) feature='Markdown link checks' ;;
+				doc-paths) feature='checking Markdown links' ;;
 			esac
 			missing_features+=("$feature")
 		fi

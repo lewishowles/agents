@@ -21,8 +21,6 @@ extends = ":workspace"
 "{{HOME}}/Downloads" = true
 "{{HOME}}/.cache" = true
 "{{HOME}}/.agents" = true
-# HCOM keeps its shared message database here, and every hcom command needs write access to it.
-"{{HOME}}/.hcom" = true
 # Bun stores downloaded packages here during `bun install`. Only the cache is listed, because ~/.bun also holds the Bun binary.
 "{{HOME}}/.bun/install/cache" = true
 # npm keeps its download cache and logs here. Commands such as `npm view` and `npm pack` fail without write access, even when they only read from the registry.

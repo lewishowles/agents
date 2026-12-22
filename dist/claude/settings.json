@@ -26,13 +26,8 @@
 		],
 		"allow": [
 			"mcp__codebase-memory-mcp__*",
-			"Bash(hcom:*)",
-			"PowerShell(hcom:*)",
-			"Bash(export HCOM_*=*)",
-			"PowerShell($env:HCOM_* = *)",
 			"Bash(progress:*)",
 			"Bash(agent-run:*)",
-			"Bash(team-reset:*)",
 			"Bash(git status:*)",
 			"Bash(zsh -n:*)"
 		]
@@ -69,19 +64,7 @@
 				"hooks": [
 					{
 						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-commit-message.sh\"'"
-					},
-					{
-						"type": "command",
 						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-destructive.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-hcom-ack.sh\"'"
-					},
-					{
-						"type": "command",
-						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-hcom-recipient.sh\"'"
 					},
 					{
 						"type": "command",

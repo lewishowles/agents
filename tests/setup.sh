@@ -138,11 +138,6 @@ EOF
 exit 0
 EOF
 
-	cat > "$bin_dir/team-send" <<'EOF'
-#!/bin/sh
-exit 0
-EOF
-
 	cat > "$bin_dir/doc-paths" <<'EOF'
 #!/bin/sh
 exit 0
@@ -166,31 +161,6 @@ COMMAND
 chmod +x "$(dirname "$0")/doc-paths"
 EOF
 
-	cat > "$bin_dir/hcom" <<'EOF'
-#!/bin/sh
-if [ "$1" != "config" ] || [ "$2" != "codex_args" ]; then
-	exit 1
-fi
-
-if [ "$#" -eq 2 ]; then
-	if [ -f "$HOME/hcom-fail-read" ]; then
-		exit 1
-	fi
-
-	if [ -f "$HOME/hcom-codex-args" ]; then
-		cat "$HOME/hcom-codex-args"
-	fi
-	exit 0
-fi
-
-if [ -f "$HOME/hcom-fail-write" ]; then
-	exit 1
-fi
-
-printf '%s\n' "$3" > "$HOME/hcom-codex-args"
-printf 'write\n' >> "$HOME/hcom-writes"
-EOF
-
 	cat > "$bin_dir/cli-style-adapter.sh" <<'EOF'
 #!/bin/bash
 # Stands in for the cli-style renderer and prints its input unchanged, trailing
@@ -206,7 +176,7 @@ cli_style_render() {
 }
 EOF
 
-	chmod +x "$bin_dir/bash" "$bin_dir/cli-style" "$bin_dir/cp" "$bin_dir/mv" "$bin_dir/git" "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths" "$bin_dir/uv" "$bin_dir/hcom" "$bin_dir/cli-style-adapter.sh"
+	chmod +x "$bin_dir/bash" "$bin_dir/cli-style" "$bin_dir/cp" "$bin_dir/mv" "$bin_dir/git" "$bin_dir/friction" "$bin_dir/doc-paths" "$bin_dir/uv" "$bin_dir/cli-style-adapter.sh"
 }
 
 # Makes an isolated command path with the named agent commands available.
@@ -313,7 +283,7 @@ create_agent_tools_checkout() {
 	# The isolated home where the package checkout is created.
 	local home_dir="$1"
 
-	mkdir -p "$home_dir/Dev/Repositories/Packages/agent-tools/packages/"{friction,team-send,doc-paths}
+	mkdir -p "$home_dir/Dev/Repositories/Packages/agent-tools/packages/"{friction,doc-paths}
 }
 
 # Runs the global setup in a temporary home with test-only command stubs.
@@ -635,15 +605,14 @@ test_setup_skips_helpers_without_uv() {
 	local output="$TEST_ROOT/preflight-no-uv.txt"
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
-	trash "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths" "$bin_dir/uv"
+	trash "$bin_dir/friction" "$bin_dir/doc-paths" "$bin_dir/uv"
 	create_agent_tools_checkout "$home_dir"
 	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1
 
-	assert_contains "$output" 'Skipped helper tools: agent mistake logging, team messages and Markdown link checks are unavailable.'
+	assert_contains "$output" 'Skipped helper tools: agent mistake logging and checking Markdown links are unavailable.'
 	assert_equals "$(grep -c 'Skipped helper tools' "$output")" '1'
 	assert_contains "$output" '"label": "Optional helper tools"'
 	assert_contains "$output" '"type": "skipped", "label": "friction", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
-	assert_contains "$output" '"type": "skipped", "label": "team-send", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
 	assert_contains "$output" '"type": "skipped", "label": "doc-paths", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
 	assert_link "$home_dir/.claude/CLAUDE.md"
 	assert_link "$home_dir/.agents/AGENTS.md"
@@ -651,7 +620,7 @@ test_setup_skips_helpers_without_uv() {
 	assert_not_exists "$home_dir/setup-calls.log"
 	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1
 	assert_contains "$output" 'Nothing to change.'
-	assert_contains "$output" 'Skipped helper tools: agent mistake logging, team messages and Markdown link checks are unavailable.'
+	assert_contains "$output" 'Skipped helper tools: agent mistake logging and checking Markdown links are unavailable.'
 }
 
 # A missing source checkout leaves optional helpers out while setup finishes.
@@ -664,13 +633,12 @@ test_setup_skips_helpers_without_checkout() {
 	local output="$TEST_ROOT/preflight-no-checkout.txt"
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
-	trash "$bin_dir/friction" "$bin_dir/team-send" "$bin_dir/doc-paths"
+	trash "$bin_dir/friction" "$bin_dir/doc-paths"
 	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--both" > "$output" 2>&1
 
-	assert_contains "$output" 'Skipped helper tools: agent mistake logging, team messages and Markdown link checks are unavailable.'
+	assert_contains "$output" 'Skipped helper tools: agent mistake logging and checking Markdown links are unavailable.'
 	assert_contains "$output" '"label": "Optional helper tools"'
 	assert_contains "$output" '"type": "skipped", "label": "friction", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
-	assert_contains "$output" '"type": "skipped", "label": "team-send", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
 	assert_contains "$output" '"type": "skipped", "label": "doc-paths", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
 	assert_link "$home_dir/.claude/CLAUDE.md"
 	assert_link "$home_dir/.agents/AGENTS.md"
@@ -711,17 +679,17 @@ test_preflight_checks_only_codex_commands() {
 test_codex_skips_one_helper_without_uv() {
 	# The isolated home for this setup run.
 	local home_dir="$TEST_ROOT/one-helper-no-uv"
-	# The command folder with only team-send and uv missing.
+	# The command folder with only doc-paths and uv missing.
 	local bin_dir="$TEST_ROOT/one-helper-no-uv-bin"
 	# The setup output checked for the singular message.
 	local output="$TEST_ROOT/one-helper-no-uv.txt"
 
 	/bin/cp -R "$TEST_ROOT/bin" "$bin_dir"
-	trash "$bin_dir/team-send" "$bin_dir/uv"
+	trash "$bin_dir/doc-paths" "$bin_dir/uv"
 	SETUP_TEST_PATH="$bin_dir:$SETUP_TEST_SYSTEM_PATH" run_setup_target "$home_dir" "--codex" > "$output" 2>&1
 
-	assert_contains "$output" 'Skipped helper tools: team messages is unavailable.'
-	assert_contains "$output" '"type": "skipped", "label": "team-send", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
+	assert_contains "$output" 'Skipped helper tools: checking Markdown links is unavailable.'
+	assert_contains "$output" '"type": "skipped", "label": "doc-paths", "detail": "not installed; install uv and the agent-tools repo, then run setup again"'
 	assert_not_contains "$output" '"type": "skipped", "label": "friction"'
 }
 
@@ -891,7 +859,6 @@ test_config_replacement_creates_timestamped_backup() {
 	assert_not_contains "$home_dir/.codex/config.toml" '[[hooks.'
 	assert_link "$home_dir/.codex/hooks.json"
 	assert_link "$home_dir/.codex/hooks/tool-call-checkpoint.sh"
-	assert_link "$home_dir/.codex/hooks/guard-hcom-ack.sh"
 }
 
 # A hand-edited Codex config is backed up and rewritten once, then setup finds nothing to change.
@@ -1550,117 +1517,6 @@ test_failed_backup_preserves_existing_config() {
 	assert_equals "$(cat "$home_dir/.codex/config.toml")" 'custom_setting = "keep"'
 }
 
-# Checks that setup keeps the user's HCOM options, adds the required folders that
-# exist and are not listed yet, and changes nothing on a second run.
-test_hcom_adds_missing_codex_folders() {
-	# Isolated home with every required folder present.
-	local home_dir="$TEST_ROOT/hcom-folders"
-	# Setup status output.
-	local output="$TEST_ROOT/hcom-folders.txt"
-	# User options and an existing required folder, with uneven spacing that setup must keep.
-	local existing_args="--model codex  --add-dir ~/Dev/Repositories/Configuration/zsh   --add-dir $REPO_DIR"
-	# Original arguments followed by the missing required folders.
-	local expected_args
-
-	mkdir -p "$home_dir/.Trash" "$home_dir/Library/Caches/org.swift.swiftpm" "$home_dir/Library/org.swift.swiftpm"
-	printf '%s\n' "$existing_args" > "$home_dir/hcom-codex-args"
-	run_setup "$home_dir" > "$output"
-
-	expected_args="$existing_args --add-dir $home_dir/.agents --add-dir $home_dir/.Trash --add-dir $home_dir/Library/Caches/org.swift.swiftpm --add-dir $home_dir/Library/org.swift.swiftpm"
-	assert_equals "$(cat "$home_dir/hcom-codex-args")" "$expected_args"
-	assert_equals "$(cat "$home_dir/hcom-writes")" 'write'
-	assert_contains "$output" 'relaunch from a fresh terminal'
-
-	run_setup "$home_dir" > "$output"
-
-	assert_equals "$(cat "$home_dir/hcom-codex-args")" "$expected_args"
-	assert_equals "$(cat "$home_dir/hcom-writes")" 'write'
-	assert_not_contains "$output" 'relaunch from a fresh terminal'
-}
-
-# Checks that a tilde path counts as an existing home folder grant.
-test_hcom_recognises_tilde_folder() {
-	# Isolated home with an existing tilde-form grant.
-	local home_dir="$TEST_ROOT/hcom-tilde"
-	# HCOM argument using a literal tilde.
-	local existing_args='--add-dir ~/.Trash'
-
-	mkdir -p "$home_dir/.Trash"
-	printf '%s\n' "$existing_args" > "$home_dir/hcom-codex-args"
-	run_setup "$home_dir" > /dev/null
-
-	assert_equals "$(cat "$home_dir/hcom-codex-args")" "$existing_args --add-dir $REPO_DIR --add-dir $home_dir/.agents"
-}
-
-# Checks that setup does not add folders absent from the current home.
-test_hcom_skips_missing_folders() {
-	# Isolated home without the Trash or SwiftPM folders.
-	local home_dir="$TEST_ROOT/hcom-missing"
-
-	run_setup "$home_dir" > /dev/null
-
-	assert_equals "$(cat "$home_dir/hcom-codex-args")" "--add-dir $REPO_DIR --add-dir $home_dir/.agents"
-}
-
-# Checks that Codex setup reports a missing HCOM command without changing its settings.
-test_hcom_absence_skips_codex_folders() {
-	# Isolated home for a setup run without HCOM.
-	local home_dir="$TEST_ROOT/hcom-absent"
-	# Test commands excluding the HCOM stand-in.
-	local bin_dir="$TEST_ROOT/no-hcom-bin"
-	# Setup status output.
-	local output="$TEST_ROOT/hcom-absent.txt"
-	# Stub linked into the HCOM-free command directory.
-	local command_path
-
-	mkdir -p "$bin_dir"
-	for command_path in "$TEST_ROOT/bin/"*; do
-		if [ "$(basename "$command_path")" = hcom ]; then
-			continue
-		fi
-
-		ln -s "$command_path" "$bin_dir/$(basename "$command_path")"
-	done
-
-	# The stub command path used for this isolated setup run.
-	SETUP_TEST_PATH="$bin_dir:/usr/bin:/bin" run_setup "$home_dir" > "$output"
-
-	assert_contains "$output" '"label": "HCOM", "detail": "not installed"'
-	assert_not_exists "$home_dir/hcom-codex-args"
-}
-
-# Checks that an HCOM read failure is reported while the rest of setup finishes.
-test_hcom_read_failure_does_not_stop_setup() {
-	# Isolated home with a failing HCOM read.
-	local home_dir="$TEST_ROOT/hcom-read-failure"
-	# Setup output containing the warning and completion row.
-	local output="$TEST_ROOT/hcom-read-failure.txt"
-
-	mkdir -p "$home_dir"
-	: > "$home_dir/hcom-fail-read"
-	run_setup "$home_dir" > "$output"
-
-	assert_contains "$output" 'could not read Codex arguments'
-	assert_contains "$output" '"label": "Done."'
-	assert_not_exists "$home_dir/hcom-writes"
-}
-
-# Checks that an HCOM write failure is reported while the rest of setup finishes.
-test_hcom_write_failure_does_not_stop_setup() {
-	# Isolated home with a failing HCOM write.
-	local home_dir="$TEST_ROOT/hcom-write-failure"
-	# Setup output containing the warning and completion row.
-	local output="$TEST_ROOT/hcom-write-failure.txt"
-
-	mkdir -p "$home_dir"
-	: > "$home_dir/hcom-fail-write"
-	run_setup "$home_dir" > "$output"
-
-	assert_contains "$output" 'could not update Codex arguments'
-	assert_contains "$output" '"label": "Done."'
-	assert_not_exists "$home_dir/hcom-codex-args"
-}
-
 # Runs the cases side by side, up to one per CPU core, then prints each result
 # in call order. A failed case shows its exit status, or the signal that killed
 # it when the status is above 128, followed by the last 20 lines of its log.
@@ -1719,12 +1575,6 @@ run_setup_cases() {
 		test_broken_repo_skill_link_is_pruned
 		test_skip_backup_environment_does_not_bypass_backup
 		test_failed_backup_preserves_existing_config
-		test_hcom_adds_missing_codex_folders
-		test_hcom_recognises_tilde_folder
-		test_hcom_skips_missing_folders
-		test_hcom_absence_skips_codex_folders
-		test_hcom_read_failure_does_not_stop_setup
-		test_hcom_write_failure_does_not_stop_setup
 	)
 	# The process ID and result for each case, indexed in call order.
 	local -a case_pids=() case_status=()

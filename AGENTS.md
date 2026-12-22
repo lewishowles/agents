@@ -59,7 +59,7 @@ Configuration/Agents/
 
 Root holds human-facing contracts that tools auto-discover and the user reads each session (`AGENTS.md`, `PROGRESS.md`, `README.md`); `.agent/` holds agent-operated internals. Keep new files on the correct side of that line.
 
-Durable scripts live under tracked `scripts/`, never under `.agent/`. Global setup installs the `friction`, `team-send`, and `doc-paths` commands.
+Durable scripts live under tracked `scripts/`, never under `.agent/`. Global setup installs the `friction` and `doc-paths` commands.
 
 `scripts/sync.sh` and `scripts/validate.sh` use `CLI_STYLE_BIN` when set, then `cli-style` from `PATH`. Maintainers who run those scripts install `cli-style` themselves; there is no copy per worktree.
 

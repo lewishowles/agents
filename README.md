@@ -18,7 +18,7 @@ With no options, setup finds whichever of Claude Code and Codex is installed and
 
 Setup links this repository's configuration and skills into the agents' home folders, along with Claude Code hooks. It backs up files it replaces with timestamped names. Claude Code skill and hook backups go under `~/.claude/backups/`, Codex skill backups go under `~/.agents/backups/`, and other backups sit beside the original file. See the [setup guide](docs/setup.md) for manual setup steps, and for [what setup can't restore](docs/setup.md#what-setup-cant-restore) when you move to a new machine.
 
-The helper tools for agent mistake logging (`friction`), team messages (`team-send`) and checking document paths (`doc-paths`) are optional. If `uv` or `~/Dev/Repositories/Packages/agent-tools` is missing, setup skips those tools and continues. Setup does not install `cli-style`; maintainers who run the build and validation scripts can install it separately as described in the [setup guide](docs/setup.md).
+The helper tools for agent mistake logging (`friction`) and checking document paths (`doc-paths`) are optional. If `uv` or `~/Dev/Repositories/Packages/agent-tools` is missing, setup skips those tools and continues. Setup does not install `cli-style`; maintainers who run the build and validation scripts can install it separately as described in the [setup guide](docs/setup.md).
 
 ## Check the install
 
