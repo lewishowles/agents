@@ -1,7 +1,7 @@
 ---
 name: project-review-worktree
 description: >
-  Use this skill when reviewing uncommitted work before commit, especially requests like "review the working tree", "check this before commit", "is this ready to commit", or "review these changes against the task plan"; or reviewing a PR, a committed diff, or code at a named path; or receiving review feedback. Assesses correctness, completeness, plan alignment, maintainability, tests, docs, and commit readiness without editing files.
+  Use this skill when reviewing uncommitted work before commit, on its own or against a task plan; or reviewing a PR, a committed diff, or code at a named path; or receiving review feedback. Assesses correctness, completeness, plan alignment, maintainability, tests, docs, and commit readiness without editing files.
 ---
 
 # Project review worktree

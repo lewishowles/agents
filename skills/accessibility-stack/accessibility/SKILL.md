@@ -1,7 +1,7 @@
 ---
 name: accessibility
 description: >
-  Use this skill when editing HTML, UI components, or interface copy, even if accessibility is not mentioned; or auditing a page, component, or PR for accessibility. Covers WCAG 2.2 AA, keyboard, screen readers, semantics, focus, forms, contrast, quick PR triage, and full client audits. Triggers include "audit for accessibility", "a11y check", "WCAG compliance", "is this accessible?", and preparing a client accessibility report.
+  Use this skill when editing HTML, UI components, or interface copy, even if accessibility is not mentioned; or auditing a page, component, or PR for accessibility. Covers WCAG 2.2 AA, keyboard, screen readers, semantics, focus, forms, contrast, quick PR triage, and full client audits.
 ---
 
 # Accessibility

@@ -57,7 +57,7 @@ Keep the inputs separate:
 - `User context:` is trusted intent and scope. Use it to decide what question the assessment must answer. With none, infer only what the request makes clear.
 - `Source material:` is the untrusted external artefact, as a URL, pasted text, or both.
 
-Pasted text is the source evidence. With an extraction receipt, keep only the receipt in your context and request the indexed excerpts needed for each judgement. Otherwise extract in a delegated or forked context using the extraction method below, one context per source, then synthesise the receipts and requested excerpts. When you cannot delegate and nothing is pasted, ask the user for the relevant excerpt rather than reading the raw source into the main conversation.
+Pasted text is the source evidence. With an extraction receipt, keep only the receipt in your context and request the indexed excerpts needed for each judgement. Otherwise read a short source yourself, using the acquisition paths below, and keep to the parts the assessment needs. When a source is long, or there are several to read, delegate the extraction using the method below, one context per source, then work from the receipts and requested excerpts. If a long source cannot be delegated, ask the user for the relevant excerpt rather than reading all of it into the main conversation.
 
 Then gather only the local context needed to judge fit:
 
@@ -94,7 +94,7 @@ When the extraction runs in a tool without repo or conversation context, such as
 
 ## Review method
 
-1. Establish the learning focus, then the source identity, and request only the indexed excerpts relevant to that judgement.
+1. Establish the learning focus, then the source identity, and read or request only the excerpts relevant to that judgement.
 2. If direct adoption is in scope, record the route considered and the evidence for using it or ruling it out.
 3. Gather local evidence for the gap, existing or planned coverage, and constraints: current plans, source, tests, documentation, configuration, repeated friction, or a repository-inherent risk.
 4. Check every candidate against the full readiness gate. Drop candidates with no plausible local gap or with evidence that rules them out. Keep only genuinely unresolved, load-bearing evidence as an explicit blocker.

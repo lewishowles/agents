@@ -150,7 +150,7 @@ Judge the interface against the rules above, in its own design system, and repor
 
 State the evidence you had. Mark each applicable check the evidence cannot support **Not verified**, naming what would settle it, and never turn an unverified check into a finding or a pass. Record the location and evidence for each issue and cite the rule above; do not infer a defect from a missing view or from taste alone. Send focus visibility, reduced motion, and touch-target size to the [accessibility auditing guide](../../accessibility-stack/accessibility/references/auditing.md), and leave compositor properties and `will-change` to a performance review.
 
-Group repeated instances, order findings by their effect on clarity, consistency, and interaction, and give a specific change for each. Keep quick triage to five findings and a full report to fifteen. Use the report shapes and severity scale in the accessibility auditing guide, replacing its WCAG criterion with the rule cited; reserve **Blocker** for an issue that hides a primary action or state.
+Group repeated instances, order findings by their effect on clarity, consistency, and interaction, and give a specific change for each. In a quick triage, report the most important findings first and leave out minor polish; in a full report, include every finding the evidence supports. Use the report shapes and severity scale in the accessibility auditing guide, replacing its WCAG criterion with the rule cited; reserve **Blocker** for an issue that hides a primary action or state.
 
 ## Completion gate
 

@@ -32,9 +32,10 @@ Use these before manual type; vocabulary, not gymnastics:
 Use `satisfies` to validate value against type without widening. Good for config objects needing autocomplete, type checking, and preserved literals:
 
 ```typescript
+// Paths for the pages in the main navigation.
 const routes = {
-  home: "/",
-  about: "/about",
+	home: "/",
+	about: "/about",
 } satisfies Record<string, string>;
 
 // routes.home is still typed as "/" not string
@@ -50,15 +51,16 @@ import { isNonEmptyObject } from "@lewishowles/helpers/object";
  *     The raw user object returned by the API.
  */
 function normaliseUser(rawUser: unknown) {
-  if (!isNonEmptyObject(rawUser)) {
-    return null;
-  }
+	if (!isNonEmptyObject(rawUser)) {
+		return null;
+	}
 
-  const user = rawUser as Record<string, unknown>;
+	// The raw user, typed so that each field can be checked before use.
+	const user = rawUser as Record<string, unknown>;
 
-  return {
-    id: typeof user.id === "string" ? user.id : null,
-    name: typeof user.name === "string" ? user.name : "Unknown user",
-  };
+	return {
+		id: typeof user.id === "string" ? user.id : null,
+		name: typeof user.name === "string" ? user.name : "Unknown user",
+	};
 }
 ```
