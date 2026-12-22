@@ -1,13 +1,13 @@
 ---
 name: signal-investigate
 description: >
-  Use this skill when the human runs /signal-investigate with link IDs or a group name to check whether each link suggests specific, unplanned work in a relevant repository, then explain the suggestions before saving any. Run as one agent or as a team's Orchestrator, using a Scout for repository checks whenever that costs less than checking directly.
+  Use this skill when the human runs /signal-investigate with link IDs or a group name to check whether each link suggests specific, unplanned work in a relevant repository, then mark the links that need no work and ask before adding any inbox notes. Run as one agent or as a team's Orchestrator, using a Scout for repository checks whenever that costs less than checking directly.
 disable-model-invocation: true
 ---
 
 # Investigate chosen signal links
 
-Investigate only the links the human chooses when starting this skill, by ID or by group name. Explain what you suggest for each link and why, then save only what the human approves. Use [the interests profile](../signal-sort/references/interests.md) to find relevant local repositories; its interests and repository list guide where to look, but do not prove that a repository has a gap.
+Investigate only the links the human chooses when starting this skill, by ID or by group name. Mark the links that lead to no work yourself, explain every verdict, and ask the human only before adding inbox notes. Use [the interests profile](../signal-sort/references/interests.md) to find relevant local repositories; its interests and repository list guide where to look, but do not prove that a repository has a gap.
 
 ## Choose the links
 
@@ -48,9 +48,16 @@ For each local problem:
 - **Not worth doing:** The idea is already implemented or recorded, shows no meaningful local gap, needs no repository change, conflicts with current goals, or costs more than it gives. A link that only matches an interest without suggesting a repository change belongs here too.
 - **Unsure:** A plausible, worthwhile local change depends on specific missing evidence that could change the verdict, or has no suitable repository to receive the note. Do not use unsure for an idea that might merely become useful someday.
 
-## Explain your suggestions
+## Mark links that need no work
 
-Show the human every suggestion before saving anything. Until they reply, do not add inbox notes, mark links done, or change a link's section, reason or group.
+Once every verdict is settled, mark these links without asking:
+
+- **Not worth doing:** Run `signal move <id> not-useful`, which also takes the link out of its group.
+- **Unsure:** Do not add an inbox note. Keep the link in its section, but take it out of its group so the next run on that group does not repeat the work: run `signal sort -` with a one-entry JSON array on standard input, giving its `id`, its current `section`, and a `reason` that starts with `Unsure:` and names what is missing. Leave out `group`. If the link has no section, leave it unchanged.
+
+If a command fails, report it and leave that link as it is. Leave Worth doing links unchanged until the human replies.
+
+## Explain your verdicts
 
 Write for someone who has not read the article or the code. Use short sentences and everyday words, and explain any technical term you need. Number the points in one sequence under these headings, leaving out empty ones:
 
@@ -64,7 +71,7 @@ Link <id>.
 **Not worth doing**
 
 **2. <The idea in a few plain words>**
-<Article, linked> mentions <idea>. I'd recommend leaving it, because <reason, such as where we already cover it>.
+<Article, linked> mentions <idea>. I've left it, because <reason, such as where we already cover it>.
 Link <id>.
 
 **Unsure**
@@ -74,14 +81,14 @@ Link <id>.
 Link <id>.
 ```
 
-Then say in one or two sentences what saving will do: which suggestions become inbox notes and in which repository, and which links will be marked done, moved to Not useful or taken out of the group. Ask for one reply that covers the whole list, such as "yes" or "all except 2".
+Then say in one sentence which links you moved to Not useful or marked unsure, and name any you could not mark. For a group, do not count the links left in it; if any are still waiting that this run did not cover, give the command to continue: `/signal-investigate <group name>`.
 
-## Save what the human approves
+If anything is worth doing, ask whether to add those suggestions as inbox notes, naming the repository for each and saying that their links will then be marked done. Ask for one reply that covers them all, such as "yes" or "all except 2". If nothing is worth doing, finish there without asking for anything.
 
-Act only on the points the human approves. Leave the links for any other point unchanged unless they say what to do with them.
+## Add the notes the human approves
 
-- **Worth doing:** Run `progress inbox add` from inside that repository, once per suggestion. The note must stand alone: the change, the verified local problem with its evidence, the expected benefit, any material trade-off, and the URL of every link that supports it. Do not record a vague suggestion to investigate, explore or consider something. Only after confirming the note was recorded, run `signal done <id>` for each link the note cites. If the add fails or its result is uncertain, report it and leave the link unchanged; do not retry without first checking whether the note exists. If `signal done` fails after the note was recorded, report both outcomes and do not add another note.
-- **Not worth doing:** Run `signal move <id> not-useful`.
-- **Unsure:** Do not add an inbox note. Keep the link in its section, but take it out of its group so the next run on that group does not repeat the work: run `signal sort -` with a one-entry JSON array on standard input, giving its `id`, its current `section`, and a `reason` that starts with `Unsure:` and names what is missing. Leave out `group`. If the link has no section, leave it unchanged.
+Add notes only for the suggestions the human approves. Leave the links for any other suggestion unchanged unless they say what to do with them.
 
-Report what was saved, moved or left alone. For a group, also say how many links are still waiting in it and give the command to continue: `/signal-investigate <group name>`. Never dismiss a link or run `signal clean`; the human makes every removal.
+Run `progress inbox add` from inside the suggestion's repository, once per suggestion. The note must stand alone: the change, the verified local problem with its evidence, the expected benefit, any material trade-off, and the URL of every link that supports it. Do not record a vague suggestion to investigate, explore or consider something. Only after confirming the note was recorded, run `signal done <id>` for each link the note cites. If the add fails or its result is uncertain, report it and leave the link unchanged; do not retry without first checking whether the note exists. If `signal done` fails after the note was recorded, report both outcomes and do not add another note.
+
+Report which notes were added and which links were marked done or left alone. Never dismiss a link or run `signal clean`; the human makes every removal.
