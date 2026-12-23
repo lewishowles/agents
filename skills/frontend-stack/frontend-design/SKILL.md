@@ -56,6 +56,7 @@ Colour should carry meaning, not just decoration.
 - **Contrast is non-negotiable**: 4.5:1 body text, 3:1 large text and UI (WCAG AA). Check light and dark variants
 - For a greenfield palette, question purple-blue or teal-green gradients unless the product gives them a clear reason
 - If using a gradient, ensure clear directional rationale (light source, brand direction)
+- When the project's primary colour can be themed, refer to it by role (`primary-600`), never by hue (`purple-600`). Derive related shades from it or from transparent white or black, and let the text colour on top be overridden in case white fails contrast
 
 ## Surfaces
 

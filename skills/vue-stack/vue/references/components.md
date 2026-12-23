@@ -126,6 +126,7 @@ Use local imports (tree-shakeable). Auto-import via Vite plugin (e.g., unplugin-
 - Named exports for composables (not default)
 - Named functions for methods; arrow only for inline handlers
 - Avoid v-if + v-for together; use computed or <template>
+- Write interface text in the template instead of building it in script or passing it through a prop. Write out a small fixed set of variants, such as Start and Stop buttons or the inputs of a form, instead of looping over configuration
 - v-html is security risk; use only with trusted, sanitised content
 - Avoid dynamic Tailwind strings; map to complete class names
 - In Markdown docs, do not place a literal `</script>` inside Vue SFC code fences if the renderer may parse it as HTML. Escape or split the closing tag.

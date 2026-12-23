@@ -24,6 +24,7 @@ For every project:
 - Keep the size of a test in proportion to the failure it guards against. Leave out a test that costs more to write and maintain than that failure would cost to notice and fix.
 - If a test is slow or awkward, ask whether it is worth keeping before working around the problem.
 - Add no tests when the human asks for a simple change without them.
+- Invent the names and values in fixtures and examples. Never copy them from a client's export, schema or real data.
 - Ask the human before creating a new browser test file, and say what it would catch. Existing browser tests can be updated without asking.
 
 ## The test pyramid

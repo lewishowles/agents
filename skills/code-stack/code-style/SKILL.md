@@ -71,6 +71,8 @@ Before primitive operations (length, clamping, type checks, string/array/object 
 
 Before writing new logic for a problem a sibling module already solves (prop detection, dedup, debounce, ref normalisation, etc.), read that sibling's implementation and reuse or match its approach. An independently reinvented mechanism is a second source of truth to keep in sync and a likely regression.
 
+When the request or proposal names an existing page or component as the model, start from its markup and swap in the new data. Say which parts you left out and why.
+
 ## Input validation and errors
 
 - Critical parameters: validate with the helper library (`isNonEmptyString`, `isNonEmptyArray`, `validateOrFallback`) and return early when invalid. Non-critical parameters: default in the signature, no explicit check.
