@@ -1,7 +1,7 @@
 ---
 name: signal-investigate
 description: >
-  Use this skill when the human runs /signal-investigate with link IDs or a group name to check whether each link suggests specific, unplanned work in a relevant repository, then mark the links that need no work and ask before adding any inbox notes. Run as one agent or as a team's Orchestrator, using a Scout for repository checks whenever that costs less than checking directly.
+  Use this skill when the human runs /signal-investigate with link IDs or a group name to check whether each link suggests specific, unplanned work in a relevant repository, then mark the links that need no work and ask before adding any inbox notes. Run as one agent or as a team's Orchestrator.
 disable-model-invocation: true
 ---
 
@@ -24,10 +24,9 @@ Use only the evidence-gathering method, readiness criteria, judgement standards 
 
 Whether you work alone or as a team's Orchestrator, read the links, make every verdict and do all the writing yourself. Do not delegate reading the links. If the page alone settles the verdict, no repository check is needed.
 
-Use a Scout for substantial repository checking, such as several searches, several files or more than one area of a repository. Check directly only when that is clearly less work than briefing a Scout, such as reading one known file. If a direct check starts to grow, stop and send the rest to a Scout. Keeping search output out of this session is the reason to use one, so a check made of many small searches still counts as substantial.
+Do routine targeted lookups yourself, such as reading one known file. Delegate substantial repository checking to a Scout, including a direct check that grows, so that the search output stays out of your session. In a team, follow your Orchestrator instructions for using Scouts. Otherwise, follow the [delegation](../delegation/SKILL.md) skill and use `agent-team scout "<question>"`, which runs only from Claude sessions. If no Scout is available, do the check yourself.
 
 - Send one bounded, read-only question per repository, covering every related link. Give the repository's full path and the local problems to check, and ask for evidence with file references, not a verdict.
-- Use `agent-team scout "<question>"` from a Claude session, or the method in your Orchestrator instructions. If neither is available, do the check yourself.
 - Check any reference a verdict depends on before using it.
 - `agent-team scout` cannot run `progress`, so search the records yourself after its answer arrives. A Scout pane can run those searches as part of its question.
 
