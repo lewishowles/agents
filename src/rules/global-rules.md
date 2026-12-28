@@ -134,7 +134,7 @@ When a task lists friction IDs, close them with `friction close <id> [<id> ...]`
 
 After understanding the affected flow, stop at the first option that fully satisfies the requirement:
 
-1. No code: the requested behaviour already exists or configuration, documentation, or clarification is enough
+1. No code: the requested behaviour already exists or configuration or clarification is enough
 2. Existing project code: reuse the established helper, component, pattern, or command
 3. Standard capability: use the language standard library or native platform feature
 4. Installed dependency: use a package the project already carries

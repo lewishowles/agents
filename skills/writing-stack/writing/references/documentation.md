@@ -14,7 +14,7 @@ User-facing product docs speak for the product. Address the reader as "you" wher
 
 For each detail, including any you add, decide whether it stays, moves, or goes according to the document's purpose, the reader's needs, and whether it will stay true without upkeep. Accuracy, visibility in the code, an earlier mention in the docs, or finding it while checking the implementation gives a detail no automatic place: checking tells you whether a claim is true, not whether this reader needs it. Moving information into a new reference section or document solely to preserve it leaves the same burden for another reader. Apply the same judgement to reference docs: include the details needed to answer their questions. Follow the general guide's [fidelity section](general.md#fidelity-before-style) when deciding what must survive. If fuller docs already explain a feature, give readers a useful route to them instead of repeating the explanation. This is a choice about relevance, not a demand for short documents.
 
-When the implementation contradicts what the docs promise or clearly intend, describe what readers will actually get where it affects them, and report the mismatch as a defect rather than documenting it as the design.
+If the product is awkward, surprising or doesn't do what the docs say, the product needs fixing. Report the problem and propose that fix. Don't document the behaviour, a workaround, or what the product doesn't do, and don't move that detail to another section. Correct or delete any wrong text and add nothing in its place. If readers could lose data or can't finish without a warning, ask the human before adding one.
 
 ## Documenting a change
 
@@ -23,8 +23,6 @@ When adding one change to an existing page, read the section where readers would
 Say what the feature or option does and what readers need to know or do before using it. Leave out how it works, internal details, design decisions, and generated formats or output that readers do not need to use. Some changes need no new docs. Let the amount follow the change: an option may need a table row; a feature may need a sentence or, when the reader needs it, a paragraph.
 
 When readers must create or write something whose contents are not obvious, show a short example they can adapt. For example, when readers write their own YAML file to set labels, show a few lines of it.
-
-Put common or easy-to-hit errors in the page's errors or troubleshooting section, adding a Common errors section at the end if there is none. Leave other errors to their own clear messages.
 
 ## READMEs
 
