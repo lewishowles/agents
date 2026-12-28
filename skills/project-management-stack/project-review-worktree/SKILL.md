@@ -89,6 +89,8 @@ Give one verdict:
 - **Changes requested** — there is a confirmed Must-fix finding or a required check failed. List any missing evidence too
 - **Not verified** — there is no confirmed Must-fix finding, but a required check did not run or a load-bearing criterion lacks suitable evidence. Missing evidence is not itself a Must-fix finding. Say what would settle it
 
+A human-only check that is still waiting on the human does not by itself prevent **Approved**. List it and say what it leaves unproven. A check that agents could run but did not still prevents approval.
+
 ## Output
 
 Use this shape:
