@@ -167,6 +167,15 @@
 						"command": "bash \"$HOME/.claude/hooks/tool-call-checkpoint.sh\" claude"
 					}
 				]
+			},
+			{
+				"matcher": "startup|clear|compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash -c 'bash \"$HOME/.claude/hooks/human-facing-rules.sh\"'"
+					}
+				]
 			}
 		]
 	},

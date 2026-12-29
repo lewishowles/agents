@@ -73,6 +73,15 @@
 						"command": "bash \"${CODEX_HOME:-$HOME/.codex}/hooks/tool-call-checkpoint.sh\" codex"
 					}
 				]
+			},
+			{
+				"matcher": "startup|clear|compact",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash \"${CODEX_HOME:-$HOME/.codex}/hooks/human-facing-rules.sh\""
+					}
+				]
 			}
 		]
 	}

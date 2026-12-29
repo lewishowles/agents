@@ -1,0 +1,12 @@
+{
+	"name": "human-facing-rules",
+	"description": "Loads the human-facing rules for solo sessions, Orchestrators and sessions with an unrecognised role. Implementers, Reviewers and Scouts skip these rules.",
+	"runtime": "claude",
+	"events": [
+		{
+			"event": "SessionStart",
+			"matcher": "startup|clear|compact"
+		}
+	],
+	"failureMode": "silent"
+}
