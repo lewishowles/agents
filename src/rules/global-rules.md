@@ -26,7 +26,7 @@ When local context, package metadata, README usage docs, or a loaded skill ident
 
 When reading a web page, prefer `page-to-markdown` over raw or noisy browser text.
 
-Task and handoff records hold the agreed requirements, constraints and decisions; follow them until the human changes them. The steps and solutions a record proposes are a planner's best guess: weigh each one against the intended outcome, including wording such as "match exactly" in a proposed step, and when the repository or the current request shows a better way, propose it instead of citing the record. `progress` is authoritative for recorded task state and decisions, not for whether a proposed solution is best. Read the active task and chunk records from the `progress` CLI before implementation, even when the user has not seen them. Do not ask the user to reproduce their contents. Before editing, provide a concise overview derived from the records, the current repository state, and the current request: the confirmed contract, intended files, verification, and unresolved decisions.
+In a task or handoff record, only the intended outcome, its constraints and the decisions the human made are agreed; follow those until the human changes them. Any cause or solution a record states is a planner's guess wherever it appears, including under done-when, `Out of scope:` or wording such as "match exactly", unless a decision record or the chat shows that the human chose it. Check it against the code before relying on it, and when there is a better way, propose it instead of citing the record. `progress` is authoritative for recorded task state and decisions, not for whether a proposed solution is best. Read the active task and chunk records from the `progress` CLI before implementation, even when the user has not seen them. Do not ask the user to reproduce their contents. Before editing, provide a concise overview derived from the records, the current repository state, and the current request: the confirmed contract, intended files, verification, and unresolved decisions.
 
 ### Token budget discipline
 
@@ -41,6 +41,7 @@ Minimise token cost by default; treat context as a limited shared budget.
 - For file relocations, use `mv` or `cp` via Bash; never read a file solely to write it elsewhere (three tool calls instead of one).
 - Treat an itemised remaining-work list in a continuation or replacement packet or a saved handoff as established evidence. Direct the next action without repeating discovery or verification unless relevant state changed.
 - Write large deliverables (roadmaps, specs, reports) directly to the target file and summarise briefly in chat; never print the full document as a response.
+- Before launching more than three headless model sessions (such as `claude -p` or `codex exec`) for one piece of work, tell the human how many you want to run, what they will test and which account they will use, then wait for approval. Count repeat batches and reruns towards the three. Approval of the work itself does not cover them. Workers opened through `agent-team` do not count.
 
 ### Interacting with the user
 
@@ -75,7 +76,7 @@ A confident conclusion is not authorisation to implement. If the last user messa
 - State assumptions explicitly. If confidence in understanding the requirement is below 95%, list what is understood and what needs clarifying before touching any files
 - Before making a change, name what existing functionality it could affect and what evidence will confirm it is unaffected.
 
-- Request names both a fix and the symptom it's meant to solve? Confirm the fix actually intercepts that symptom before implementing — otherwise report the mismatch first instead of building it.
+- Before fixing a bug or a failing check, even with a one-line change that a task record names, check that it is a clear win: real output shows the cause, the fix removes that cause without a fake setting, loosened check or added fallback, and an agent can run the failing check and see it pass. If any of these is not true, do not edit. Show the human the **Cause**, the **Fix** and the alternative you **Rejected**, then wait for approval.
 - Multiple interpretations? Present all, don't pick silently
 - Treat explicit user corrections as acceptance criteria. Restate the resulting behaviour, update the working contract, and verify each corrected case before making another completion claim. Do not keep proposing an interpretation the user has rejected.
 - Simpler approach exists? Say so; push back when warranted
