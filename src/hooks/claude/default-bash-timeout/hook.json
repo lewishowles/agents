@@ -1,0 +1,13 @@
+{
+	"name": "default-bash-timeout",
+	"description": "Gives foreground Bash calls in Claude Code a two-minute timeout when they have no timeout of their own.",
+	"runtime": "claude",
+	"events": [
+		{
+			"event": "PreToolUse",
+			"matcher": "Bash"
+		}
+	],
+	"dependencies": ["jq"],
+	"failureMode": "silent"
+}

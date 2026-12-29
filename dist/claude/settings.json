@@ -64,6 +64,10 @@
 				"hooks": [
 					{
 						"type": "command",
+						"command": "bash -c 'bash \"$HOME/.claude/hooks/default-bash-timeout.sh\"'"
+					},
+					{
+						"type": "command",
 						"command": "bash -c 'bash \"$HOME/.claude/hooks/guard-destructive.sh\"'"
 					},
 					{
