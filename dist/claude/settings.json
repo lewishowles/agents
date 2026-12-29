@@ -15,6 +15,9 @@
 		"type": "command",
 		"command": "bash \"$HOME/.claude/statusline.sh\""
 	},
+	"claudeMdExcludes": [
+		"/Users/lewis/.agents/AGENTS.md"
+	],
 	"permissions": {
 		"defaultMode": "auto",
 		"additionalDirectories": [
